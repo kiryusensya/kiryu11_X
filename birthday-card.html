@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy Birthday</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night-1:#0a0f22; --night-2:#141b38;
+    --gold:#e9c46a; --wrap:#7a2048; --wrap-dark:#5a1735;
+    --cream:#fbf3e6; --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; min-height:100%;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    background:radial-gradient(ellipse at 50% 20%, var(--night-2), var(--night-1) 70%);
+    font-family:'Jost', system-ui, sans-serif;
+    color:var(--cream);
+    overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #fw{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+
+  .lang-switch{
+    position:fixed; top:calc(16px + env(safe-area-inset-top,0px)); right:16px; z-index:5;
+  }
+  .lang-switch select{
+    background:rgba(255,255,255,0.06); color:var(--cream);
+    border:1px solid rgba(233,196,106,0.4); border-radius:8px;
+    font-family:inherit; font-size:12px; padding:6px 8px; cursor:pointer;
+  }
+
+  .stage{ position:relative; display:flex; flex-direction:column; align-items:center; gap:20px; z-index:2; }
+
+  .card{ position:relative; width:min(78vw,340px); height:min(78vw,400px); perspective:1400px; }
+  .inside{
+    position:absolute; inset:0; border-radius:14px;
+    background:linear-gradient(160deg,#1b2340,#10152a);
+    border:1px solid rgba(233,196,106,0.35);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:12% 10%;
+    box-shadow:inset 0 0 40px rgba(0,0,0,0.5);
+  }
+  .inside h1{ font-family:'Cormorant Garamond', serif; font-weight:700; font-size:clamp(24px,6vw,32px); margin:0 0 12px; color:var(--gold); }
+  .inside p{ font-size:14.5px; line-height:1.7; margin:0; color:var(--cream); opacity:0.92; white-space:pre-line; }
+
+  .flap{
+    position:absolute; top:0; bottom:0; width:50%;
+    background:linear-gradient(135deg,var(--wrap),var(--wrap-dark));
+    border-radius:14px; box-shadow:0 18px 45px rgba(0,0,0,0.55);
+    transition:transform 1.1s cubic-bezier(.65,0,.35,1);
+  }
+  .flap.left{ left:0; transform-origin:left center; border-radius:14px 4px 4px 14px; }
+  .flap.right{ right:0; transform-origin:right center; border-radius:4px 14px 14px 4px; }
+  .card.opened .flap.left{ transform:rotateY(-110deg); }
+  .card.opened .flap.right{ transform:rotateY(110deg); }
+
+  .bow{ position:absolute; top:50%; left:50%; width:52px; height:52px; transform:translate(-50%,-50%); z-index:3; transition:opacity .3s; }
+  .card.opened .bow{ opacity:0; }
+
+  .lock-panel{ display:flex; flex-direction:column; align-items:center; gap:14px; width:min(78vw,320px); }
+  .lock-panel.hide{ display:none; }
+  .lock-label{ font-size:12px; letter-spacing:0.08em; opacity:0.7; }
+
+  .key-input{
+    width:100%; text-align:center; letter-spacing:0.15em;
+    background:rgba(255,255,255,0.06); border:1px solid rgba(233,196,106,0.4);
+    border-radius:10px; color:var(--cream); font-family:inherit;
+    font-size:16px; padding:12px 14px; outline:none;
+  }
+  .key-input:focus{ border-color:var(--gold); }
+  .key-input.shake{ animation:shake .4s; border-color:var(--danger); }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+
+  .error-msg{ font-size:12.5px; color:var(--danger); min-height:16px; opacity:0; transition:opacity .25s; }
+  .error-msg.show{ opacity:1; }
+
+  .slider-track{
+    position:relative; width:100%; height:52px; border-radius:26px;
+    background:rgba(255,255,255,0.06); border:1px solid rgba(233,196,106,0.3);
+    overflow:hidden; touch-action:none; user-select:none;
+  }
+  .slider-fill{
+    position:absolute; inset:0; width:0; border-radius:26px;
+    background:linear-gradient(90deg, rgba(233,196,106,0.25), rgba(233,196,106,0.5));
+  }
+  .slider-label{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:13px; letter-spacing:0.06em; pointer-events:none; opacity:0.85;
+  }
+  .slider-handle{
+    position:absolute; top:3px; left:3px; width:46px; height:46px; border-radius:50%;
+    background:var(--gold); display:flex; align-items:center; justify-content:center;
+    cursor:grab; box-shadow:0 4px 14px rgba(0,0,0,0.4);
+  }
+  .slider-handle:active{ cursor:grabbing; }
+  .slider-handle svg{ width:20px; height:20px; }
+  .slider-track.disabled .slider-handle{ cursor:not-allowed; opacity:0.5; }
+  .slider-track.checking .slider-handle{ animation:spin 0.8s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg);} }
+
+  @media (prefers-reduced-motion: reduce){ .flap{ transition:transform .01s; } }
+</style>
+</head>
+<body>
+
+<canvas id="fw"></canvas>
+
+<div class="lang-switch">
+  <select id="langSelect">
+    <option value="ja">日本語</option>
+    <option value="en">English</option>
+    <option value="zh">简体中文</option>
+    <option value="zh-TW">繁體中文</option>
+    <option value="ko">한국어</option>
+    <option value="ru">Русский</option>
+  </select>
+</div>
+
+<div class="stage">
+  <div class="card" id="card">
+    <div class="inside">
+      <h1 id="insideTitle"></h1>
+      <p id="insideMessage"></p>
+    </div>
+    <div class="flap left"></div>
+    <div class="flap right"></div>
+    <div class="bow">
+      <svg viewBox="0 0 56 56"><path d="M28 28 C10 10,4 20,10 28 C4 36,10 46,28 28 C46 46,52 36,46 28 C52 20,46 10,28 28Z" fill="#e9c46a" stroke="#5a1735" stroke-width="1.5"/><circle cx="28" cy="28" r="6" fill="#5a1735"/></svg>
+    </div>
+  </div>
+
+  <div class="lock-panel" id="lockPanel">
+    <div class="lock-label" id="lockLabel"></div>
+    <input class="key-input" id="keyInput" maxlength="24" autocomplete="off" spellcheck="false">
+    <div class="error-msg" id="errorMsg"></div>
+    <div class="slider-track" id="sliderTrack">
+      <div class="slider-fill" id="sliderFill"></div>
+      <div class="slider-label" id="sliderLabel"></div>
+      <div class="slider-handle" id="sliderHandle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#5a1735" stroke-width="2"><path d="M9 12l2 2 4-4"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const I = {
+  ja:{ title:'お誕生日おめでとう！', label:'解除キーを入力してください', placeholder:'解除キー', slide:'スライドして開ける', errEmpty:'解除キーを入力してください', errInvalid:'解除キーが正しくありません', fallback:'あなたに、素敵な一年になりますように。' },
+  en:{ title:'Happy Birthday!', label:'Enter your unlock key', placeholder:'Unlock key', slide:'Slide to open', errEmpty:'Please enter an unlock key', errInvalid:'That key isn\u2019t right', fallback:'Wishing you a wonderful year ahead.' },
+  zh:{ title:'生日快乐！', label:'请输入解锁密钥', placeholder:'解锁密钥', slide:'滑动以打开', errEmpty:'请输入解锁密钥', errInvalid:'密钥不正确', fallback:'愿你未来的一年一切顺利。' },
+  'zh-TW':{ title:'生日快樂！', label:'請輸入解鎖金鑰', placeholder:'解鎖金鑰', slide:'滑動以打開', errEmpty:'請輸入解鎖金鑰', errInvalid:'金鑰不正確', fallback:'願你未來的一年一切順利。' },
+  ko:{ title:'생일 축하해요!', label:'잠금 해제 키를 입력하세요', placeholder:'잠금 해제 키', slide:'밀어서 열기', errEmpty:'잠금 해제 키를 입력해 주세요', errInvalid:'키가 올바르지 않습니다', fallback:'멋진 한 해가 되길 바라요.' },
+  ru:{ title:'С днём рождения!', label:'Введите ключ разблокировки', placeholder:'Ключ', slide:'Проведите, чтобы открыть', errEmpty:'Введите ключ разблокировки', errInvalid:'Неверный ключ', fallback:'Пусть этот год будет прекрасным.' }
+};
+let lang = localStorage.getItem('user_lang') || 'ja';
+if(!I[lang]) lang = 'ja';
+
+const $ = id => document.getElementById(id);
+const langSelect = $('langSelect'), lockLabel = $('lockLabel'), keyInput = $('keyInput'),
+      sliderLabel = $('sliderLabel'), errorMsg = $('errorMsg'), sliderTrack = $('sliderTrack'),
+      sliderFill = $('sliderFill'), sliderHandle = $('sliderHandle'), lockPanel = $('lockPanel'),
+      card = $('card'), insideTitle = $('insideTitle'), insideMessage = $('insideMessage');
+
+function applyLang(){
+  const t = I[lang];
+  langSelect.value = lang;
+  lockLabel.textContent = t.label;
+  keyInput.placeholder = t.placeholder;
+  sliderLabel.textContent = t.slide;
+  insideTitle.textContent = t.title;
+}
+applyLang();
+langSelect.addEventListener('change', ()=>{
+  lang = langSelect.value;
+  localStorage.setItem('user_lang', lang);
+  applyLang();
+});
+
+function showError(msg){
+  errorMsg.textContent = msg;
+  errorMsg.classList.add('show');
+  keyInput.classList.remove('shake'); void keyInput.offsetWidth; keyInput.classList.add('shake');
+}
+function clearError(){ errorMsg.classList.remove('show'); }
+
+// --- スライダー(ドラッグ) ---
+let dragging = false, startX = 0, trackWidth = 0, handleW = 46, maxX = 0, checking = false;
+
+function setFill(px){
+  sliderFill.style.width = (px + handleW/2) + 'px';
+  sliderHandle.style.transform = `translateX(${px}px)`;
+}
+function resetSlider(){
+  setFill(0);
+  sliderTrack.classList.remove('disabled','checking');
+}
+
+sliderHandle.addEventListener('pointerdown', e=>{
+  if(checking) return;
+  if(!keyInput.value.trim()){ showError(I[lang].errEmpty); return; }
+  clearError();
+  dragging = true;
+  startX = e.clientX;
+  trackWidth = sliderTrack.clientWidth;
+  maxX = trackWidth - handleW - 6;
+  sliderHandle.setPointerCapture(e.pointerId);
+});
+sliderHandle.addEventListener('pointermove', e=>{
+  if(!dragging) return;
+  let dx = Math.min(Math.max(e.clientX - startX, 0), maxX);
+  setFill(dx);
+});
+sliderHandle.addEventListener('pointerup', e=>{
+  if(!dragging) return;
+  dragging = false;
+  const dx = Math.min(Math.max(e.clientX - startX, 0), maxX);
+  if(dx > maxX * 0.82){
+    setFill(maxX);
+    attemptUnlock();
+  } else {
+    resetSlider();
+  }
+});
+
+async function attemptUnlock(){
+  checking = true;
+  sliderTrack.classList.add('disabled','checking');
+  clearError();
+  try{
+    const res = await fetch('api/proxy', {
+      method:'POST',
+      credentials:'same-origin',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ type:'get_birthday_card', key: keyInput.value.trim(), lang })
+    });
+    const data = await res.json();
+    if(data.success){
+      insideMessage.textContent = data.message || I[lang].fallback;
+      lockPanel.classList.add('hide');
+      card.classList.add('opened');
+      burst(W*0.3,H*0.28);
+      setTimeout(()=>burst(W*0.7,H*0.32),260);
+      setTimeout(()=>burst(W*0.5,H*0.22),520);
+      scheduleShow();
+    } else {
+      checking = false;
+      resetSlider();
+      showError(I[lang].errInvalid);
+    }
+  } catch(e){
+    checking = false;
+    resetSlider();
+    showError(I[lang].errInvalid);
+  }
+}
+
+// --- 花火 ---
+const canvas = $('fw'); const ctx = canvas.getContext('2d');
+let W,H;
+function resize(){ W=canvas.width=innerWidth; H=canvas.height=innerHeight; }
+resize(); addEventListener('resize', resize);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let particles = [];
+const colors = ['#e9c46a','#ff6b6b','#f4a261','#f7f3e8','#e76f51'];
+function burst(x,y){
+  const count = reduceMotion ? 0 : 46;
+  for(let i=0;i<count;i++){
+    const a = (Math.PI*2*i)/count + Math.random()*0.2;
+    const speed = 2.2 + Math.random()*2.4;
+    particles.push({ x,y, vx:Math.cos(a)*speed, vy:Math.sin(a)*speed, life:1, color:colors[Math.floor(Math.random()*colors.length)] });
+  }
+}
+function tick(){
+  ctx.fillStyle = 'rgba(10,15,34,0.22)'; ctx.fillRect(0,0,W,H);
+  particles.forEach(p=>{
+    p.vy += 0.045; p.x += p.vx; p.y += p.vy; p.life -= 0.014;
+    ctx.globalAlpha = Math.max(p.life,0); ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,2.3,0,Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha = 1; particles = particles.filter(p=>p.life>0);
+  requestAnimationFrame(tick);
+}
+tick();
+let showTimer = null;
+function scheduleShow(){
+  if(reduceMotion) return;
+  const delay = 900 + Math.random()*1600;
+  showTimer = setTimeout(()=>{ burst(W*(0.25+Math.random()*0.5), H*(0.2+Math.random()*0.3)); scheduleShow(); }, delay);
+}
+</script>
+</body>
+</html>
