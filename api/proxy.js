@@ -279,6 +279,9 @@ export default async function handler(req, res) {
     if (safeType === 'check' || safeType === 'redeem') {
         targetCode = params.code || params.key || null; 
     }
+    if (safeType === 'get_birthday_card') {
+        targetCode = params.key || null;
+    }
     
     if (!ignoredActions.includes(safeType)) {
         try {
@@ -300,6 +303,32 @@ export default async function handler(req, res) {
             }
         } catch (e) {}
     };
+
+    // 誕生日カード解除(認証不要)
+    if (type === 'get_birthday_card') {
+      const rawKey = String(params.key || '').trim();
+      if (!rawKey || rawKey.length > 32) {
+        return res.status(200).json({ success: false, message: "invalid_key" });
+      }
+
+      const { data: card, error: cardError } = await supabase
+        .from('birthday_cards')
+        .select('*')
+        .eq('解除キー', rawKey)
+        .maybeSingle();
+
+      // キーが存在しない場合と無効化されている場合を区別せず、
+      // 常に同じレスポンスにして総当たりのヒントを与えない。
+      if (cardError || !card || card["有効"] === false) {
+        return res.status(200).json({ success: false, message: "invalid_key" });
+      }
+
+      const langMap = { ja: 'jp', en: 'en', zh: 'zh', 'zh-TW': 'zh-TW', ko: 'ko', ru: 'ru' };
+      const suffix = langMap[lang] || 'jp';
+      const message = card[`メッセージ(${suffix})`] || card["メッセージ(jp)"] || '';
+
+      return res.status(200).json({ success: true, name: card["宛先"] || null, message });
+    }
 
     // 認証系処理
     if (type === 'register') {
