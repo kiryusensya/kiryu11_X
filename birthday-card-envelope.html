@@ -10,29 +10,37 @@
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Yuji+Syuku&family=Jost:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Ma+Shan+Zheng&family=LXGW+WenKai+TC:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest"></script>
 <style>
-  /* --- FONT FACE DEFINITIONS --- */
-@font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff'); font-weight: 500; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans SC'; src: url('../assets/fonts/HarmonyOS_SansSC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans SC'; src: url('../assets/fonts/HarmonyOS_SansSC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans TC'; src: url('../assets/fonts/HarmonyOS_SansTC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans TC'; src: url('../assets/fonts/HarmonyOS_SansTC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+  /* style(2).css と同じローカルフォント定義 */
+  @font-face{font-family:'HarmonyOS Sans';src:url('../assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff');font-weight:400;font-style:normal;font-display:swap;}
+  @font-face{font-family:'HarmonyOS Sans';src:url('../assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff');font-weight:500;font-style:normal;font-display:swap;}
+  @font-face{font-family:'HarmonyOS Sans';src:url('../assets/fonts/HarmonyOS_Sans_Bold.woff') format('woff');font-weight:700;font-style:normal;font-display:swap;}
+  @font-face{font-family:'HarmonyOS Sans SC';src:url('../assets/fonts/HarmonyOS_SansSC_Regular.woff') format('woff');font-weight:400;font-style:normal;font-display:swap;}
+  @font-face{font-family:'HarmonyOS Sans SC';src:url('../assets/fonts/HarmonyOS_SansSC_Bold.woff') format('woff');font-weight:700;font-style:normal;font-display:swap;}
+  @font-face{font-family:'HarmonyOS Sans TC';src:url('../assets/fonts/HarmonyOS_SansTC_Regular.woff') format('woff');font-weight:400;font-style:normal;font-display:swap;}
+  @font-face{font-family:'HarmonyOS Sans TC';src:url('../assets/fonts/HarmonyOS_SansTC_Bold.woff') format('woff');font-weight:700;font-style:normal;font-display:swap;}
 
   :root{
     --night-1:#0a0f22; --night-2:#141b38;
     --gold:#e9c46a; --wrap:#7a2048; --wrap-dark:#5a1735;
     --cream:#fbf3e6; --danger:#ff6b6b;
     --primary:#007DFF; /* Access.html の青色を追加 */
+    --body-font:'HarmonyOS Sans','Noto Sans JP',sans-serif;
   }
+  /* タイトル(.inside h1)以外の本文・UIに使用する言語別フォント */
+  :root:lang(ja){--body-font:'HarmonyOS Sans','Noto Sans JP',sans-serif;}
+  :root:lang(en),:root:lang(ru){--body-font:'HarmonyOS Sans',sans-serif;}
+  :root:lang(zh){--body-font:'HarmonyOS Sans SC','Microsoft YaHei',sans-serif;}
+  :root:lang(zh-TW){--body-font:'HarmonyOS Sans TC','Microsoft JhengHei',sans-serif;}
+  :root:lang(ko){--body-font:'Noto Sans KR',sans-serif;}
   *{box-sizing:border-box;}
   html,body{height:100%;}
+  button,input,select,textarea{font-family:var(--body-font);}
   body{
     margin:0; min-height:100%;
     padding-top:env(safe-area-inset-top,0px);
     padding-bottom:env(safe-area-inset-bottom,0px);
     background:radial-gradient(ellipse at 50% 20%, var(--night-2), var(--night-1) 70%);
-    font-family:'Jost', system-ui, sans-serif;
+    font-family:var(--body-font);
     color:var(--cream);
     overflow:hidden;
     display:flex; align-items:center; justify-content:center;
@@ -86,16 +94,16 @@
   /* 書いているペン(先端が座標の原点) */
   .pen{ position:absolute; left:0; top:0; width:34px; height:34px; margin:-31px 0 0 -3px; z-index:6; pointer-events:none; opacity:0; will-change:transform,opacity; filter:drop-shadow(1px 2px 1.5px rgba(60,20,40,.35)); }
   .pen svg{ display:block; width:100%; height:100%; }
-  .inside p{ width:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; font-family:'HarmonyOS Sans','Noto Sans JP',sans-serif; font-size:clamp(16px,4.3vw,20px); font-weight:500; line-height:1.75; letter-spacing:.025em; margin:0; padding:0 3px 10px; color:#22263a; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .inside p{ width:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; font-family:var(--body-font); font-size:clamp(16px,4.3vw,20px); font-weight:500; line-height:1.75; letter-spacing:.025em; margin:0; padding:0 3px 10px; color:#22263a; white-space:pre-wrap; overflow-wrap:anywhere; }
   /* 続きがあるとき、本文の下端を薄くフェードさせる */
   .inside p.more{ -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent calc(100% - 6px)); mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent calc(100% - 6px)); }
   .scroll-hint{ position:absolute; left:50%; bottom:calc(var(--ch)*.22 - 4px); transform:translateX(-50%); z-index:3; width:40px; height:28px; padding:0; border:0; background:none; color:rgba(122,35,72,.75); font-size:12px; line-height:28px; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .35s ease; animation:hintBounce 1.6s ease-in-out infinite; -webkit-tap-highlight-color:transparent; }
   .scroll-hint.show{ opacity:1; pointer-events:auto; }
   @keyframes hintBounce{ 0%,100%{transform:translate(-50%,0)} 50%{transform:translate(-50%,4px)} }
-  html[lang='en'] .inside p,html[lang='ru'] .inside p{font-family:'HarmonyOS Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.62;letter-spacing:.01em}
-  html[lang='zh'] .inside p{font-family:'HarmonyOS Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;line-height:1.7}
-  html[lang='zh-TW'] .inside p{font-family:'HarmonyOS Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;line-height:1.7}
-  html[lang='ko'] .inside p{font-family:'Noto Sans KR','Malgun Gothic',system-ui,sans-serif;line-height:1.7}
+  html[lang='en'] .inside p,html[lang='ru'] .inside p{line-height:1.62;letter-spacing:.01em}
+  html[lang='zh'] .inside p{line-height:1.7}
+  html[lang='zh-TW'] .inside p{line-height:1.7}
+  html[lang='ko'] .inside p{line-height:1.7}
 
   .envelope-flap{ position:absolute; left:0; right:0; bottom:29%; height:31%; z-index:4; background:linear-gradient(160deg,#9bc9e9,#6ca8d4); clip-path:polygon(0 0,50% 100%,100% 0); transform-origin:top center; transition:transform .72s cubic-bezier(.55,.02,.3,1),z-index 0s linear .36s; backface-visibility:hidden; }
   .envelope-front{ position:absolute; left:0; right:0; bottom:0; height:58%; z-index:3; overflow:hidden; border-radius:0 0 14px 14px; background:linear-gradient(145deg,#83bce3,#659fce); clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%); }
@@ -270,7 +278,7 @@
 lucide.createIcons();
 
 const I = {
-  ja:{ title:'誕生日おめでとう!', label:'解除キーを入力してください', placeholder:'解除キー', slide:'スライドして開ける', loading:'確認中', errEmpty:'解除キーを入力してください', errInvalid:'解除キーが正しくありません', fallback:'あなたに、素敵な一年になりますように。' },
+  ja:{ title:'お誕生日おめでとう！', label:'解除キーを入力してください', placeholder:'解除キー', slide:'スライドして開ける', loading:'確認中', errEmpty:'解除キーを入力してください', errInvalid:'解除キーが正しくありません', fallback:'あなたに、素敵な一年になりますように。' },
   en:{ title:'Happy Birthday!', label:'Enter your unlock key', placeholder:'Unlock key', slide:'Slide to open', loading:'Verifying', errEmpty:'Please enter an unlock key', errInvalid:'That key isn\u2019t right', fallback:'Wishing you a wonderful year ahead.' },
   zh:{ title:'生日快乐！', label:'请输入解锁密钥', placeholder:'解锁密钥', slide:'滑动以打开', loading:'正在核对中', errEmpty:'请输入解锁密钥', errInvalid:'密钥不正确', fallback:'愿你未来的一年一切顺利。' },
   'zh-TW':{ title:'生日快樂！', label:'請輸入解鎖金鑰', placeholder:'解鎖金鑰', slide:'滑動以打開', loading:'正在比對中', errEmpty:'請輸入解鎖金鑰', errInvalid:'金鑰不正確', fallback:'願你未來的一年一切順利。' },
