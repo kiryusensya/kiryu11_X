@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy Birthday</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 筆記体・手書き風フォント (Yuji Syuku, Caveat) を追加 -->
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Yuji+Syuku&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root{
+    --night-1:#0a0f22; --night-2:#141b38;
+    --gold:#e9c46a; --wrap:#7a2048; --wrap-dark:#5a1735;
+    --cream:#fbf3e6; --danger:#ff6b6b;
+    --primary:#007DFF; /* Access.html の青色を追加 */
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; min-height:100%;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    background:radial-gradient(ellipse at 50% 20%, var(--night-2), var(--night-1) 70%);
+    font-family:'Jost', system-ui, sans-serif;
+    color:var(--cream);
+    overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #fw{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+
+  .lang-switch{
+    position:fixed; top:calc(16px + env(safe-area-inset-top,0px)); right:16px; z-index:5;
+  }
+  .lang-switch select{
+    background:#111831; color:#fff;
+    border:1px solid rgba(233,196,106,.75); border-radius:10px;
+    font-family:inherit; font-size:14px; font-weight:600; padding:9px 32px 9px 12px; cursor:pointer; color-scheme:dark;
+  }
+
+  .stage{ position:relative; width:100%; min-height:100dvh; padding:72px 14px 24px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; z-index:2; }
+
+  /* 縦に開く封筒と、自動的に上へ出てくるメッセージ用紙 */
+  .card{ position:relative; width:min(88vw,360px); height:min(112vw,455px); perspective:1400px; }
+  .envelope-back{ position:absolute; left:0; right:0; bottom:0; height:58%; z-index:1; border-radius:14px; background:linear-gradient(145deg,#7eb6df,#5e98c8); box-shadow:0 20px 48px rgba(0,0,0,.45); }
+  .inside{
+    position:absolute; left:7%; bottom:8%; width:86%; height:76%; z-index:2;
+    border-radius:12px; background:linear-gradient(165deg,#fffdf7,#f4ead8);
+    border:1px solid rgba(90,23,53,.18); color:#20243a;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    text-align:center; padding:30px 22px 24px; overflow:hidden;
+    box-shadow:0 12px 30px rgba(0,0,0,.28);
+    /* ロック中は紙を封筒内部へ完全収納し、隙間からも見せない */
+    transform:translateY(72%) scaleX(.90) scaleY(.12); transform-origin:center bottom;
+    opacity:0; visibility:hidden;
+    transition:transform 1.25s cubic-bezier(.18,.82,.2,1) .72s, box-shadow .8s ease .72s, opacity .18s ease .62s, visibility 0s linear .62s;
+  }
+  .inside::before{ content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+    background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(25% - 1px),rgba(90,23,53,.23) 25%,transparent calc(25% + 1px));
+    opacity:1; transition:opacity .3s ease 1.35s;
+  }
+  .inside::after{ content:""; position:absolute; left:50%; top:16px; width:48px; height:3px; transform:translateX(-50%); border-radius:99px; background:rgba(90,23,53,.24); opacity:0; transition:opacity .3s ease 1.35s; }
+  .inside h1,.inside p{ opacity:0; transform:translateY(10px); transition:opacity .38s ease 1.35s,transform .38s ease 1.35s; }
+  .inside h1{ font-family:'Yuji Syuku','Caveat',sans-serif; font-weight:700; font-size:clamp(25px,7vw,36px); line-height:1.3; margin:0 0 12px; color:#7a2348; }
+  .inside p{ width:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; font-family:'Yuji Syuku','Jost',sans-serif; font-size:clamp(16px,4.3vw,20px); font-weight:500; line-height:1.75; letter-spacing:.025em; margin:0; padding:0 3px 10px; color:#22263a; opacity:1; white-space:pre-wrap; overflow-wrap:anywhere; }
+  html[lang='en'] .inside p,html[lang='ru'] .inside p{font-family:'Jost',sans-serif;line-height:1.62;letter-spacing:.01em}
+  html[lang='zh'] .inside p,html[lang='zh-TW'] .inside p,html[lang='ko'] .inside p{font-family:system-ui,-apple-system,'Noto Sans CJK JP','Noto Sans',sans-serif;line-height:1.7}
+
+  .envelope-flap{ position:absolute; left:0; right:0; bottom:29%; height:31%; z-index:4; background:linear-gradient(160deg,#9bc9e9,#6ca8d4); clip-path:polygon(0 0,50% 100%,100% 0); transform-origin:top center; transition:transform .72s cubic-bezier(.55,.02,.3,1),z-index 0s linear .36s; backface-visibility:hidden; }
+  .envelope-front{ position:absolute; left:0; right:0; bottom:0; height:58%; z-index:3; overflow:hidden; border-radius:0 0 14px 14px; background:linear-gradient(145deg,#83bce3,#659fce); clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%); }
+  .envelope-pocket-mask{ position:absolute; left:3%; right:3%; bottom:3%; height:52%; z-index:2; border-radius:0 0 11px 11px; background:linear-gradient(145deg,#83bce3,#659fce); pointer-events:none; transition:opacity .18s ease .52s; }
+  .card.opened .envelope-pocket-mask{ opacity:0; }
+  .envelope-front::after{ content:""; position:absolute; inset:0; background:linear-gradient(35deg,transparent 49.5%,rgba(255,255,255,.25) 50%,transparent 50.7%),linear-gradient(-35deg,transparent 49.5%,rgba(255,255,255,.18) 50%,transparent 50.7%); opacity:.7; }
+  .bow{ position:absolute; left:50%; bottom:23%; width:50px; height:50px; transform:translate(-50%,50%); z-index:5; transition:opacity .25s,transform .35s; }
+
+  .card.opened .envelope-flap{ transform:rotateX(178deg); z-index:0; }
+  .card.opened .inside{ transform:translateY(-31%) scaleX(1) scaleY(1); opacity:1; visibility:visible; box-shadow:0 22px 50px rgba(0,0,0,.38); }
+  .card.opened .inside::before{ opacity:0; }
+  .card.opened .inside::after{ opacity:1; }
+  .card.opened .inside h1,.card.opened .inside p{ opacity:1; transform:translateY(0); }
+  .card.opened .bow{ opacity:0; transform:translate(-50%,30%) scale(.7); pointer-events:none; }
+
+  .lock-panel{ display:flex; flex-direction:column; align-items:center; gap:12px; width:min(92vw,360px); }
+  .lock-panel.hide{ display:none; }
+  .lock-label{ font-size:13px; letter-spacing:.06em; opacity:.85; text-align:center; }
+
+  .key-input{
+    width:100%; text-align:center; letter-spacing:0.15em;
+    background:rgba(255,255,255,0.06); border:1px solid rgba(233,196,106,0.4);
+    border-radius:10px; color:var(--cream); font-family:inherit;
+    font-size:16px; padding:12px 14px; outline:none;
+  }
+  .key-input:focus{ border-color:var(--gold); }
+  .key-input.shake{ animation:shake .4s; border-color:var(--danger); }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+
+  .error-msg{ font-size:12.5px; color:var(--danger); min-height:16px; opacity:0; transition:opacity .25s; }
+  .error-msg.show{ opacity:1; }
+
+  /* --- Access.html のスライダーデザイン --- */
+  .slide-container {
+    position: relative;
+    width: 100%;
+    height: 56px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(233,196,106,0.4);
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    box-sizing: border-box;
+  }
+  .slide-text {
+    position: relative;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cream);
+    letter-spacing: 2px;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 1;
+    white-space: nowrap;
+  }
+  .slide-thumb {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    bottom: 4px;
+    width: 48px;
+    border-radius: 50px;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    z-index: 2;
+    box-shadow: 0 4px 12px rgba(0,125,255,0.4);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .slide-thumb:active { cursor: grabbing; }
+  .slide-container.is-dragging .slide-thumb { transition: none; }
+  
+  /* ロード中（完了）のアニメーション状態 */
+  .slide-container.is-loading { border-color: var(--primary); }
+  .slide-container.is-loading .slide-thumb {
+    width: calc(100% - 8px);
+    transform: translateX(0) !important;
+    background: var(--primary);
+    cursor: default;
+  }
+  .slide-container.is-loading .slide-thumb * { display: none !important; }
+  
+  .slide-container.is-loading .slide-text {
+    color: #ffffff;
+    z-index: 3;
+    opacity: 1 !important;
+  }
+  
+  /* スピナー用アニメーション */
+  .lucide-spin { animation: spin 1s linear infinite; }
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+
+  @media(max-width:600px){
+    .lang-switch{top:calc(10px + env(safe-area-inset-top,0px));right:10px}
+    .lang-switch select{max-width:48vw;font-size:13px;padding:8px 28px 8px 10px}
+    .stage{padding:62px 10px calc(16px + env(safe-area-inset-bottom,0px));gap:14px}
+    .card{width:min(88vw,340px);height:min(112vw,430px)}
+    .inside{padding:24px 17px 20px}
+    .inside::before{margin-bottom:13px}
+  }
+  @media(max-height:680px){
+    body{overflow:auto}.stage{min-height:720px;justify-content:flex-start}.card{margin-top:42px}
+  }
+  @media(prefers-reduced-motion:reduce){.envelope-flap,.envelope-pocket-mask,.inside,.bow,.inside::before,.inside::after,.inside h1,.inside p{transition-duration:.01s;transition-delay:0s}}
+
+</style>
+</head>
+<body>
+
+<canvas id="fw"></canvas>
+
+<div class="lang-switch">
+  <select id="langSelect">
+    <option value="ja">日本語</option>
+    <option value="en">English</option>
+    <option value="zh">简体中文</option>
+    <option value="zh-TW">繁體中文</option>
+    <option value="ko">한국어</option>
+    <option value="ru">Русский</option>
+  </select>
+</div>
+
+<div class="stage">
+  <div class="card" id="card">
+    <div class="envelope-back"></div>
+    <div class="inside">
+      <h1 id="insideTitle"></h1>
+      <p id="insideMessage"></p>
+    </div>
+    <div class="envelope-flap"></div>
+    <div class="envelope-pocket-mask" aria-hidden="true"></div>
+    <div class="envelope-front"></div>
+    <div class="bow">
+      <svg viewBox="0 0 56 56"><path d="M28 28 C10 10,4 20,10 28 C4 36,10 46,28 28 C46 46,52 36,46 28 C52 20,46 10,28 28Z" fill="#e9c46a" stroke="#5a1735" stroke-width="1.5"/><circle cx="28" cy="28" r="6" fill="#5a1735"/></svg>
+    </div>
+  </div>
+
+  <div class="lock-panel" id="lockPanel">
+    <div class="lock-label" id="lockLabel"></div>
+    <input class="key-input" id="keyInput" maxlength="24" autocomplete="off" spellcheck="false">
+    <div class="error-msg" id="errorMsg"></div>
+    
+    <!-- Access.html 風のスライダー -->
+    <div class="slide-container" id="loginSlider">
+      <div class="slide-text" id="sliderLabel">スライドして開ける</div>
+      <div class="slide-thumb"><i data-lucide="arrow-right"></i></div>
+    </div>
+  </div>
+</div>
+
+<script>
+lucide.createIcons();
+
+const I = {
+  ja:{ title:'お誕生日おめでとう！', label:'解除キーを入力してください', placeholder:'解除キー', slide:'スライドして開ける', loading:'確認中', errEmpty:'解除キーを入力してください', errInvalid:'解除キーが正しくありません', fallback:'あなたに、素敵な一年になりますように。' },
+  en:{ title:'Happy Birthday!', label:'Enter your unlock key', placeholder:'Unlock key', slide:'Slide to open', loading:'Verifying', errEmpty:'Please enter an unlock key', errInvalid:'That key isn\u2019t right', fallback:'Wishing you a wonderful year ahead.' },
+  zh:{ title:'生日快乐！', label:'请输入解锁密钥', placeholder:'解锁密钥', slide:'滑动以打开', loading:'正在核对中', errEmpty:'请输入解锁密钥', errInvalid:'密钥不正确', fallback:'愿你未来的一年一切顺利。' },
+  'zh-TW':{ title:'生日快樂！', label:'請輸入解鎖金鑰', placeholder:'解鎖金鑰', slide:'滑動以打開', loading:'正在比對中', errEmpty:'請輸入解鎖金鑰', errInvalid:'金鑰不正確', fallback:'願你未來的一年一切順利。' },
+  ko:{ title:'생일 축하해요!', label:'잠금 해제 키를 입력하세요', placeholder:'잠금 해제 키', slide:'밀어서 열기', loading:'확인 중', errEmpty:'잠금 해제 키를 입력해 주세요', errInvalid:'키가 올바르지 않습니다', fallback:'멋진 한 해가 되길 바라요.' },
+  ru:{ title:'С днём рождения!', label:'Введите ключ разблокировки', placeholder:'Ключ', slide:'Проведите, чтобы открыть', loading:'Аутентификация', errEmpty:'Введите ключ разблокировки', errInvalid:'Неверный ключ', fallback:'Пусть этот год будет прекрасным.' }
+};
+let lang = localStorage.getItem('user_lang') || 'ja';
+if(!I[lang]) lang = 'ja';
+
+const $ = id => document.getElementById(id);
+const langSelect = $('langSelect'), lockLabel = $('lockLabel'), keyInput =$('keyInput'),
+      sliderLabel = $('sliderLabel'), errorMsg = $('errorMsg'), lockPanel =$('lockPanel'),
+      card = $('card'), insideTitle = $('insideTitle'), insideMessage =$('insideMessage');
+
+function applyLang(){
+  const t = I[lang];
+  document.documentElement.lang = lang;
+  langSelect.value = lang;
+  lockLabel.textContent = t.label;
+  keyInput.placeholder = t.placeholder;
+  sliderLabel.textContent = t.slide;
+  insideTitle.textContent = t.title;
+  // 言語によって文字間隔を調整
+  if(lang === 'en' || lang === 'ru') {
+      sliderLabel.style.letterSpacing = 'normal';
+  } else {
+      sliderLabel.style.letterSpacing = '2px';
+  }
+}
+applyLang();
+langSelect.addEventListener('change', ()=>{
+  lang = langSelect.value;
+  localStorage.setItem('user_lang', lang);
+  applyLang();
+});
+
+function showError(msg){
+  errorMsg.textContent = msg;
+  errorMsg.classList.add('show');
+  keyInput.classList.remove('shake'); void keyInput.offsetWidth; keyInput.classList.add('shake');
+}
+function clearError(){ errorMsg.classList.remove('show'); }
+
+// --- スライダー(ドラッグ)ロジック ---
+const container = $('loginSlider');
+const thumb = container.querySelector('.slide-thumb');
+const text = $('sliderLabel');
+
+let isDragging = false;
+let startX = 0;
+let currentX = 0;
+let isUnlocked = false;
+
+const setTransform = (val) => {
+    thumb.style.transform = `translateX(${val}px)`;
+};
+
+const onDragStart = (e) => {
+    if (isUnlocked) return;
+    if(!keyInput.value.trim()){ showError(I[lang].errEmpty); return; }
+    clearError();
+    isDragging = true;
+    container.classList.add('is-dragging');
+    startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+};
+
+const onDrag = (e) => {
+    if (!isDragging || isUnlocked) return;
+    if (e.cancelable && e.type === 'touchmove') e.preventDefault();
+
+    const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+    const delta = clientX - startX;
+    const max = container.offsetWidth - thumb.offsetWidth - 8;
+
+    currentX = Math.max(0, Math.min(delta, max));
+    setTransform(currentX);
+    text.style.opacity = 1 - (currentX / (max * 0.8));
+};
+
+const startLoading = () => {
+    isUnlocked = true;
+    container.classList.add('is-loading');
+    
+    text.innerHTML = `<i data-lucide="loader-2" class="lucide-spin" style="width: 18px; height: 18px; vertical-align: middle; margin-right: 8px;"></i><span>${I[lang].loading}</span><span class="loading-dots" style="display:inline-block; width:1.5em; text-align:left;"></span>`;
+    lucide.createIcons();
+
+    let dotsCount = 0;
+    container.dotsInterval = setInterval(() => {
+        dotsCount = (dotsCount + 1) % 4;
+        const dotsEl = text.querySelector('.loading-dots');
+        if(dotsEl) {
+            dotsEl.textContent = '.'.repeat(dotsCount);
+        }
+    }, 400);
+
+    // APIリクエストの実行
+    attemptUnlock();
+};
+
+const onDragEnd = () => {
+    if (!isDragging || isUnlocked) return;
+    isDragging = false;
+    container.classList.remove('is-dragging');
+
+    const max = container.offsetWidth - thumb.offsetWidth - 8;
+    if (currentX >= max * 0.85) {
+        startLoading();
+    } else {
+        currentX = 0;
+        setTransform(0);
+        text.style.opacity = 1;
+    }
+};
+
+thumb.addEventListener('mousedown', onDragStart);
+thumb.addEventListener('touchstart', onDragStart, {passive: true});
+document.addEventListener('mousemove', onDrag);
+document.addEventListener('touchmove', onDrag, {passive: false});
+document.addEventListener('mouseup', onDragEnd);
+document.addEventListener('touchend', onDragEnd);
+
+function resetSliderState(){
+    isUnlocked = false;
+    currentX = 0;
+    setTransform(0);
+    container.classList.remove('is-loading');
+    
+    if(container.dotsInterval) clearInterval(container.dotsInterval);
+    
+    text.innerHTML = I[lang].slide;
+    text.style.opacity = 1;
+}
+
+async function attemptUnlock(){
+  try{
+    const res = await fetch('api/proxy', {
+      method:'POST',
+      credentials:'same-origin',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ type:'get_birthday_card', key: keyInput.value.trim(), lang })
+    });
+    const data = await res.json();
+    if(data.success){
+      insideMessage.textContent = data.message || I[lang].fallback;
+      setTimeout(() => {
+        lockPanel.classList.add('hide');
+        card.classList.add('opened');
+        burst(W*0.3,H*0.28);
+        setTimeout(()=>burst(W*0.7,H*0.32),260);
+        setTimeout(()=>burst(W*0.5,H*0.22),520);
+        scheduleShow();
+      }, 500); // ロード中を少し見せるために遅延
+    } else {
+      resetSliderState();
+      showError(I[lang].errInvalid);
+    }
+  } catch(e){
+    resetSliderState();
+    showError(I[lang].errInvalid);
+  }
+}
+
+// --- 花火 ---
+const canvas = $('fw'); const ctx = canvas.getContext('2d');
+let W,H;
+function resize(){ W=canvas.width=innerWidth; H=canvas.height=innerHeight; }
+resize(); addEventListener('resize', resize);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let particles = [];
+const colors = ['#e9c46a','#ff6b6b','#f4a261','#f7f3e8','#e76f51'];
+function burst(x,y){
+  const count = reduceMotion ? 0 : 46;
+  for(let i=0;i<count;i++){
+    const a = (Math.PI*2*i)/count + Math.random()*0.2;
+    const speed = 2.2 + Math.random()*2.4;
+    particles.push({ x,y, vx:Math.cos(a)*speed, vy:Math.sin(a)*speed, life:1, color:colors[Math.floor(Math.random()*colors.length)] });
+  }
+}
+function tick(){
+  ctx.fillStyle = 'rgba(10,15,34,0.22)'; ctx.fillRect(0,0,W,H);
+  particles.forEach(p=>{
+    p.vy += 0.045; p.x += p.vx; p.y += p.vy; p.life -= 0.014;
+    ctx.globalAlpha = Math.max(p.life,0); ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,2.3,0,Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha = 1; particles = particles.filter(p=>p.life>0);
+  requestAnimationFrame(tick);
+}
+tick();
+let showTimer = null;
+function scheduleShow(){
+  if(reduceMotion) return;
+  const delay = 900 + Math.random()*1600;
+  showTimer = setTimeout(()=>{ burst(W*(0.25+Math.random()*0.5), H*(0.2+Math.random()*0.3)); scheduleShow(); }, delay);
+}
+</script>
+</body>
+</html>
