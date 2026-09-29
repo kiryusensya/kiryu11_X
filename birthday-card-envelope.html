@@ -42,17 +42,20 @@
   .stage{ position:relative; width:100%; min-height:100dvh; padding:72px 14px 24px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; z-index:2; }
 
   /* 縦に開く封筒と、自動的に上へ出てくるメッセージ用紙 */
-  .card{ position:relative; width:min(88vw,360px); height:min(112vw,455px); perspective:1400px; }
+  .card{ --ch:min(112vw,455px,calc((100dvh - 110px)/1.38)); position:relative; width:min(88vw,calc(var(--ch)*.79)); height:var(--ch); perspective:1400px; }
+  /* 縦長の手紙が封筒の上にはみ出す分の余白を、開いた後に確保する */
+  .card.opened{ margin-top:calc(var(--ch)*.38); }
   .envelope-back{ position:absolute; left:0; right:0; bottom:0; height:58%; z-index:1; border-radius:14px; background:linear-gradient(145deg,#7eb6df,#5e98c8); box-shadow:0 20px 48px rgba(0,0,0,.45); }
   .inside{
-    position:absolute; left:7%; bottom:8%; width:86%; height:76%; z-index:2;
-    border-radius:12px; background:linear-gradient(165deg,#fffdf7,#f4ead8);
-    border:1px solid rgba(90,23,53,.18); color:#20243a;
+    position:absolute; left:7%; bottom:8%; width:86%; height:108%; z-index:2;
+    border-radius:12px; background:linear-gradient(165deg,#fde6ee,#f8c8dc); /* baby pink */
+    border:1px solid rgba(122,32,72,.22); color:#20243a;
     display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
-    text-align:center; padding:30px 22px 24px; overflow:hidden;
-    box-shadow:0 12px 30px rgba(0,0,0,.28);
+    text-align:center; overflow:hidden;
+    /* 下の余白 = 封筒に隠れる部分。文字エリアの下端が封筒の口の少し上に来る */
+    padding:30px 22px calc(var(--ch)*.22);
     /* ロック中は「三つ折りにした手紙」として封筒の中(ポケットマスクの内側)に収納しておく */
-    transform:translateY(0) scaleY(.58); transform-origin:center bottom;
+    transform:translateY(0) scaleY(.41); transform-origin:center bottom;
     visibility:hidden; box-shadow:none;
   }
   .inside::before{ content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
@@ -61,8 +64,13 @@
   }
   .inside::after{ content:""; position:absolute; left:50%; top:16px; width:48px; height:3px; transform:translateX(-50%); border-radius:99px; background:rgba(90,23,53,.24); opacity:0; transition:opacity .4s ease 2.6s; }
   .inside h1,.inside p{ opacity:0; transform:translateY(10px); transition:opacity .45s ease 2.45s,transform .45s ease 2.45s; }
-  .inside h1{ font-family:'Yuji Syuku','Caveat',sans-serif; font-weight:700; font-size:clamp(25px,7vw,36px); line-height:1.3; margin:0 0 12px; color:#7a2348; }
-  .inside p{ width:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; font-family:'Yuji Syuku','Jost',sans-serif; font-size:clamp(16px,4.3vw,20px); font-weight:500; line-height:1.75; letter-spacing:.025em; margin:0; padding:0 3px 10px; color:#22263a; opacity:1; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .inside h1{ font-family:'Yuji Syuku','Caveat',sans-serif; font-weight:700; font-size:clamp(20px,5.6vw,30px); line-height:1.3; margin:0 0 12px; color:#7a2348; }
+  .inside p{ width:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; font-family:'Yuji Syuku','Jost',sans-serif; font-size:clamp(16px,4.3vw,20px); font-weight:500; line-height:1.75; letter-spacing:.025em; margin:0; padding:0 3px 10px; color:#22263a; white-space:pre-wrap; overflow-wrap:anywhere; }
+  /* 続きがあるとき、本文の下端を薄くフェードさせる */
+  .inside p.more{ -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent calc(100% - 6px)); mask-image:linear-gradient(to bottom,#000 calc(100% - 46px),transparent calc(100% - 6px)); }
+  .scroll-hint{ position:absolute; left:50%; bottom:calc(var(--ch)*.22 - 4px); transform:translateX(-50%); z-index:3; width:40px; height:28px; padding:0; border:0; background:none; color:rgba(122,35,72,.75); font-size:12px; line-height:28px; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .35s ease; animation:hintBounce 1.6s ease-in-out infinite; -webkit-tap-highlight-color:transparent; }
+  .scroll-hint.show{ opacity:1; pointer-events:auto; }
+  @keyframes hintBounce{ 0%,100%{transform:translate(-50%,0)} 50%{transform:translate(-50%,4px)} }
   html[lang='en'] .inside p,html[lang='ru'] .inside p{font-family:'Jost',sans-serif;line-height:1.62;letter-spacing:.01em}
   html[lang='zh'] .inside p,html[lang='zh-TW'] .inside p,html[lang='ko'] .inside p{font-family:system-ui,-apple-system,'Noto Sans CJK JP','Noto Sans',sans-serif;line-height:1.7}
 
@@ -75,7 +83,7 @@
 
   .card.opened .envelope-flap{ transform:rotateX(178deg); z-index:0; }
   .card.opened .inside{
-    visibility:visible; transform:translateY(-31%) scaleY(1);
+    visibility:visible; transform:translateY(-20.4%) scaleY(1);
     box-shadow:0 22px 50px rgba(0,0,0,.38);
     /* フラップが開き始めてから見えるようにし、影は広げ終わる頃にふわっと出す */
     transition:box-shadow .8s ease 2s, visibility 0s linear .5s;
@@ -83,10 +91,10 @@
   }
   /* 1) 折りたたんだまま封筒の口から引き出す → 2) 上に向かって広げる */
   @keyframes letterOut{
-    0%   { transform:translateY(0) scaleY(.58);      animation-timing-function:cubic-bezier(.32,.05,.25,1); }
-    42%  { transform:translateY(-35%) scaleY(.58);   animation-timing-function:linear; }
-    50%  { transform:translateY(-35%) scaleY(.58);   animation-timing-function:cubic-bezier(.25,.75,.25,1); }
-    100% { transform:translateY(-31%) scaleY(1); }
+    0%   { transform:translateY(0) scaleY(.41);      animation-timing-function:cubic-bezier(.32,.05,.25,1); }
+    42%  { transform:translateY(-24%) scaleY(.41);   animation-timing-function:linear; }
+    50%  { transform:translateY(-24%) scaleY(.41);   animation-timing-function:cubic-bezier(.25,.75,.25,1); }
+    100% { transform:translateY(-20.4%) scaleY(1); }
   }
   .card.opened .inside::before{ opacity:0; }
   .card.opened .inside::after{ opacity:1; }
@@ -181,14 +189,14 @@
     .lang-switch{top:calc(10px + env(safe-area-inset-top,0px));right:10px}
     .lang-switch select{max-width:48vw;font-size:13px;padding:8px 28px 8px 10px}
     .stage{padding:62px 10px calc(16px + env(safe-area-inset-bottom,0px));gap:14px}
-    .card{width:min(88vw,340px);height:min(112vw,430px)}
-    .inside{padding:24px 17px 20px}
+    .card{--ch:min(112vw,430px,calc((100dvh - 92px)/1.38))}
+    .inside{padding:24px 17px calc(var(--ch)*.22)}
     .inside::before{margin-bottom:13px}
   }
   @media(max-height:680px){
-    body{overflow:auto}.stage{min-height:720px;justify-content:flex-start}.card{margin-top:42px}
+    body{overflow:auto;align-items:flex-start}.stage{justify-content:flex-start}.card{margin-top:42px;--ch:min(112vw,430px)}
   }
-  @media(prefers-reduced-motion:reduce){.card.opened .inside{animation-duration:.01s;animation-delay:0s}.envelope-flap,.envelope-pocket-mask,.inside,.bow,.inside::before,.inside::after,.inside h1,.inside p{transition-duration:.01s;transition-delay:0s}}
+  @media(prefers-reduced-motion:reduce){.scroll-hint{animation:none}.card.opened .inside{animation-duration:.01s;animation-delay:0s}.envelope-flap,.envelope-pocket-mask,.inside,.bow,.inside::before,.inside::after,.inside h1,.inside p{transition-duration:.01s;transition-delay:0s}}
 
 </style>
 </head>
@@ -213,6 +221,7 @@
     <div class="inside">
       <h1 id="insideTitle"></h1>
       <p id="insideMessage"></p>
+      <button class="scroll-hint" id="scrollHint" type="button" aria-label="Scroll down">▼</button>
     </div>
     <div class="envelope-flap"></div>
     <div class="envelope-pocket-mask" aria-hidden="true"></div>
@@ -274,6 +283,21 @@ langSelect.addEventListener('change', ()=>{
   lang = langSelect.value;
   localStorage.setItem('user_lang', lang);
   applyLang();
+});
+
+// --- 本文が長いときの「続きあり」表示(下端フェード + ▼) ---
+const paper = insideMessage, hint = $('scrollHint');
+let paperReady = false;
+function updateMore(){
+  const more = paperReady && (paper.scrollHeight - paper.clientHeight - paper.scrollTop > 6);
+  paper.classList.toggle('more', more);
+  hint.classList.toggle('show', more);
+}
+paper.addEventListener('scroll', updateMore, {passive:true});
+addEventListener('resize', updateMore);
+if(window.ResizeObserver) new ResizeObserver(updateMore).observe(paper);
+hint.addEventListener('click', ()=>{
+  paper.scrollBy({ top: Math.max(paper.clientHeight*.8, 60), behavior: reduceMotion ? 'auto' : 'smooth' });
 });
 
 function showError(msg){
@@ -385,8 +409,20 @@ async function attemptUnlock(){
     if(data.success){
       insideMessage.textContent = data.message || I[lang].fallback;
       setTimeout(() => {
+        // 入力欄を消す・上の余白を作る、でカードの位置が変わるので、元の位置からなめらかに移動させる
+        const y0 = card.getBoundingClientRect().top;
         lockPanel.classList.add('hide');
         card.classList.add('opened');
+        const dy = y0 - card.getBoundingClientRect().top;
+        if(dy && !reduceMotion){
+          card.style.transition = 'none';
+          card.style.transform = `translateY(${dy}px)`;
+          card.getBoundingClientRect();
+          card.style.transition = 'transform 1.5s cubic-bezier(.3,.1,.25,1)';
+          card.style.transform = 'translateY(0)';
+        }
+        paper.scrollTop = 0;
+        setTimeout(()=>{ paperReady = true; updateMore(); }, 3000);
         burst(W*0.3,H*0.28);
         setTimeout(()=>burst(W*0.7,H*0.32),260);
         setTimeout(()=>burst(W*0.5,H*0.22),520);
