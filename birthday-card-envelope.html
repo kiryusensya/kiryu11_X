@@ -10,14 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Yuji+Syuku&family=Jost:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Ma+Shan+Zheng&family=LXGW+WenKai+TC:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest"></script>
 <style>
-  /* --- FONT FACE DEFINITIONS --- */
-@font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff'); font-weight: 500; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans SC'; src: url('../assets/fonts/HarmonyOS_SansSC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans SC'; src: url('../assets/fonts/HarmonyOS_SansSC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans TC'; src: url('../assets/fonts/HarmonyOS_SansTC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans TC'; src: url('../assets/fonts/HarmonyOS_SansTC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+  /* ▼▼ HarmonyOS Sans / HarmonyOS Sans SC / HarmonyOS Sans TC の @font-face をここに貼り付けてください ▼▼
+     (index.html が読み込んでいる css/style.css に定義されているものと同じ内容)
+     定義が無い間は、下の font-family の次候補(Noto Sans JP / システムフォント)で表示されます */
 
   :root{
     --night-1:#0a0f22; --night-2:#141b38;
@@ -448,10 +443,14 @@ function applyLang(){
   }
 }
 applyLang();
-langSelect.addEventListener('change', ()=>{
+langSelect.addEventListener('change', async ()=>{
   lang = langSelect.value;
   localStorage.setItem('user_lang', lang);
   applyLang();
+
+  // ロック解除後は、選択した言語を指定してAPIから本文を再取得する。
+  // API側の変更は不要。解除前は何もしない。
+  await reloadMessageByLanguage();
 });
 
 // --- 本文が長いときの「続きあり」表示(下端フェード + ▼) ---
@@ -485,6 +484,12 @@ let isDragging = false;
 let startX = 0;
 let currentX = 0;
 let isUnlocked = false;
+
+// ロック解除成功後に使用したキーを保持する。
+// 言語変更時は、このキーと新しいlangで既存APIを再度呼び出す。
+let unlockedKey = '';
+let cardOpened = false;
+let messageRequestId = 0;
 
 const setTransform = (val) => {
     thumb.style.transform = `translateX(${val}px)`;
@@ -566,17 +571,60 @@ function resetSliderState(){
     text.style.opacity = 1;
 }
 
-async function attemptUnlock(){
+async function reloadMessageByLanguage(){
+  if(!cardOpened || !unlockedKey) return;
+
+  // 短時間に連続して言語を変えた場合、最後のレスポンスだけを反映する。
+  const requestId = ++messageRequestId;
+  const requestedLang = lang;
+
   try{
     const res = await fetch('api/proxy', {
       method:'POST',
       credentials:'same-origin',
       headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ type:'get_birthday_card', key: keyInput.value.trim(), lang })
+      body: JSON.stringify({
+        type:'get_birthday_card',
+        key: unlockedKey,
+        lang: requestedLang
+      })
+    });
+    const data = await res.json();
+
+    if(requestId !== messageRequestId || requestedLang !== lang) return;
+
+    if(data.success){
+      insideMessage.textContent = data.message || I[requestedLang].fallback;
+      paper.scrollTop = 0;
+      requestAnimationFrame(updateMore);
+    } else {
+      console.warn('言語変更後の本文再取得に失敗しました。');
+    }
+  } catch(e){
+    console.error('言語変更後の本文再取得中にエラーが発生しました。', e);
+  }
+}
+
+async function attemptUnlock(){
+  const unlockKey = keyInput.value.trim();
+  const requestedLang = lang;
+
+  try{
+    const res = await fetch('api/proxy', {
+      method:'POST',
+      credentials:'same-origin',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ type:'get_birthday_card', key: unlockKey, lang: requestedLang })
     });
     const data = await res.json();
     if(data.success){
-      insideMessage.textContent = data.message || I[lang].fallback;
+      unlockedKey = unlockKey;
+      cardOpened = true;
+      insideMessage.textContent = data.message || I[requestedLang].fallback;
+
+      // API応答を待つ間に言語が変わっていた場合は、現在の言語で取り直す。
+      if(requestedLang !== lang) reloadMessageByLanguage();
+
       setTimeout(() => {
         // 入力欄を消す・上の余白を作る、でカードの位置が変わるので、元の位置からなめらかに移動させる
         const y0 = card.getBoundingClientRect().top;
