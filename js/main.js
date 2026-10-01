@@ -1541,7 +1541,7 @@ function showMobileItemDetail(item, isNewRedeem = false) {
     if(item.imageUrl && item.imageUrl.startsWith("http")){ 
         els.successImage.src=item.imageUrl; 
     } else { 
-        els.successImage.src="https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg"; 
+        els.successImage.src="https://dpaodwtmfoqtdbdrnsev.supabase.co/storage/v1/object/public/instagram/1a0e8f5e36988-screenshotUrl.jpg"; 
     }
 
     els.btnSuccessClose.style.flex = "3";
