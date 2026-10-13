@@ -28,7 +28,7 @@
     };
     updateLabel();
     button.addEventListener("click", () => {
-      window.location.assign(isUpgrade ? "index.html#account" : "index-Upgrade.html#account");
+      window.location.assign(isUpgrade ? "index.html#account" : "index-upgrade.html#account");
     });
     actions.appendChild(button);
     if (window.lucide?.createIcons) window.lucide.createIcons();
