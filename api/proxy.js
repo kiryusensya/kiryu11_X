@@ -242,6 +242,13 @@ function actionUrlEntries(rawValue) {
   return [{ index: 0, url: value, metadata: {} }];
 }
 
+function isDedicatedVideoUrl(value) {
+  try {
+    const path = new URL(value).pathname.toLowerCase();
+    return /\.(mp4|m4v|webm|ogv|mov|mpeg|mpg)$/.test(path);
+  } catch { return false; }
+}
+
 function maskActionUrl(rawValue) {
   const entries = actionUrlEntries(rawValue);
   if (!entries.length) return null;
@@ -251,7 +258,11 @@ function maskActionUrl(rawValue) {
       const url = new URL(entry.url);
       isYouTube = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtu.be'].includes(url.hostname.toLowerCase());
     } catch {}
-    return { ...entry.metadata, url: isYouTube ? entry.url : `__MASKED_URL__:${entry.index}` };
+    return {
+      ...entry.metadata,
+      mediaType: isDedicatedVideoUrl(entry.url) ? 'video' : (entry.metadata?.mediaType || null),
+      url: isYouTube ? entry.url : `__MASKED_URL__:${entry.index}`
+    };
   }));
 }
 
@@ -342,6 +353,75 @@ async function sendDownload(res, startUrl) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (!response.body) return res.status(200).end();
     await pipeline(Readable.fromWeb(response.body), res);
+    return undefined;
+  }
+}
+
+async function streamDedicatedVideo(req, res, startUrl) {
+  if (!isDedicatedVideoUrl(startUrl)) return fail(res, 415, 'Only supported video files can be streamed.');
+  const range = asString(req.headers.range, 100);
+  if (range && !/^bytes=\d*-\d*$/.test(range)) return fail(res, 416, 'Invalid byte range.');
+
+  let current = startUrl;
+  for (let redirectCount = 0; redirectCount <= 4; redirectCount++) {
+    const safeUrl = await assertSafeHttpsUrl(current);
+    const headers = {};
+    if (range) headers.Range = range;
+    const upstream = await fetch(safeUrl, {
+      headers,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(60_000)
+    });
+
+    if ([301, 302, 303, 307, 308].includes(upstream.status)) {
+      const location = upstream.headers.get('location');
+      await upstream.body?.cancel().catch(() => {});
+      if (!location || redirectCount === 4) return fail(res, 502, 'Invalid video redirect.');
+      current = new URL(location, safeUrl).toString();
+      continue;
+    }
+
+    res.setHeader('Cache-Control', 'private, no-store, no-cache, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', 'inline; filename="video"');
+    res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
+    for (const header of ['content-length', 'content-range']) {
+      const value = upstream.headers.get(header);
+      if (value && !/[\r\n]/.test(value)) res.setHeader(header, value);
+    }
+
+    if (upstream.status === 416) {
+      await upstream.body?.cancel().catch(() => {});
+      return res.status(416).end();
+    }
+    if (![200, 206].includes(upstream.status)) {
+      await upstream.body?.cancel().catch(() => {});
+      return fail(res, 502, 'Video source is unavailable.');
+    }
+
+    const upstreamType = (upstream.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase();
+    const extension = new URL(startUrl).pathname.toLowerCase().split('.').pop();
+    const inferredTypes = {
+      mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm',
+      ogv: 'video/ogg', mov: 'video/quicktime', mpeg: 'video/mpeg', mpg: 'video/mpeg'
+    };
+    const contentType = upstreamType.startsWith('video/')
+      ? upstreamType
+      : (upstreamType === 'application/octet-stream' ? inferredTypes[extension] : null);
+    if (!contentType) {
+      await upstream.body?.cancel().catch(() => {});
+      return fail(res, 415, 'The source is not a supported video file.');
+    }
+    res.setHeader('Content-Type', contentType);
+    if (!upstream.body) return res.status(upstream.status).end();
+    res.status(upstream.status);
+    try {
+      await pipeline(Readable.fromWeb(upstream.body), res);
+    } catch (error) {
+      if (!res.headersSent) throw error;
+      res.destroy(error);
+    }
     return undefined;
   }
 }
@@ -783,7 +863,7 @@ async function handler(req, res) {
       if (!authUserId) return json(res, 200, { success: false, isBanned: false, message: 'Unauthorized' });
       return json(res, 200, { success: true, isBanned });
     }
-    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'get_available', 'get_history', 'get_account_details', 'download']);
+    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'stream_video', 'get_available', 'get_history', 'get_account_details', 'download']);
     if (isBanned && restrictedActions.has(type)) return fail(res, type === 'download' ? 403 : 200, 'アクセスが禁止されています。', { isBanned: true });
 
     const userAgent = asString(req.headers['user-agent'], 500) || 'unknown';
@@ -934,6 +1014,26 @@ async function handler(req, res) {
       catch (error) {
         console.error('Download rejected:', error?.message || error);
         return fail(res, 400, '安全なダウンロード先を確認できませんでした。');
+      }
+    }
+
+    if (type === 'stream_video') {
+      if (req.method !== 'GET') return fail(res, 405, 'Video streaming requires GET.');
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      if (asString(req.headers['sec-fetch-site'], 40) === 'cross-site') return fail(res, 403, 'Cross-site video requests are not allowed.');
+      const code = asString(params.code || params.key, 200);
+      const target = asString(params.target, 200);
+      if (!code) return fail(res, 400, 'Code is required.');
+      const videoUrl = await getActionUrlForOwnedCode(authUserId, code, target);
+      if (!videoUrl || !isDedicatedVideoUrl(videoUrl)) return fail(res, 403, 'Video is unavailable, locked, or not owned.');
+      try {
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+        res.setHeader('Cache-Control', 'private, no-store, no-cache, max-age=0');
+        return await streamDedicatedVideo(req, res, videoUrl);
+      } catch (error) {
+        console.error('Video stream rejected:', error?.message || error);
+        if (res.headersSent) return res.destroy(error);
+        return fail(res, 400, 'The video source could not be verified.');
       }
     }
 
