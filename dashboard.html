@@ -19,7 +19,6 @@
   let inactivityTimer;
   const INACTIVITY_LIMIT = 20 * 60 * 1000;
   
-  // 自動ログアウト時のアラートもカスタムモーダル対応のため async/await 化
   async function performAutoLogout() {
       document.cookie = "admin_logged_in=; path=/; max-age=0;";
       await customAlert("20分間操作がなかったため、セキュリティ保護のため自動的にログアウトしました。");
@@ -40,626 +39,238 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest"></script>
 <style>
-@font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff'); font-weight: 500; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans SC'; src: url('assets/fonts/HarmonyOS_SansSC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans SC'; src: url('assets/fonts/HarmonyOS_SansSC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans TC'; src: url('assets/fonts/HarmonyOS_SansTC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
-@font-face { font-family: 'HarmonyOS Sans TC'; src: url('assets/fonts/HarmonyOS_SansTC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
   :root {
     color-scheme: dark;
-    --primary: #007DFF; --bg-color: #121212; --card-bg: rgba(40, 40, 40, 0.6);
-    --card-border: rgba(255, 255, 255, 0.1); --text-main: #FFFFFF; --text-sub: #A0A0A0;
-    --danger: #FF3B30; --success: #04CF22;
-    --font-stack: 'HarmonyOS Sans', 'Noto Sans JP', sans-serif;
+    --primary: #007DFF;
+    --primary-hover: #005bb5;
+    --bg-color: #0d1117; 
+    --card-bg: rgba(22, 27, 34, 0.7);
+    --surface: #161b22;
+    --surface-2: #21262d;
+    --card-border: rgba(255, 255, 255, 0.08); 
+    --text-main: #FFFFFF; 
+    --text-sub: #8b949e;
+    --sidebar: rgba(13, 17, 23, 0.85);
+    --danger: #ff5252; 
+    --success: #2ea043;
+    --shadow: 0 8px 32px rgba(0,0,0,0.2);
+    --font-stack: 'Noto Sans JP', sans-serif;
   }
-  :root:lang(ja) { --font-stack: 'HarmonyOS Sans', 'Noto Sans JP', sans-serif; }
-  body { font-family: var(--font-stack); background-color: var(--bg-color); color: var(--text-main); margin: 0; padding: 0; min-height: 100vh; display: flex; overflow-x: hidden; }
+  html[data-theme="light"] { 
+    color-scheme: light; 
+    --bg-color: #f6f8fa; 
+    --card-bg: rgba(255, 255, 255, 0.85); 
+    --surface: #ffffff; 
+    --surface-2: #f3f4f6; 
+    --sidebar: rgba(255, 255, 255, 0.9);
+    --card-border: rgba(0, 0, 0, 0.1); 
+    --text-main: #1f2328; 
+    --text-sub: #656d76; 
+    --shadow: 0 8px 32px rgba(31,35,40,0.08);
+  }
+  
+  body { 
+    font-family: var(--font-stack); 
+    background-color: var(--bg-color); 
+    color: var(--text-main); 
+    margin: 0; 
+    padding: 0; 
+    min-height: 100vh; 
+    display: flex; 
+    overflow-x: hidden; 
+  }
   * { box-sizing: border-box; }
 
-  .sidebar { width: 280px; background: #000; border-right: 1px solid var(--card-border); display: flex; flex-direction: column; padding: 24px; flex-shrink: 0; transition: all 0.3s ease; }
-  .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
-  .brand { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+  /* Liquid Animation Background */
+  .liquid-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: linear-gradient(-45deg, var(--primary), #00d9ff, #8a4dff, #ff3b30);
+    background-size: 400% 400%;
+    animation: liquidGradient 18s ease infinite;
+    opacity: 0.06;
+  }
+  .liquid-blob {
+    position: fixed;
+    top: 50%; left: 50%;
+    width: 60vw; height: 60vw;
+    background: radial-gradient(circle, var(--primary) 0%, transparent 60%);
+    transform: translate(-50%, -50%);
+    z-index: -1;
+    opacity: 0.1;
+    animation: blobFloat 25s infinite alternate ease-in-out;
+  }
+  @keyframes liquidGradient {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes blobFloat {
+    0% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+    50% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: translate(-45%, -55%) rotate(180deg) scale(1.2); }
+    100% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; transform: translate(-55%, -45%) rotate(360deg) scale(1); }
+  }
+
+  .sidebar { width: 260px; background: var(--sidebar); backdrop-filter: blur(20px); border-right: 1px solid var(--card-border); display: flex; flex-direction: column; padding: 24px 16px; flex-shrink: 0; transition: all 0.3s ease; z-index: 100; }
+  .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding: 0 8px; }
+  .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; letter-spacing: 0.5px; }
   .mobile-menu-toggle { display: none; background: transparent; border: none; color: var(--text-main); cursor: pointer; padding: 8px; }
 
-  .sidebar-nav { display: flex; flex-direction: column; flex: 1; }
-  .nav-item { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 12px; color: var(--text-sub); font-weight: 700; cursor: pointer; transition: 0.2s; margin-bottom: 8px; }
-  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text-main); }
-  .nav-item.active { background: rgba(0, 125, 255, 0.15); color: var(--primary); border: 1px solid rgba(0, 125, 255, 0.3); }
+  .sidebar-nav { display: flex; flex-direction: column; flex: 1; gap: 6px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; color: var(--text-sub); font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.2s; border: 1px solid transparent; }
+  .nav-item:hover { background: var(--surface-2); color: var(--text-main); }
+  .nav-item.active { background: rgba(0, 125, 255, 0.1); color: var(--primary); border: 1px solid rgba(0, 125, 255, 0.2); }
 
-  .main-content { flex: 1; padding: 40px; overflow-y: auto; background: var(--bg-color); }
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
-  .header h1 { margin: 0; font-size: 28px; font-weight: 800; }
+  .sidebar-footer { margin-top: auto; padding-top: 20px; display: grid; gap: 12px; border-top: 1px solid var(--card-border); }
+  .theme-switch-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--text-sub); cursor: pointer; padding: 8px; }
+  .theme-switch-input { display: none; }
+  .theme-switch-track { width: 44px; height: 24px; background: var(--surface-2); border: 1px solid var(--card-border); border-radius: 12px; position: relative; transition: 0.3s; }
+  .theme-switch-knob { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: var(--text-main); border-radius: 50%; transition: 0.3s; }
+  .theme-switch-input:checked + .theme-switch-track .theme-switch-knob { transform: translateX(20px); background: var(--primary); }
 
-  .panel { display: none; animation: fadeIn 0.4s; }
+  .main-content { flex: 1; padding: 40px; overflow-y: auto; overflow-x: hidden; }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+  .header h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .role-chip { font-size: 12px; font-weight: 600; color: var(--primary); background: rgba(0, 125, 255, 0.1); border: 1px solid rgba(0, 125, 255, 0.2); padding: 6px 14px; border-radius: 20px; }
+
+  .panel { display: none; animation: slideFade 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
   .panel.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideFade { from { opacity: 0; transform: translateY(15px); filter: blur(4px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
 
-  .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 30px; max-width: 600px; margin-bottom: 20px; backdrop-filter: blur(10px); }
-  .card.wide { max-width: 900px; }
-  .card h2 { margin: 0 0 20px 0; font-size: 18px; border-bottom: 1px solid var(--card-border); padding-bottom: 10px;}
+  .dashboard-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .metric-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); backdrop-filter: blur(10px); display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+  .metric-top { display: flex; justify-content: space-between; align-items: center; color: var(--text-sub); font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+  .metric-card strong { font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .metric-card small { font-size: 11px; color: var(--text-sub); }
 
-  .form-group { margin-bottom: 20px; text-align: left; }
+  .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 32px; box-shadow: var(--shadow); backdrop-filter: blur(10px); margin-bottom: 24px; max-width: 700px; }
+  .card.wide { max-width: 100%; }
+  .card h2 { margin: 0 0 24px 0; font-size: 18px; font-weight: 700; border-bottom: 1px solid var(--card-border); padding-bottom: 12px; }
+
+  .section-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; padding: 20px; background: var(--card-bg); border-radius: 20px; border: 1px solid var(--card-border); box-shadow: var(--shadow); backdrop-filter: blur(10px); }
+  .section-head h2 { margin: 0 0 8px 0; font-size: 20px; font-weight: 800; }
+  .section-head p { margin: 0; color: var(--text-sub); font-size: 13px; }
+  .icon-btn { width: 42px; height: 42px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--card-border); color: var(--text-main); cursor: pointer; display: grid; place-items: center; transition: 0.2s; }
+  .icon-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .form-group { margin-bottom: 24px; text-align: left; }
   label { display: block; font-size: 13px; font-weight: 700; color: var(--text-sub); margin-bottom: 8px; }
-  input, select, textarea { width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; color: var(--text-main); padding: 0 16px; font-size: 14px; font-family: inherit; outline: none; transition: 0.2s; }
-  input, select { height: 50px; }
-  option { background-color: var(--bg-color); color: var(--text-main); }
-  option:checked { background-color: var(--primary); color: #fff; }
-  input[type="number"]::-webkit-outer-spin-button,
-  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  input[type="number"] { -moz-appearance: textfield; }
+  input, select, textarea { width: 100%; height: 48px; background: var(--surface-2); border: 1px solid var(--card-border); border-radius: 12px; color: var(--text-main); padding: 0 16px; font-size: 14px; font-family: inherit; outline: none; transition: 0.2s; }
   select { appearance: none; cursor: pointer; }
-  input:focus, select:focus, textarea:focus { border-color: var(--primary); background: rgba(0, 125, 255, 0.05); }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,125,255,0.15); }
+  .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  button { height: 48px; border-radius: 24px; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; }
+  .btn-primary { background: var(--primary); color: #fff; width: 100%; box-shadow: 0 4px 14px rgba(0,125,255,0.3); }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-danger { background: rgba(255, 82, 82, 0.1); color: var(--danger); border: 1px solid rgba(255, 82, 82, 0.3); width: 100%; }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+
+  .msg { margin-top: 16px; font-size: 14px; font-weight: 700; text-align: center; min-height: 20px; }
+
+  /* ユーザー・コード管理: カードレイアウト */
+  .management-layout { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .user-pane { max-height: calc(100vh - 200px); display: flex; flex-direction: column; padding: 20px; }
+  .detail-pane { min-height: 400px; padding: 32px; }
   
-  .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .user-list-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--card-border); margin-bottom: 16px; }
+  .user-count { font-size: 12px; color: var(--text-sub); font-weight: 600; background: var(--surface-2); padding: 4px 10px; border-radius: 12px; }
+  
+  /* カード方式のグリッド */
+  .user-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; overflow-y: auto; max-height: 100%; padding-right: 4px; }
+  .user-card { background: var(--surface); border: 1px solid var(--card-border); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); box-shadow: 0 4px 12px rgba(0,0,0,0.05); color: var(--text-main); position: relative; overflow: hidden; }
+  .user-card:hover, .user-card.selected { border-color: var(--primary); box-shadow: 0 8px 24px rgba(0, 125, 255, 0.2); transform: translateY(-4px); background: var(--surface-2); }
+  .user-card.selected::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: var(--primary); }
+  .user-card .user-avatar { width: 48px; height: 48px; border-radius: 50%; background: rgba(0, 125, 255, 0.1); color: var(--primary); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .user-card .user-id { font-size: 15px; font-weight: 700; margin-bottom: 6px; word-break: break-all; line-height: 1.2; }
+  .user-card .user-meta { font-size: 12px; color: var(--text-sub); margin-bottom: 12px; }
+  .user-card .tier-pill { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; background: rgba(0, 125, 255, 0.1); color: var(--primary); }
+  .user-card .tier-pill.x { background: rgba(255, 149, 0, 0.1); color: #FF9500; }
+  
+  .empty-state { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text-sub); text-align: center; grid-column: 1 / -1; }
+  .empty-state svg { width: 48px; height: 48px; opacity: 0.5; margin-bottom: 8px; }
 
-  button { height: 50px; border-radius: 25px; font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; }
-  .btn-primary { background: var(--primary); color: #fff; width: 100%; }
-  .btn-primary:hover:not(:disabled) { opacity: 0.8; }
-  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); width: auto; padding: 0 20px; height: 40px; border-radius: 20px; font-size: 14px;}
-  .btn-danger:hover { background: rgba(255, 59, 48, 0.1); }
-  .msg { margin-top: 15px; font-size: 14px; font-weight: 700; min-height: 20px; text-align: center; }
-  .history-list { list-style: none; padding: 0; margin: 0; max-height: 400px; overflow-y: auto; }
-  .history-list li { background: rgba(0,0,0,0.4); border: 1px solid var(--card-border); padding: 16px; margin-bottom: 10px; border-radius: 12px; }
-  .history-title { font-weight: 800; font-size: 16px; margin-bottom: 6px; display: block; }
-  .history-meta { color: var(--text-sub); font-size: 12px; line-height: 1.5; }
-
-  /* 独自モーダル用 CSS */
-  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.7); z-index: 9999; justify-content: center; align-items: center; backdrop-filter: blur(5px); animation: fadeIn 0.2s; }
-  .modal-box { background: var(--bg-color); border: 1px solid var(--card-border); padding: 30px; border-radius: 20px; width: 90%; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
-  .modal-box h3 { margin: 0 0 15px 0; font-size: 20px; color: var(--text-main); }
-  .modal-box p { color: var(--text-sub); font-size: 14px; margin-bottom: 25px; line-height: 1.6; word-break: break-all; }
-  #customModalInput { margin-bottom: 20px; text-align: center; display: none; }
+  /* 独自モーダル */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center; backdrop-filter: blur(8px); animation: fadeIn 0.2s; }
+  .modal-box { background: var(--card-bg); border: 1px solid var(--card-border); padding: 32px; border-radius: 24px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 24px 48px rgba(0,0,0,0.3); }
+  .modal-box h3 { margin: 0 0 16px 0; font-size: 20px; }
+  .modal-box p { color: var(--text-sub); font-size: 14px; margin-bottom: 24px; line-height: 1.6; word-break: break-all; }
+  #customModalInput { margin-bottom: 24px; text-align: center; display: none; }
   .modal-actions { display: flex; gap: 12px; justify-content: center; }
-  .modal-actions button { flex: 1; height: 44px; font-size: 15px; }
+  .modal-actions button { flex: 1; }
 
+  @media (max-width: 900px) { .management-layout { grid-template-columns: 1fr; } .user-pane { max-height: none; } }
   @media (max-width: 768px) {
-    body { flex-direction: column; overflow-y: auto; }
-    .sidebar { width: 100%; padding: 16px 20px; border-right: none; border-bottom: 1px solid var(--card-border); height: auto; }
-    .sidebar-header { margin-bottom: 0; }
+    body { flex-direction: column; }
+    .sidebar { width: 100%; padding: 16px; flex-direction: row; align-items: center; justify-content: space-between; border-right: none; border-bottom: 1px solid var(--card-border); z-index: 1000; position: sticky; top: 0; }
+    .sidebar-header { margin-bottom: 0; padding: 0; }
     .mobile-menu-toggle { display: block; }
-    .sidebar-nav { display: none; margin-top: 20px; }
-    .sidebar-nav.open { display: flex; animation: fadeIn 0.3s ease; }
-    .nav-item { padding: 14px 16px; font-size: 14px; justify-content: flex-start; }
-    .main-content { padding: 20px; overflow-y: visible; }
-    .header { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 24px; }
-    .header h1 { font-size: 22px; }
-    .card { padding: 20px; }
-    .grid-form { grid-template-columns: 1fr; gap: 0; }
+    .sidebar-nav { position: fixed; top: 70px; left: 0; width: 100%; background: var(--sidebar); backdrop-filter: blur(20px); padding: 20px; border-bottom: 1px solid var(--card-border); transform: translateY(-150%); opacity: 0; transition: 0.3s; z-index: 999; }
+    .sidebar-nav.open { transform: translateY(0); opacity: 1; }
+    .sidebar-footer { border-top: none; margin-top: 10px; padding-top: 10px; }
+    .main-content { padding: 20px; }
+    .grid-form { grid-template-columns: 1fr; gap: 16px; }
+    .user-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
   }
-
-/* 2026 UI refresh */
-:root { --surface:#181b22; --surface-2:#20242d; --sidebar:#0d0f14; --shadow:0 18px 50px rgba(0,0,0,.22); --ring:rgba(0,125,255,.24); }
-html[data-theme="light"] { color-scheme:light; --bg-color:#f4f7fb; --card-bg:rgba(255,255,255,.92); --card-border:#dfe5ee; --text-main:#172033; --text-sub:#657086; --surface:#fff; --surface-2:#f7f9fc; --sidebar:#fff; --shadow:0 18px 50px rgba(34,55,90,.10); }
-body { background:radial-gradient(circle at 80% 0%, rgba(0,125,255,.10), transparent 34%),var(--bg-color); }
-.sidebar { background:var(--sidebar); box-shadow:var(--shadow); }
-.main-content { background:transparent; }
-.nav-item { border:1px solid transparent; }
-.card { box-shadow:var(--shadow); background:var(--card-bg); }
-.header-actions,.section-head,.user-list-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.header-actions { flex-wrap:wrap; justify-content:flex-end; }
-.role-chip { font-size:12px; color:var(--text-sub); background:var(--surface-2); border:1px solid var(--card-border); padding:8px 14px; border-radius:999px; }
-.theme-toggle,.icon-btn { width:auto; height:40px; border-radius:12px; padding:0 14px; background:var(--surface-2); color:var(--text-main); border:1px solid var(--card-border); font-size:13px; }
-.icon-btn { width:42px; padding:0; }
-.section-head { margin-bottom:18px; }
-.section-head h2 { margin:0 0 5px; font-size:22px; }
-.section-head p { margin:0; color:var(--text-sub); font-size:13px; }
-.management-layout { display:grid; grid-template-columns:minmax(260px,340px) minmax(0,1fr); gap:20px; align-items:start; }
-.user-pane,.detail-pane { max-width:none; margin:0; }
-.user-pane { position:sticky; top:0; max-height:calc(100vh - 155px); display:flex; flex-direction:column; }
-.detail-pane { min-height:420px; }
-.user-list-head { padding-bottom:14px; border-bottom:1px solid var(--card-border); margin-bottom:14px; }
-.user-count { font-size:12px; color:var(--text-sub); }
-.user-stack,.user-grid { overflow:auto; display:grid; gap:10px; }
-.user-stack { padding-right:4px; }
-.user-grid { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); max-height:560px; padding:3px; }
-.user-row { width:100%; height:auto; min-height:72px; border-radius:14px; padding:13px 14px; background:var(--surface-2); color:var(--text-main); border:1px solid var(--card-border); justify-content:flex-start; text-align:left; }
-.user-row:hover,.user-row.selected { border-color:var(--primary); box-shadow:0 0 0 3px var(--ring); }
-.user-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; border-radius:12px; color:var(--primary); background:rgba(0,125,255,.12); }
-.user-copy { min-width:0; flex:1; display:grid; gap:4px; }
-.user-id { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
-.user-meta { color:var(--text-sub); font-size:11px; font-weight:500; }
-.tier-pill { padding:3px 8px; border-radius:999px; background:rgba(0,125,255,.12); color:var(--primary); font-size:11px; }
-.tier-pill.x { color:#ff9500; background:rgba(255,149,0,.12); }
-.empty-state { min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px; color:var(--text-sub); padding:28px; }
-.empty-state svg { width:36px; height:36px; }
-.user-browser { max-width:none; }
-html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea { background:#fff; color:var(--text-main); border-color:var(--card-border); }
-html[data-theme="light"] option { background:#fff; color:#172033; }
-@media(max-width:900px){ .management-layout{grid-template-columns:1fr}.user-pane{position:static;max-height:none}.user-stack{grid-template-columns:repeat(2,minmax(0,1fr));max-height:360px}.detail-pane{min-height:300px} }
-@media(max-width:768px){ .header{align-items:stretch}.header-actions{justify-content:space-between}.role-chip{max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.section-head{align-items:flex-start}.card{border-radius:18px;padding:18px}.user-grid,.user-stack{grid-template-columns:1fr}.user-row{min-height:68px}.management-layout{gap:14px}.modal-box{padding:22px}.modal-actions{flex-direction:column-reverse}.modal-actions button{width:100%} button{min-height:44px} }
-
-
-/* Dashboard redesign: appended overrides, original font preserved */
-:root {
-  --bg-color:#171925; --card-bg:#202331; --card-border:rgba(255,255,255,.055);
-  --text-main:#f4f6fb; --text-sub:#858ca1; --sidebar:#1b1e2a; --surface:#202331;
-  --surface-2:#272b3a; --primary:#8a4dff; --primary-hover:#9b68ff;
-  --accent-cyan:#16d8c2; --shadow:0 16px 42px rgba(4,6,16,.28); --ring:rgba(138,77,255,.25);
-}
-html[data-theme="light"] {
-  --bg-color:#eef1f7; --card-bg:#fff; --card-border:#e4e8f0; --text-main:#202536;
-  --text-sub:#788197; --surface:#fff; --surface-2:#f5f7fb; --sidebar:#fff;
-  --primary:#7442e8; --primary-hover:#6333d5; --shadow:0 16px 44px rgba(36,44,72,.10); --ring:rgba(116,66,232,.18);
-}
-body { min-height:100vh; background:linear-gradient(135deg,rgba(96,72,132,.20),transparent 28%),var(--bg-color); }
-.sidebar { width:232px; background:var(--sidebar); border-right:1px solid var(--card-border); box-shadow:none; }
-.sidebar-header { height:82px; padding:0 22px; border-bottom:1px solid var(--card-border); }
-.brand { font-size:13px; letter-spacing:.02em; }
-.brand svg { color:var(--accent-cyan); }
-.sidebar-nav { padding:22px 14px; gap:7px; }
-.nav-item { min-height:44px; padding:0 14px; border-radius:9px; color:var(--text-sub); font-size:12px; font-weight:600; }
-.nav-item svg { width:16px; height:16px; }
-.nav-item:hover { background:var(--surface-2); color:var(--text-main); }
-.nav-item.active { color:#fff; background:linear-gradient(90deg,rgba(138,77,255,.25),rgba(138,77,255,.07)); border-left:2px solid var(--primary); box-shadow:none; }
-html[data-theme="light"] .nav-item.active { color:var(--primary); }
-.main-content { margin-left:232px; width:calc(100% - 232px); padding:0 28px 40px; }
-.header { min-height:82px; margin:0 -28px 24px; padding:0 28px; border-bottom:1px solid var(--card-border); background:color-mix(in srgb,var(--bg-color) 90%,transparent); backdrop-filter:blur(12px); }
-.header h1 { font-size:18px; font-weight:600; letter-spacing:.01em; }
-.header-actions { flex-wrap:nowrap; }
-.role-chip { background:transparent; border:0; font-size:11px; }
-.theme-toggle { width:40px; min-width:40px; height:40px; padding:0; border-radius:10px; color:var(--text-main); background:var(--surface-2); }
-.theme-toggle svg { width:18px; height:18px; }
-.dashboard-overview { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
-.metric-card { min-height:138px; padding:19px; border:1px solid var(--card-border); background:var(--card-bg); box-shadow:var(--shadow); display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; }
-.metric-card:after { content:""; position:absolute; right:-34px; bottom:-52px; width:120px; height:120px; border-radius:50%; background:rgba(138,77,255,.07); }
-.metric-primary { background:linear-gradient(145deg,rgba(138,77,255,.19),var(--card-bg) 62%); }
-.metric-top { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--text-sub); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
-.metric-top svg { width:17px; height:17px; color:var(--accent-cyan); }
-.metric-card strong { font-size:30px; line-height:1; font-weight:500; letter-spacing:-.04em; }
-.metric-card small { color:var(--text-sub); font-size:10px; }
-.metric-card .status-online { font-size:18px; color:var(--accent-cyan); letter-spacing:.08em; }
-.card { max-width:none; border-radius:4px; padding:24px; border:1px solid var(--card-border); background:var(--card-bg); box-shadow:var(--shadow); }
-.card h2 { font-size:15px; font-weight:600; margin-bottom:22px; }
-.form-group label { color:var(--text-sub); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
-input,select,textarea { min-height:44px; border-radius:7px; background:var(--surface-2); border:1px solid var(--card-border); }
-button { border-radius:7px; }
-button:not(.nav-item):not(.theme-toggle):not(.mobile-menu-toggle):not(.icon-btn):not(.user-row) { min-height:43px; }
-.btn-primary { background:linear-gradient(135deg,var(--primary),#a845f6); box-shadow:0 9px 24px rgba(138,77,255,.24); }
-.section-head { padding:20px 22px; margin-bottom:14px; border:1px solid var(--card-border); background:var(--card-bg); box-shadow:var(--shadow); }
-.section-head h2 { font-size:16px; }
-.management-layout { gap:14px; }
-.user-pane,.detail-pane,.user-browser { border-radius:4px; }
-.user-row { border-radius:7px; }
-.user-avatar { border-radius:7px; background:rgba(22,216,194,.10); color:var(--accent-cyan); }
-.tier-pill { color:#a98cff; background:rgba(138,77,255,.12); }
-.tier-pill.x { color:var(--accent-cyan); background:rgba(22,216,194,.10); }
-.modal-box { border-radius:6px; border:1px solid var(--card-border); box-shadow:0 28px 80px rgba(0,0,0,.42); }
-@media (max-width:1050px) { .dashboard-overview { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (max-width:768px) {
-  .sidebar { width:100%; }
-  .main-content { margin-left:0; width:100%; padding:0 14px 28px; }
-  .header { min-height:68px; margin:0 -14px 16px; padding:0 14px; }
-  .role-chip { display:none; }
-  .dashboard-overview { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-  .metric-card { min-height:118px; padding:15px; }
-  .metric-card strong { font-size:25px; }
-  .card,.section-head { padding:17px; }
-}
-@media (max-width:440px) { .dashboard-overview { grid-template-columns:1fr; } .metric-card { min-height:108px; } }
-
-
-/* Requested layout correction */
-*,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;width:100%;max-width:100%;overflow-x:hidden}
-:root{
-  --bg-color:#000;--card-bg:#fff;--text-main:#000;--text-sub:#000;
-  --sidebar:#fff;--surface:#fff;--surface-2:#f3f3f3;--card-border:#d9d9d9;
-}
-html[data-theme="light"]{
-  --bg-color:#fff;--card-bg:#fff;--text-main:#000;--text-sub:#000;
-  --sidebar:#fff;--surface:#fff;--surface-2:#f3f3f3;--card-border:#d9d9d9;
-}
-body{background:var(--bg-color);color:#000}
-.sidebar{position:fixed;inset:0 auto 0 0;width:264px;height:100vh;padding:0;background:#fff;color:#000;border-right:1px solid #d9d9d9;z-index:1000}
-.sidebar-header{height:82px;padding:0 18px 0 22px;margin:0;border-bottom:1px solid #d9d9d9;gap:10px}
-.brand{min-width:0;color:#000;white-space:nowrap}
-.sidebar-tools{display:flex;align-items:center;gap:6px;margin-left:auto}
-.sidebar-nav{padding:22px 14px;color:#000}
-.nav-item,.nav-item:hover{color:#000}
-.main-content{display:block;margin-left:264px;width:calc(100% - 264px);max-width:calc(100% - 264px);min-height:100vh;padding:0 28px 40px;background:var(--bg-color);color:#000;overflow-x:hidden}
-.header{margin:0 -28px 24px;padding:0 28px;background:#fff;color:#000;border-color:#d9d9d9}
-.card,.metric-card,.section-head,.modal-box{background:#fff;color:#000}
-.metric-top,.metric-card small,.section-head p,.role-chip,.user-meta,.user-count,.empty-state{color:#000}
-input,select,textarea{background:#fff;color:#000;border-color:#cfcfcf}
-.theme-toggle{display:grid;place-items:center;color:#000;background:#f3f3f3;border:1px solid #d9d9d9}
-.mobile-menu-toggle{color:#000}
-@media(max-width:768px){
-  body{padding-top:64px}
-  body.menu-open{overflow:hidden}
-  .sidebar{position:fixed;inset:0 0 auto 0;width:100%;height:64px;border-right:0;border-bottom:1px solid #d9d9d9;overflow:visible}
-  .sidebar-header{position:relative;height:64px;padding:0 14px;margin:0;background:#fff;border:0;z-index:1002}
-  .brand{font-size:12px}
-  .sidebar-tools{flex-direction:row-reverse}
-  .mobile-menu-toggle{display:grid;place-items:center;width:40px;height:40px;padding:0}
-  .sidebar-nav{display:flex;position:fixed;inset:64px 0 0 0;width:100%;height:calc(100dvh - 64px);margin:0;padding:22px 18px;background:#fff;transform:translateX(-100%);opacity:0;visibility:hidden;transition:transform .28s ease,opacity .2s ease;z-index:1001;overflow-y:auto}
-  .sidebar-nav.open{display:flex;transform:translateX(0);opacity:1;visibility:visible;animation:none}
-  .main-content{margin-left:0;width:100%;max-width:100%;min-height:calc(100vh - 64px);padding:0 14px 28px}
-  .header{min-height:60px;margin:0 -14px 16px;padding:0 14px;background:#fff}
-  .header-actions{display:none}
-}
-
-
-/* Unified monochrome theme */
-:root{
-  --bg-color:#000;--card-bg:#000;--text-main:#fff;--text-sub:#fff;
-  --sidebar:#000;--surface:#000;--surface-2:#000;--card-border:#333;
-}
-html[data-theme="light"]{
-  --bg-color:#fff;--card-bg:#fff;--text-main:#000;--text-sub:#000;
-  --sidebar:#fff;--surface:#fff;--surface-2:#fff;--card-border:#d9d9d9;
-}
-body,.sidebar,.sidebar-header,.sidebar-nav,.main-content,.header,
-.card,.metric-card,.section-head,.modal-box,.user-pane,.detail-pane,
-.user-browser,.user-row,.user-avatar,input,select,textarea,option,
-.theme-toggle,.icon-btn,.role-chip{
-  background:var(--bg-color)!important;
-  color:var(--text-main)!important;
-}
-body,.main-content{background:var(--bg-color)!important}
-.brand,.brand svg,.nav-item,.nav-item svg,.nav-item:hover,.nav-item.active,
-.header h1,.card h2,.section-head h2,.section-head p,.metric-top,
-.metric-top svg,.metric-card strong,.metric-card small,.metric-card .status-online,
-.form-group label,.user-id,.user-meta,.user-count,.empty-state,.tier-pill,
-.tier-pill.x,.theme-toggle svg,.mobile-menu-toggle,.mobile-menu-toggle svg,
-.modal-title,.modal-message,label,strong,small,p,span{
-  color:var(--text-main)!important;
-}
-.sidebar,.sidebar-header,.header,.card,.metric-card,.section-head,.modal-box,
-.user-row,input,select,textarea,.theme-toggle,.icon-btn,.role-chip{
-  border-color:var(--card-border)!important;
-}
-.metric-card,.metric-primary,.btn-primary,.nav-item.active{
-  background-image:none!important;
-  box-shadow:none!important;
-}
-.user-avatar,.tier-pill,.tier-pill.x{background:var(--bg-color)!important}
-@media(max-width:768px){
-  .sidebar,.sidebar-header,.sidebar-nav,.header{background:var(--bg-color)!important;color:var(--text-main)!important}
-}
-
-
-/* Button visibility, high-contrast borders and slide theme switch */
-:root{--contrast-border:#fff;--button-fill:#000;--button-text:#fff}
-html[data-theme="light"]{--contrast-border:#000;--button-fill:#fff;--button-text:#000}
-.sidebar-footer{margin-top:auto;padding-top:20px;display:grid;gap:12px}
-.theme-switch-row{min-height:46px;padding:0 4px;display:flex;align-items:center;justify-content:space-between;gap:14px;color:var(--text-main)!important;font-size:13px;font-weight:700;cursor:pointer}
-.theme-switch-input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
-.theme-switch-track{position:relative;display:block!important;width:48px;min-width:48px;height:26px;border:2px solid var(--contrast-border);border-radius:999px;background:var(--bg-color)!important;transition:.2s}
-.theme-switch-knob{position:absolute;display:block!important;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--text-main)!important;transition:transform .2s}
-.theme-switch-input:checked + .theme-switch-track .theme-switch-knob{transform:translateX(22px)}
-.theme-switch-input:focus-visible + .theme-switch-track{outline:3px solid rgba(128,128,128,.55);outline-offset:3px}
-.logout-button,.modal-ok-button,#customModalBtnCancel,.btn-primary,.btn-danger,
-button:not(.mobile-menu-toggle):not(.user-row):not(.theme-toggle):not(.icon-btn){
-  opacity:1!important;visibility:visible!important;color:var(--button-text)!important;
-  background:var(--button-fill)!important;border:2px solid var(--contrast-border)!important;
-}
-.logout-button{width:100%!important;text-align:center;justify-content:center}
-.logout-button:hover,.modal-ok-button:hover,#customModalBtnCancel:hover,.btn-primary:hover,.btn-danger:hover{filter:invert(12%)}
-.modal-ok-button{width:auto;padding:0 20px;height:40px;border-radius:20px;font-size:14px}
-.card,.metric-card,.section-head,.modal-box,.user-row,.user-avatar,input,select,textarea,
-.sidebar,.sidebar-header,.header,.theme-switch-track,.icon-btn,.role-chip{
-  border-color:var(--contrast-border)!important;
-}
-input,select,textarea{border-width:1px!important}
-@media(max-width:768px){
-  .sidebar-footer{margin-top:auto}
-  .theme-switch-row{position:fixed;top:9px;right:14px;width:48px;height:46px;min-height:46px;padding:10px 0;z-index:1100}
-  .theme-switch-row>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .sidebar-header{padding-right:76px}
-}
-
-
-/* White border rollback */
-:root{--contrast-border:#333!important}
-html[data-theme="light"]{--contrast-border:#000!important}
-
-
-/* Larger sidebar navigation labels */
-.sidebar-nav .nav-item {
-  font-size: 15px !important;
-  line-height: 1.5;
-  min-height: 48px;
-}
-@media (max-width: 768px) {
-  .sidebar-nav .nav-item {
-    font-size: 17px !important;
-    min-height: 54px;
-  }
-}
-
-
-/* Account information borders and semantic status colors */
-:root{--account-info-border:#fff}
-html[data-theme="light"]{--account-info-border:#000}
-.account-info-box{
-  background:transparent!important;
-  border:1px solid var(--account-info-border)!important;
-}
-.destructive-button,#btnLogout,#customModalBtnOk{
-  background:#d70015!important;
-  border-color:#d70015!important;
-  color:#fff!important;
-}
-.destructive-button *,#btnLogout *,#customModalBtnOk *{color:#fff!important}
-.status-stopped,.status-stopped *{color:#ff2d2d!important;font-weight:700!important}
-.status-normal,.status-normal *,.status-online,.status-online *{color:#18a558!important;font-weight:700!important}
-
-
-/* Remove account status gray background */
-.account-status-label {
-  background: transparent !important;
-}
-
-
-/* Code result transparency and button color correction */
-.code-check-result{background:transparent!important}
-/* Buttons that were monochrome are now blue */
-.btn-primary,.btn-danger,#customModalBtnCancel{
-  background:#007dff!important;
-  border-color:#007dff!important;
-  color:#fff!important;
-}
-.btn-primary *, .btn-danger *, #customModalBtnCancel *{color:#fff!important}
-/* Preserve the pre-existing colored action buttons */
-#btnSaveContent,#btnSetPt{background:#04cf22!important;border-color:#04cf22!important;color:#fff!important}
-#btnCreateCode{background:#007dff!important;border-color:#007dff!important;color:#fff!important}
-#btnSetBan,#btnDeleteUser,#btnLogout,#customModalBtnOk{background:#d70015!important;border-color:#d70015!important;color:#fff!important}
-#btnResetCodeStatus{background:#ff9500!important;border-color:#ff9500!important;color:#000!important}
-#btnResetCodeStatus *{color:#000!important}
-
-
-/* Transparent neon-outline button system */
-button,
-.btn-primary,
-.btn-danger,
-.logout-button,
-.modal-ok-button,
-#customModalBtnCancel,
-#btnCreate,
-#btnCheckCode,
-#btnSetTier,
-#btnCreateCode {
-  --glow-color:#1683ff;
-  background:transparent!important;
-  background-image:none!important;
-  color:var(--glow-color)!important;
-  border:2px solid var(--glow-color)!important;
-  box-shadow:0 0 7px color-mix(in srgb,var(--glow-color) 70%,transparent),
-             inset 0 0 5px color-mix(in srgb,var(--glow-color) 22%,transparent)!important;
-  text-shadow:0 0 7px color-mix(in srgb,var(--glow-color) 55%,transparent);
-  opacity:1!important;
-}
-button svg,button span,button strong,
-.btn-primary *,.btn-danger *{
-  color:var(--glow-color)!important;
-  stroke:currentColor;
-}
-button:hover:not(:disabled){
-  background:color-mix(in srgb,var(--glow-color) 10%,transparent)!important;
-  box-shadow:0 0 13px color-mix(in srgb,var(--glow-color) 90%,transparent),
-             inset 0 0 8px color-mix(in srgb,var(--glow-color) 28%,transparent)!important;
-  filter:none!important;
-  transform:translateY(-1px);
-}
-button:active:not(:disabled){transform:translateY(0)}
-button:disabled{opacity:.45!important;box-shadow:none!important}
-/* Account issuance receives the standard blue glow explicitly */
-#btnCreate{--glow-color:#1683ff}
-/* Preserve the meaning of pre-existing colored actions */
-#btnSaveContent,#btnSetPt{--glow-color:#04cf22}
-#btnSetBan,#btnDeleteUser,#btnLogout,#customModalBtnOk{--glow-color:#ff2d2d}
-#btnResetCodeStatus{--glow-color:#ff9500}
-#btnCreateCode{--glow-color:#1683ff}
-/* Small utility and navigation controls */
-.mobile-menu-toggle,.icon-btn{--glow-color:var(--text-main)}
-.user-row{--glow-color:var(--card-border);text-shadow:none}
-.theme-switch-row,.theme-switch-track,.theme-switch-knob{box-shadow:none!important;text-shadow:none!important}
-
-
-/* Rounded dashboard surfaces and red unused-reset action */
-#btnResetCodeStatus{--glow-color:#ff2d2d!important}
-.sidebar-nav .nav-item{
-  border-radius:16px!important;
-}
-.card,.metric-card,.section-head,.user-pane,.detail-pane,.user-browser,
-.management-layout>.card,.dashboard-overview>.metric-card{
-  border-radius:18px!important;
-}
-.user-row,.account-info-box,.code-check-result{
-  border-radius:14px!important;
-}
-@media(max-width:768px){
-  .sidebar-nav .nav-item{border-radius:16px!important}
-  .card,.metric-card,.section-head,.user-pane,.detail-pane,.user-browser{border-radius:16px!important}
-}
-
 </style>
-
-<style id="hacker-ui-v2">
-:root{
-  --hack:#52ff9a;--hack2:#00d9ff;--hack-dim:rgba(82,255,154,.13);--hack-line:rgba(82,255,154,.24);
-  --danger:#ff3b5f;--success:#52ff9a;--primary:#52ff9a!important;--bg-color:#030806!important;
-  --card-bg:rgba(3,15,10,.82)!important;--surface:#07120d!important;--surface-2:#081a12!important;
-  --sidebar:#020705!important;--card-border:rgba(82,255,154,.2)!important;--text-main:#dfffee!important;
-  --text-sub:#79a98d!important;--font-stack:'HarmonyOS Sans','Noto Sans JP',monospace;
-}
-html[data-theme="light"]{--bg-color:#eafff2!important;--card-bg:rgba(247,255,250,.9)!important;--surface:#f5fff8!important;--surface-2:#e9fff1!important;--sidebar:#f7fff9!important;--card-border:rgba(0,112,55,.24)!important;--text-main:#042b16!important;--text-sub:#39704f!important;--hack:#007c3d;--hack2:#007f99;--hack-dim:rgba(0,124,61,.09);--hack-line:rgba(0,124,61,.24)}
-html{background:var(--bg-color)}
-body{position:relative;background:radial-gradient(circle at 85% 8%,rgba(0,217,255,.08),transparent 27%),radial-gradient(circle at 20% 80%,rgba(82,255,154,.07),transparent 30%),var(--bg-color)!important;letter-spacing:.015em}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:9997;background:repeating-linear-gradient(0deg,rgba(255,255,255,.017) 0,rgba(255,255,255,.017) 1px,transparent 1px,transparent 4px);mix-blend-mode:screen;opacity:.38}
-body:after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;background:conic-gradient(from 180deg at 50% 50%,transparent,rgba(82,255,154,.035),transparent 30%);animation:radarSpin 18s linear infinite}
-#matrixCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2;opacity:.16}
-.cyber-noise{position:fixed;inset:0;pointer-events:none;z-index:9996;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E")}
-.sidebar{background:linear-gradient(180deg,rgba(2,12,7,.98),rgba(1,6,4,.98))!important;border-right:1px solid var(--hack-line)!important;box-shadow:12px 0 40px rgba(0,0,0,.35)!important}
-.brand{color:var(--hack)!important;text-shadow:0 0 14px color-mix(in srgb,var(--hack) 50%,transparent);font-family:monospace!important;text-transform:uppercase;letter-spacing:.08em}
-.brand:after{content:"_";animation:blink 1s steps(1) infinite;color:var(--hack)}
-.sidebar-header{border-color:var(--hack-line)!important}
-.nav-item{position:relative;overflow:hidden;border:1px solid transparent!important;border-radius:6px!important;font-family:monospace!important;letter-spacing:.035em;transition:color .2s,background .2s,transform .2s,border-color .2s!important}
-.nav-item:before{content:">";opacity:0;color:var(--hack);transform:translateX(-8px);transition:.2s}
-.nav-item:hover:before,.nav-item.active:before{opacity:1;transform:none}
-.nav-item:hover{transform:translateX(4px);border-color:var(--hack-line)!important;background:var(--hack-dim)!important}
-.nav-item.active{color:var(--hack)!important;background:linear-gradient(90deg,var(--hack-dim),transparent)!important;border-color:var(--hack-line)!important;box-shadow:inset 3px 0 var(--hack),0 0 18px rgba(82,255,154,.08)!important}
-.header{background:rgba(2,10,7,.74)!important;border-color:var(--hack-line)!important;backdrop-filter:blur(14px) saturate(130%)}
-html[data-theme="light"] .header{background:rgba(245,255,248,.78)!important}
-.header h1{font-family:monospace!important;text-transform:uppercase;letter-spacing:.08em;color:var(--hack)!important;text-shadow:0 0 12px color-mix(in srgb,var(--hack) 35%,transparent)}
-.header h1:before{content:"~/admin/";opacity:.52;font-size:.65em}
-.role-chip{border:1px solid var(--hack-line)!important;border-radius:3px!important;color:var(--hack)!important;font-family:monospace!important}
-.role-chip:before{content:"● ";animation:pulseDot 1.6s infinite}
-.dashboard-overview{perspective:1100px}
-.metric-card,.card,.section-head{position:relative;overflow:hidden;border:1px solid var(--hack-line)!important;background:linear-gradient(145deg,rgba(8,28,18,.86),rgba(2,11,7,.9))!important;box-shadow:0 15px 44px rgba(0,0,0,.32),inset 0 0 28px rgba(82,255,154,.025)!important;border-radius:8px!important;transition:transform .25s,border-color .25s,box-shadow .25s}
-html[data-theme="light"] .metric-card,html[data-theme="light"] .card,html[data-theme="light"] .section-head{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(234,255,242,.92))!important}
-.metric-card:before,.card:before,.section-head:before{content:"";position:absolute;left:0;top:0;width:24px;height:24px;border-left:2px solid var(--hack);border-top:2px solid var(--hack);opacity:.75;pointer-events:none}
-.metric-card:after,.card:after,.section-head:after{content:"";position:absolute;right:0;bottom:0;width:24px;height:24px;border-right:2px solid var(--hack2);border-bottom:2px solid var(--hack2);opacity:.62;pointer-events:none;background:none!important;border-radius:0!important}
-.metric-card:hover,.card:hover{border-color:color-mix(in srgb,var(--hack) 65%,transparent)!important;box-shadow:0 18px 50px rgba(0,0,0,.4),0 0 24px rgba(82,255,154,.07)!important}
-.metric-top{font-family:monospace!important;color:var(--text-sub)!important}.metric-top svg{color:var(--hack)!important;filter:drop-shadow(0 0 5px var(--hack))}.metric-card strong{font-family:monospace!important;color:var(--hack)!important;text-shadow:0 0 14px color-mix(in srgb,var(--hack) 35%,transparent)}
-.metric-card .status-online{animation:statusGlow 1.8s ease-in-out infinite}
-.card h2,.section-head h2{font-family:monospace!important;letter-spacing:.06em;color:var(--hack)!important}.card h2:before,.section-head h2:before{content:"[ ";opacity:.55}.card h2:after,.section-head h2:after{content:" ]";opacity:.55}
-input,select,textarea{border-radius:4px!important;background:rgba(0,12,7,.78)!important;border:1px solid var(--hack-line)!important;color:var(--text-main)!important;font-family:monospace!important;caret-color:var(--hack);transition:.2s!important}
-html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea{background:rgba(255,255,255,.78)!important}
-input:focus,select:focus,textarea:focus{border-color:var(--hack)!important;box-shadow:0 0 0 2px var(--hack-dim),0 0 20px rgba(82,255,154,.08)!important}
-button{border-radius:4px!important;font-family:monospace!important;letter-spacing:.04em;position:relative;overflow:hidden}
-button:not(.user-row):after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.16),transparent 75%);transform:translateX(-110%);transition:transform .55s}
-button:hover:after{transform:translateX(110%)}
-.user-row{background:rgba(3,18,10,.64)!important;border-color:var(--hack-line)!important}.user-row:hover,.user-row.selected{border-color:var(--hack)!important;box-shadow:0 0 0 2px var(--hack-dim)!important}.user-avatar{color:var(--hack)!important;border:1px solid var(--hack-line)!important}.tier-pill{border:1px solid var(--hack-line);color:var(--hack)!important}
-.modal-overlay{background:rgba(0,4,2,.78)!important}.modal-box{border:1px solid var(--hack)!important;background:#031008!important;box-shadow:0 0 50px rgba(82,255,154,.15)!important}.modal-box:before{content:"SECURE PROMPT";display:block;margin-bottom:18px;color:var(--hack);font:700 11px monospace;letter-spacing:.18em}
-.panel.active{animation:panelBoot .38s cubic-bezier(.22,.8,.28,1)}
-.system-ticker{position:fixed;left:264px;right:0;bottom:0;height:25px;z-index:900;display:flex;align-items:center;gap:20px;padding:0 18px;background:rgba(1,8,4,.92);border-top:1px solid var(--hack-line);font:10px monospace;color:var(--hack);white-space:nowrap;overflow:hidden}.system-ticker span{animation:tickerMove 18s linear infinite}.main-content{padding-bottom:58px!important}
-.boot-screen{position:fixed;inset:0;z-index:10000;background:#010604;color:var(--hack);display:grid;place-items:center;transition:opacity .55s,visibility .55s}.boot-screen.done{opacity:0;visibility:hidden}.boot-box{width:min(620px,88vw);font:13px/1.8 monospace;text-shadow:0 0 8px rgba(82,255,154,.45)}.boot-logo{font-size:clamp(22px,5vw,44px);font-weight:800;letter-spacing:.12em;margin-bottom:16px}.boot-bar{height:4px;background:rgba(82,255,154,.15);overflow:hidden}.boot-bar i{display:block;width:0;height:100%;background:var(--hack);box-shadow:0 0 16px var(--hack);animation:bootLoad 1.15s ease forwards}
-.glitch{animation:glitch 5s infinite}
-@keyframes blink{50%{opacity:0}}@keyframes pulseDot{50%{opacity:.3}}@keyframes radarSpin{to{transform:rotate(360deg)}}@keyframes statusGlow{50%{opacity:.55;text-shadow:0 0 22px var(--hack)}}@keyframes bootLoad{to{width:100%}}@keyframes panelBoot{from{opacity:0;transform:translateY(8px) scale(.995);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}@keyframes tickerMove{from{transform:translateX(20vw)}to{transform:translateX(-110vw)}}@keyframes glitch{0%,96%,100%{transform:none;text-shadow:0 0 12px rgba(82,255,154,.3)}97%{transform:translateX(2px);text-shadow:-2px 0 #ff3b5f,2px 0 #00d9ff}98%{transform:translateX(-2px)}99%{transform:none}}
-@media(max-width:768px){.system-ticker{left:0}.sidebar-nav{background:rgba(1,8,4,.98)!important}.header h1:before{display:none}.main-content{padding-bottom:52px!important}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.boot-screen{display:none!important}}
-</style>
-
-
-<style id="top-navigation-v3">
-/* Desktop: sidebar replaced by a top command bar */
-body{display:block!important;padding-top:92px!important}
-.sidebar{
-  position:fixed!important;inset:14px 18px auto 18px!important;width:auto!important;height:64px!important;
-  padding:0 12px!important;display:flex!important;align-items:center!important;flex-direction:row!important;
-  border:1px solid var(--hack-line)!important;border-radius:18px!important;z-index:1200!important;
-  background:rgba(2,12,8,.87)!important;backdrop-filter:blur(18px) saturate(140%)!important;
-  box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 0 20px rgba(82,255,154,.02)!important;
-}
-html[data-theme="light"] .sidebar{background:rgba(247,255,249,.88)!important}
-.sidebar-header{height:auto!important;min-width:max-content!important;padding:0 14px 0 8px!important;margin:0!important;border:0!important}
-.brand{font-size:12px!important;white-space:nowrap!important}.brand svg{width:16px;height:16px}
-.sidebar-tools{display:none!important}
-.sidebar-nav{
-  min-width:0!important;padding:0!important;margin:0!important;display:flex!important;flex:1!important;
-  flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important;
-  overflow:visible!important;color:var(--text-main)!important;
-}
-.sidebar-nav .nav-item{
-  width:auto!important;min-width:max-content!important;min-height:38px!important;height:38px!important;
-  margin:0!important;padding:0 11px!important;border-radius:10px!important;font-size:11px!important;
-  line-height:1!important;gap:6px!important;justify-content:center!important;
-}
-.sidebar-nav .nav-item svg{width:14px!important;height:14px!important}
-.sidebar-nav .nav-item:hover{transform:translateY(-2px)!important}
-.sidebar-nav .nav-item:before{display:none!important}
-.sidebar-footer{
-  margin:0 0 0 8px!important;padding:0 0 0 10px!important;border-left:1px solid var(--hack-line)!important;
-  display:flex!important;align-items:center!important;gap:8px!important;min-width:max-content!important;
-}
-.theme-switch-row{width:48px!important;height:38px!important;min-height:38px!important;padding:6px 0!important;margin:0!important}
-.theme-switch-row>span:first-child{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important}
-.logout-button{width:40px!important;min-width:40px!important;height:38px!important;min-height:38px!important;padding:0!important;font-size:0!important;border-radius:10px!important}
-.logout-button svg{width:16px!important;height:16px!important;margin:0!important}
-.main-content{
-  margin:0 auto!important;width:min(1540px,calc(100% - 36px))!important;max-width:none!important;min-height:calc(100vh - 110px)!important;
-  padding:0 24px 58px!important;border:1px solid rgba(82,255,154,.08)!important;border-radius:22px 22px 0 0!important;
-  background:linear-gradient(145deg,rgba(4,15,10,.58),rgba(1,7,4,.42))!important;
-}
-html[data-theme="light"] .main-content{background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(239,255,245,.6))!important}
-.header{position:relative!important;top:auto!important;min-height:76px!important;margin:0 -24px 22px!important;padding:0 24px!important;border-radius:22px 22px 0 0!important}
-.system-ticker{left:0!important}
-@media(max-width:1180px) and (min-width:769px){
-  .sidebar{inset:10px 12px auto 12px!important;height:72px!important}
-  body{padding-top:94px!important}
-  .brand{font-size:0!important}.brand svg{width:20px!important;height:20px!important}
-  .sidebar-header{padding-right:5px!important}
-  .sidebar-nav .nav-item{padding:0 8px!important;font-size:10px!important;gap:4px!important}
-  .sidebar-nav .nav-item svg{display:none!important}
-}
-@media(max-width:768px){
-  body{padding-top:72px!important}
-  .sidebar{inset:8px 10px auto 10px!important;width:auto!important;height:56px!important;border-radius:14px!important;overflow:visible!important}
-  .sidebar-header{width:100%!important;padding:0 4px!important}.brand{font-size:11px!important}
-  .sidebar-tools{display:flex!important}.mobile-menu-toggle{display:grid!important;width:38px!important;height:38px!important;border-radius:10px!important}
-  .sidebar-nav{
-    position:fixed!important;inset:72px 10px auto 10px!important;width:auto!important;height:auto!important;max-height:calc(100dvh - 84px)!important;
-    padding:12px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;
-    border:1px solid var(--hack-line)!important;border-radius:16px!important;background:rgba(1,9,5,.97)!important;
-    transform:translateY(-12px) scale(.98)!important;transform-origin:top!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;
-    transition:transform .24s ease,opacity .2s ease,visibility .2s!important;overflow-y:auto!important;
-  }
-  html[data-theme="light"] .sidebar-nav{background:rgba(247,255,249,.98)!important}
-  .sidebar-nav.open{transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
-  .sidebar-nav .nav-item{width:100%!important;height:48px!important;justify-content:flex-start!important;padding:0 14px!important;font-size:14px!important}
-  .sidebar-nav .nav-item svg{display:block!important;width:17px!important;height:17px!important}
-  .sidebar-footer{width:100%!important;margin:5px 0 0!important;padding:12px 0 0!important;border-left:0!important;border-top:1px solid var(--hack-line)!important;justify-content:space-between!important}
-  .theme-switch-row{position:static!important}.logout-button{width:100px!important;font-size:12px!important;padding:0 14px!important}.logout-button svg{margin-right:6px!important}
-  .main-content{width:calc(100% - 20px)!important;padding:0 14px 52px!important;border-radius:18px 18px 0 0!important}
-  .header{margin:0 -14px 16px!important;padding:0 14px!important;border-radius:18px 18px 0 0!important}
-}
-</style>
-
 </head>
 <body>
 
-<canvas id="matrixCanvas" aria-hidden="true"></canvas><div class="cyber-noise" aria-hidden="true"></div>
-<div class="boot-screen" id="bootScreen" aria-hidden="true"><div class="boot-box"><div class="boot-logo glitch">KIRYU11 // ADMIN</div><div id="bootText">[BOOT] initializing secure console...</div><div>[AUTH] validating administrator session</div><div>[CORE] loading enforcement modules</div><div class="boot-bar"><i></i></div></div></div>
-
+<div class="liquid-bg" aria-hidden="true"></div>
+<div class="liquid-blob" aria-hidden="true"></div>
 
 <div class="sidebar">
   <div class="sidebar-header">
-      <div class="brand"><i data-lucide="server"></i> kiryu11 X|S 管理コンソール</div>
-      <div class="sidebar-tools"><button class="mobile-menu-toggle" id="mobileMenuBtn" aria-label="メニューを開く"><i data-lucide="menu"></i></button></div>
+      <div class="brand"><i data-lucide="server"></i> kiryu11 X|S</div>
+      <button class="mobile-menu-toggle" id="mobileMenuBtn" aria-label="メニューを開く"><i data-lucide="menu"></i></button>
   </div>
   <div class="sidebar-nav" id="sidebarNav">
-      <div class="nav-item active" onclick="switchTab('create')"><i data-lucide="user-plus"></i> 個人識別子発行</div>
+      <div class="nav-item active" onclick="switchTab('create')"><i data-lucide="user-plus"></i> アカウント発行</div>
       <div class="nav-item" onclick="switchTab('reset')"><i data-lucide="key-round"></i> パスワードリセット</div>
       <div class="nav-item" onclick="switchTab('search')"><i data-lucide="users"></i> 個人識別子管理</div>
       
       <div class="nav-item" onclick="switchTab('contents')"><i data-lucide="package"></i> コンテンツ登録</div>
       <div class="nav-item" onclick="switchTab('codes')"><i data-lucide="ticket"></i> コード発行</div>
       
-      <div class="nav-item" onclick="switchTab('code-support')"><i data-lucide="life-buoy"></i> コード確認・復旧</div>
+      <div class="nav-item" onclick="switchTab('code-support')"><i data-lucide="life-buoy"></i> コード管理</div>
+      
       <div class="sidebar-footer">
-          <label class="theme-switch-row" for="themeToggle"><span>ダークモード</span><input id="themeToggle" class="theme-switch-input" type="checkbox" role="switch" aria-label="ダークモード切り替え"><span class="theme-switch-track" aria-hidden="true"><span class="theme-switch-knob"></span></span></label>
-          <button id="btnLogout" class="btn-danger logout-button"><i data-lucide="log-out"></i> 退出</button>
+          <label class="theme-switch-row" for="themeToggle">
+              <span>ダークモード</span>
+              <input id="themeToggle" class="theme-switch-input" type="checkbox" role="switch">
+              <span class="theme-switch-track" aria-hidden="true"><span class="theme-switch-knob"></span></span>
+          </label>
+          <button id="btnLogout" class="btn-danger"><i data-lucide="log-out"></i> 退出</button>
       </div>
   </div>
 </div>
 
 <div class="main-content">
   <div class="header">
-      <h1 id="pageTitle">個人識別子発行</h1>
-      <div class="header-actions"><span class="role-chip">権限: Enforcement Administrator</span></div>
+      <h1 id="pageTitle">アカウント発行</h1>
+      <span class="role-chip">Enforcement Administrator</span>
   </div>
 
   <section class="dashboard-overview" aria-label="管理状況サマリー">
-    <article class="metric-card metric-primary"><div class="metric-top"><span>登録ユーザー</span><i data-lucide="users"></i></div><strong id="metricUsers">--</strong><small>アカウント総数</small></article>
+    <article class="metric-card"><div class="metric-top"><span>登録ユーザー</span><i data-lucide="users"></i></div><strong id="metricUsers">--</strong><small>アカウント総数</small></article>
     <article class="metric-card"><div class="metric-top"><span>S アカウント</span><i data-lucide="shield-check"></i></div><strong id="metricS">--</strong><small>Standard tier</small></article>
-    <article class="metric-card"><div class="metric-top"><span>X アカウント</span><i data-lucide="sparkles"></i></div><strong id="metricX">--</strong><small>Professional tier</small></article>
-    <article class="metric-card"><div class="metric-top"><span>システム状態</span><i data-lucide="activity"></i></div><strong class="status-online">ONLINE</strong><small>Administrator console</small></article>
+    <article class="metric-card"><div class="metric-top"><span>X アカウント</span><i data-lucide="sparkles"></i></div><strong id="metricX">--</strong><small>Enterprise tier</small></article>
+    <article class="metric-card"><div class="metric-top"><span>システム状態</span><i data-lucide="activity"></i></div><strong style="color:var(--success);">ONLINE</strong><small>Administrator console</small></article>
   </section>
 
+  <!-- アカウント発行 -->
   <div id="panel-create" class="panel active">
       <div class="card">
           <h2>新規アカウントの作成</h2>
-          <div class="form-group"><label>新しい個人識別子</label><input type="text" id="newUserId" placeholder="個人識別子"></div>
-          <div class="form-group"><label>初期パスワード</label><input type="text" id="newUserPass" placeholder="初期パスワード"></div>
+          <div class="form-group"><label>新しい個人識別子 (Email / ID)</label><input type="text" id="newUserId" placeholder="user@example.com"></div>
+          <div class="form-group"><label>初期パスワード</label><input type="text" id="newUserPass" placeholder="パスワードを入力"></div>
           <div class="form-group">
               <label>アカウント権限 (Tier)</label>
               <select id="newUserTier">
-                  <option value="standard">S</option>
-                  <option value="enterprise">X</option>
+                  <option value="standard">S (Standard)</option>
+                  <option value="enterprise">X (Enterprise)</option>
               </select>
           </div>
           <button id="btnCreate" class="btn-primary">アカウントを発行</button>
@@ -667,124 +278,124 @@ html[data-theme="light"] .main-content{background:linear-gradient(145deg,rgba(25
       </div>
   </div>
 
+  <!-- パスワードリセット (カード方式) -->
   <div id="panel-reset" class="panel">
-    <div class="section-head"><div><h2>パスワードリセット</h2><p>ユーザーを選択して、安全な確認手順で仮パスワードを設定します。</p></div><button class="icon-btn" data-reload-users title="ユーザー一覧を更新"><i data-lucide="refresh-cw"></i></button></div>
-    <div class="user-browser card wide">
+    <div class="section-head">
+      <div><h2>パスワードリセット</h2><p>ユーザーを選択して仮パスワードを設定します。</p></div>
+      <button class="icon-btn" data-reload-users title="更新"><i data-lucide="refresh-cw"></i></button>
+    </div>
+    <div class="card wide" style="padding:20px;">
       <div class="user-list-head"><strong>ユーザー一覧</strong><span class="user-count" id="resetUserCount">読み込み前</span></div>
-      <div id="resetUserList" class="user-grid"><div class="empty-state">ユーザー一覧を読み込んでいます…</div></div>
+      <div id="resetUserList" class="user-grid"><div class="empty-state">読み込んでいます…</div></div>
       <div id="resetResult" class="msg"></div>
     </div>
-    <input type="hidden" id="resetUserId"><input type="hidden" id="resetUserPass"><button id="btnReset" type="button" hidden></button>
+    <input type="hidden" id="resetUserId"><input type="hidden" id="resetUserPass"><button id="btnReset" hidden></button>
   </div>
+
+  <!-- 個人識別子管理 (カード方式) -->
   <div id="panel-search" class="panel">
-    <div class="section-head"><div><h2>個人識別子管理</h2><p>一覧から管理するユーザーを選択してください。</p></div><button class="icon-btn" data-reload-users title="ユーザー一覧を更新"><i data-lucide="refresh-cw"></i></button></div>
+    <div class="section-head">
+      <div><h2>個人識別子管理</h2><p>ユーザーを選択して詳細管理を行います。</p></div>
+      <button class="icon-btn" data-reload-users title="更新"><i data-lucide="refresh-cw"></i></button>
+    </div>
     <div class="management-layout">
       <aside class="card user-pane">
         <div class="user-list-head"><strong>ユーザー一覧</strong><span class="user-count" id="manageUserCount">読み込み前</span></div>
-        <div id="manageUserList" class="user-stack"><div class="empty-state">ユーザー一覧を読み込んでいます…</div></div>
+        <div id="manageUserList" class="user-grid" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));">
+            <div class="empty-state">読み込んでいます…</div>
+        </div>
       </aside>
-      <section class="card detail-pane"><div id="searchResult"><div class="empty-state"><i data-lucide="user-round-cog"></i><strong>ユーザーを選択</strong><span>ポイント、権限、アクセス制限、削除、購入・引き換え履歴を管理できます。</span></div></div></section>
+      <section class="card detail-pane">
+        <div id="searchResult">
+            <div class="empty-state"><i data-lucide="user-round-cog"></i><strong>ユーザーを選択</strong><span>ポイント、権限、アクセス制限を管理できます。</span></div>
+        </div>
+      </section>
     </div>
-    <input type="hidden" id="searchUserId"><button id="btnSearch" type="button" hidden></button>
+    <input type="hidden" id="searchUserId"><button id="btnSearch" hidden></button>
   </div>
+
+  <!-- コンテンツ登録 -->
   <div id="panel-contents" class="panel">
       <div class="card wide">
-          <h2>コンテンツの登録・更新（マスターデータ）</h2>
-          <p style="font-size:12px; color:var(--text-sub); margin-bottom:20px;">
-            新規登録の場合は「コンテンツID」を空欄にしてください。既存のコンテンツを上書きする場合はIDを入力します。
-          </p>
-          
-          <div style="max-height: 600px; overflow-y: auto; padding-right: 15px;">
-              <h3 style="border-bottom: 1px solid var(--card-border); padding-bottom: 8px; margin-top:0;">基本設定</h3>
+          <h2>コンテンツの登録・更新</h2>
+          <p style="font-size:12px; color:var(--text-sub); margin-bottom:20px;">新規登録の場合は「コンテンツID」を空欄にしてください。</p>
+          <div style="max-height: 500px; overflow-y: auto; padding-right: 10px;">
               <div class="grid-form">
-                  <div class="form-group" style="grid-column: 1 / -1;"><label>コンテンツID (※上書き更新する場合のみ入力)</label><input type="number" class="content-input" data-col="id" placeholder="空欄で新規作成"></div>
-                  
-                  <div class="form-group" style="grid-column: 1 / -1;">
-                      <label>対象階層 (Tier)</label>
-                      <select class="content-input" data-col="target_tier">
-                          <option value="all">All supported</option>
-                          <option value="enterprise">X</option>
-                      </select>
-                  </div>
-
+                  <div class="form-group" style="grid-column: 1 / -1;"><label>コンテンツID</label><input type="number" class="content-input" data-col="id" placeholder="空欄で新規作成"></div>
+                  <div class="form-group" style="grid-column: 1 / -1;"><label>対象階層 (Tier)</label><select class="content-input" data-col="target_tier"><option value="all">All supported</option><option value="enterprise">X</option></select></div>
                   <div class="form-group"><label>表示設定</label><select class="content-input" data-col="show/ hide"><option value="show">show</option><option value="hide">hide</option></select></div>
                   <div class="form-group"><label>価格 (ポイント)</label><input type="number" class="content-input" data-col="価格" placeholder="0"></div>
                   <div class="form-group"><label>解禁時間</label><input type="datetime-local" class="content-input" data-col="解禁時間"></div>
                   <div class="form-group"><label>有効時間</label><input type="datetime-local" class="content-input" data-col="有効時間"></div>
                   <div class="form-group"><label>アイコン</label><input type="text" class="content-input" data-col="アイコン" placeholder="例: download"></div>
                   <div class="form-group"><label>重複 (グループID)</label><input type="text" class="content-input" data-col="重複" placeholder="例: APP_KIRYU"></div>
-                  <div class="form-group" style="grid-column: 1 / -1;"><label>Action_url (ダウンロード先等)</label><input type="text" class="content-input" data-col="Action_url" placeholder="https://..."></div>
-                  <div class="form-group" style="grid-column: 1 / -1;"><label>Imag_Url (サムネイル画像)</label><input type="text" class="content-input" data-col="Imag_Url" placeholder="https://..."></div>
+                  <div class="form-group" style="grid-column: 1 / -1;"><label>Action_url</label><input type="text" class="content-input" data-col="Action_url"></div>
+                  <div class="form-group" style="grid-column: 1 / -1;"><label>Imag_Url</label><input type="text" class="content-input" data-col="Imag_Url"></div>
               </div>
               <div id="langFormsContainer"></div>
           </div>
-          <button id="btnSaveContent" class="btn-primary" style="background:#04CF22; margin-top:20px;">コンテンツを保存する</button>
+          <button id="btnSaveContent" class="btn-primary" style="margin-top:24px; background:var(--success);">コンテンツを保存</button>
           <div id="contentManageResult" class="msg"></div>
       </div>
   </div>
 
+  <!-- コード発行 -->
   <div id="panel-codes" class="panel">
       <div class="card">
           <h2>引き換えコードの発行</h2>
-          <p style="font-size:12px; color:var(--text-sub); margin-bottom:20px;">
-            登録済みの「コンテンツID」に対して、ユーザーが入力するコードを発行します。
-          </p>
+          <div class="form-group"><label>コンテンツID</label><input type="number" id="genCodeContentId" placeholder="例: 1"></div>
           <div class="form-group">
-              <label>紐づけるコンテンツID (必須)</label>
-              <input type="number" id="genCodeContentId" placeholder="例: 1">
-          </div>
-          <div class="form-group">
-              <label>アクティベーションコード (必須)</label>
+              <label>アクティベーションコード</label>
               <div style="display: flex; gap: 10px;">
-                  <input type="text" id="genCodeStr" placeholder="例: AAAAA-BBBBB-CCCCC-DDDDD-EEEEE" style="text-transform: uppercase; flex: 1;">
-                  <select id="codeFormatSelect" style="width: auto; padding: 0 10px; flex-shrink: 0;">
-                      <option value="4x4">4桁 × 4ブロック</option>
-                      <option value="4x3">4桁 × 3ブロック</option>
-                      <option value="5x5">5桁 × 5ブロック</option>
-                  </select>
-                  <button type="button" class="btn-primary" style="width: 100px; flex-shrink: 0; background: rgba(255,255,255,0.1); border: 1px solid var(--card-border);" onclick="generateProSerialCode()">自動生成</button>
+                  <input type="text" id="genCodeStr" placeholder="XXXXX-XXXXX-XXXXX" style="text-transform: uppercase;">
+                  <select id="codeFormatSelect" style="width: auto; flex-shrink: 0;"><option value="4x4">4桁×4</option><option value="5x5">5桁×5</option></select>
+                  <button type="button" class="btn-primary" style="width: 100px; flex-shrink: 0;" onclick="generateProSerialCode()">自動生成</button>
               </div>
           </div>
           <div class="grid-form">
-              <div class="form-group" style="grid-column: 1 / -1;">
-                  <label>対象階層 (Tier)</label>
-                  <select id="genCodeTier">
-                      <option value="all">All supported</option>
-                      <option value="enterprise">X</option>
-                  </select>
-              </div>
-              <div class="form-group"><label>コードタイプ</label><select id="genCodeType"><option value="ONCE">ONCE (1回使い切り)</option><option value="MULTIPLE">MULTI (複数回)</option><option value="POINT">POINT (ポイント付与)</option></select></div>
-              <div class="form-group"><label>付与ポイント(POINT時のみ)</label><input type="number" id="genPointPpp" placeholder="0"></div>
-              <div class="form-group" style="grid-column: 1 / -1;"><label>初期ステータス</label><select id="genIsActive"><option value="true">有効 (利用可能)</option><option value="false">無効</option></select></div>
+              <div class="form-group" style="grid-column: 1 / -1;"><label>対象階層</label><select id="genCodeTier"><option value="all">All supported</option><option value="enterprise">X</option></select></div>
+              <div class="form-group"><label>コードタイプ</label><select id="genCodeType"><option value="ONCE">使い切り</option><option value="MULTIPLE">複数回</option><option value="POINT">ポイント付与</option></select></div>
+              <div class="form-group"><label>付与ポイント</label><input type="number" id="genPointPpp" placeholder="0"></div>
+              <div class="form-group" style="grid-column: 1 / -1;"><label>初期ステータス</label><select id="genIsActive"><option value="true">有効</option><option value="false">無効</option></select></div>
           </div>
-          <button id="btnCreateCode" class="btn-primary" style="background:#007DFF; margin-top:10px;">コードを発行する</button>
+          <button id="btnCreateCode" class="btn-primary" style="margin-top:10px;">コードを発行</button>
           <div id="codeManageResult" class="msg"></div>
       </div>
   </div>
+
+  <!-- コード管理 (カード＆一覧方式) -->
   <div id="panel-code-support" class="panel">
-      <div class="card">
-          <h2>コードステータス確認</h2>
-          
-          <div class="form-group">
-              <label>引き換えコード</label>
-              <div style="display: flex; gap: 10px;">
-                  <input type="text" id="targetSupportCode" placeholder="AAAAA-BBBBB-CCCCC-DDDDD-EEEEE" style="flex:1;">
-                  <button id="btnCheckCode" class="btn-primary" style="width:100px;">確認</button>
-              </div>
+    <div class="section-head">
+      <div><h2>コード管理</h2><p>発行済みのコードを一覧から選択し、状態を確認・リセットします。</p></div>
+      <button class="icon-btn" data-reload-codes title="更新"><i data-lucide="refresh-cw"></i></button>
+    </div>
+    <div class="management-layout">
+      <aside class="card user-pane">
+        <div class="user-list-head"><strong>コード一覧</strong><span class="user-count" id="manageCodeCount">読み込み前</span></div>
+        <div id="manageCodeList" class="user-grid" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));">
+            <div class="empty-state">読み込んでいます…</div>
+        </div>
+      </aside>
+      <section class="card detail-pane">
+          <div id="codeSupportResult">
+              <div class="empty-state"><i data-lucide="ticket"></i><strong>コードを選択</strong><span>コードの詳細確認やステータスのリセットが可能です。</span></div>
           </div>
-          <div id="codeSupportResult" style="margin-top: 20px;"></div>
-      </div>
+      </section>
+    </div>
+    <input type="hidden" id="targetSupportCode">
+    <button id="btnCheckCode" hidden></button>
   </div>
 </div>
-<!-- 独自モーダル HTML構造 -->
+
+<!-- 独自モーダル -->
 <div id="customModalOverlay" class="modal-overlay">
   <div id="customModal" class="modal-box" role="dialog" aria-modal="true">
       <h3 id="customModalTitle">通知</h3>
       <p id="customModalMessage"></p>
-      <input type="text" id="customModalInput" placeholder="">
+      <input type="text" id="customModalInput">
       <div class="modal-actions">
           <button id="customModalBtnCancel" class="btn-danger">キャンセル</button>
-          <button id="customModalBtnOk" class="btn-danger modal-ok-button">OK</button>
+          <button id="customModalBtnOk" class="btn-primary">OK</button>
       </div>
   </div>
 </div>
@@ -801,15 +412,12 @@ html[data-theme="light"] .main-content{background:linear-gradient(145deg,rgba(25
 
   window.addEventListener('DOMContentLoaded', async () => {
       if (checkCookie('admin_logged_in')) {
-          try {
-              await safeFetch({ type: 'admin_verify' });
-          } catch(e) {
-              // safeFetch内の認証エラーハンドリングで自動的にsignin.htmlにリダイレクトされます
-          }
+          try { await safeFetch({ type: 'admin_verify' }); } catch(e) {}
       }
+      loadUsers();
+      loadCodes(); // コード一覧の初期ロード
   });
 
-  /* ======== 独自モーダル管理ロジック (非同期 Promise) ======== */
   function showModal({ type, message, title = "通知", placeholder = "", inputType = "text" }) {
       return new Promise((resolve) => {
           const overlay = document.getElementById('customModalOverlay');
@@ -821,81 +429,39 @@ html[data-theme="light"] .main-content{background:linear-gradient(145deg,rgba(25
 
           titleEl.textContent = title;
           msgEl.innerHTML = message;
-          inputEl.value = '';
-          inputEl.type = inputType;
-          inputEl.placeholder = placeholder;
+          inputEl.value = ''; inputEl.type = inputType; inputEl.placeholder = placeholder;
           
-          if (type === 'prompt') {
-              inputEl.style.display = 'block';
-              btnCancel.style.display = 'block';
-          } else if (type === 'confirm') {
-              inputEl.style.display = 'none';
-              btnCancel.style.display = 'block';
-          } else { // alert
-              inputEl.style.display = 'none';
-              btnCancel.style.display = 'none';
-          }
+          if (type === 'prompt') { inputEl.style.display = 'block'; btnCancel.style.display = 'block'; }
+          else if (type === 'confirm') { inputEl.style.display = 'none'; btnCancel.style.display = 'block'; }
+          else { inputEl.style.display = 'none'; btnCancel.style.display = 'none'; }
 
           overlay.style.display = 'flex';
-          if (type === 'prompt') inputEl.focus();
-          else btnOk.focus();
+          if (type === 'prompt') inputEl.focus(); else btnOk.focus();
 
           const cleanup = () => {
               overlay.style.display = 'none';
-              btnOk.onclick = null;
-              btnCancel.onclick = null;
-              inputEl.onkeydown = null;
+              btnOk.onclick = null; btnCancel.onclick = null; inputEl.onkeydown = null;
               document.removeEventListener('keydown', handleEsc);
           };
 
-          const handleEsc = (e) => {
-              if (e.key === 'Escape') {
-                  cleanup();
-                  resolve(type === 'prompt' ? null : false);
-              }
-          };
+          const handleEsc = (e) => { if (e.key === 'Escape') { cleanup(); resolve(type === 'prompt' ? null : false); } };
           document.addEventListener('keydown', handleEsc);
 
-          btnOk.onclick = () => {
-              cleanup();
-              resolve(type === 'prompt' ? inputEl.value : true);
-          };
-
-          btnCancel.onclick = () => {
-              cleanup();
-              resolve(type === 'prompt' ? null : false);
-          };
-
-          if (type === 'prompt') {
-              inputEl.onkeydown = (e) => {
-                  if (e.key === 'Enter') btnOk.click();
-              }
-          }
+          btnOk.onclick = () => { cleanup(); resolve(type === 'prompt' ? inputEl.value : true); };
+          btnCancel.onclick = () => { cleanup(); resolve(type === 'prompt' ? null : false); };
+          if (type === 'prompt') inputEl.onkeydown = (e) => { if (e.key === 'Enter') btnOk.click(); };
       });
   }
-
   const customAlert = (msg, title="通知") => showModal({ type: 'alert', message: msg, title });
   const customConfirm = (msg, title="確認") => showModal({ type: 'confirm', message: msg, title });
   const customPrompt = (msg, placeholder="", inputType="text") => showModal({ type: 'prompt', message: msg, title: "入力", placeholder, inputType });
 
-  /* ======== エンターキー連動ロジック ======== */
   function bindEnterKey(inputId, btnId) {
       const input = document.getElementById(inputId);
-      if (input) {
-          input.addEventListener('keydown', (e) => {
-              if (e.key === 'Enter') document.getElementById(btnId).click();
-          });
-      }
+      if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById(btnId).click(); });
   }
-
-  // 各フォームにエンターキー操作を紐付け
   bindEnterKey('newUserId', 'btnCreate');
   bindEnterKey('newUserPass', 'btnCreate');
-  bindEnterKey('resetUserId', 'btnReset');
-  bindEnterKey('resetUserPass', 'btnReset');
-  bindEnterKey('searchUserId', 'btnSearch');
-  bindEnterKey('targetSupportCode', 'btnCheckCode');
-
 
   const GAS_API_URL = "api/proxy"; 
   const langs = ['jp', 'en', 'zh', 'zh-TW', 'ko', 'ru'];
@@ -903,38 +469,26 @@ html[data-theme="light"] .main-content{background:linear-gradient(145deg,rgba(25
   const langContainer = document.getElementById('langFormsContainer');
   let langHtml = '';
   langs.forEach(l => {
-      langHtml += `<h3 style="border-bottom: 1px solid var(--card-border); padding-bottom: 8px; margin-top: 30px; color:var(--primary);">言語: ${l}</h3><div class="grid-form">`;
-      txtFields.forEach(f => {
-          langHtml += `<div class="form-group"><label>${f}(${l})</label><input type="text" class="content-input" data-col="${f}(${l})"></div>`;
-      });
+      langHtml += `<h3 style="border-bottom: 1px solid var(--card-border); padding-bottom: 8px; margin-top: 30px; font-size:16px;">言語: ${l}</h3><div class="grid-form">`;
+      txtFields.forEach(f => { langHtml += `<div class="form-group"><label>${f}(${l})</label><input type="text" class="content-input" data-col="${f}(${l})"></div>`; });
       langHtml += `</div>`;
   });
   langContainer.innerHTML = langHtml;
 
   async function safeFetch(bodyObj) {
-      const headers = { 'Content-Type': 'application/json' };
       const response = await fetch(GAS_API_URL, { 
-          method: 'POST', 
-          headers: headers, 
-          credentials: 'include', 
-          body: JSON.stringify(bodyObj) 
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(bodyObj) 
       });
-      
       const data = await response.json();
       if (data.error === "invalid_token" || data.error === "unauthorized" || data.error === "expired" || data.message === "管理者権限がありません") {
-          document.cookie = "admin_logged_in=; path=/; max-age=0;"; 
-          window.location.replace('signin.html'); 
-          throw new Error("認証切れ");
+          document.cookie = "admin_logged_in=; path=/; max-age=0;"; window.location.replace('signin.html'); throw new Error("認証切れ");
       }
       return data;
   }
 
   document.getElementById('mobileMenuBtn').addEventListener('click', () => {
       const nav = document.getElementById('sidebarNav');
-      const opened = nav.classList.toggle('open');
-      document.body.classList.toggle('menu-open', opened);
-      document.getElementById('mobileMenuBtn').innerHTML = `<i data-lucide="${opened ? 'x' : 'menu'}"></i>`;
-      document.getElementById('mobileMenuBtn').setAttribute('aria-label', opened ? 'メニューを閉じる' : 'メニューを開く');
+      nav.classList.toggle('open');
       lucide.createIcons();
   });
 
@@ -943,262 +497,287 @@ html[data-theme="light"] .main-content{background:linear-gradient(145deg,rgba(25
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       document.getElementById('panel-' + tabId).classList.add('active');
       event.currentTarget.classList.add('active');
-      const titles = { 'create': '個人識別子発行', 'reset': 'パスワードリセット', 'search': '個人識別子管理', 'contents': 'コンテンツ登録', 'codes': 'コード発行', 'code-support': 'コード確認・復旧', 'access-log': 'アクセスログ' };
+      const titles = { 'create': 'アカウント発行', 'reset': 'パスワードリセット', 'search': '個人識別子管理', 'contents': 'コンテンツ登録', 'codes': 'コード発行', 'code-support': 'コード管理' };
       document.getElementById('pageTitle').textContent = titles[tabId] || '';
-      if(window.innerWidth <= 768) {
-          document.getElementById('sidebarNav').classList.remove('open');
-          document.body.classList.remove('menu-open');
-          document.getElementById('mobileMenuBtn').innerHTML = '<i data-lucide="menu"></i>';
-          document.getElementById('mobileMenuBtn').setAttribute('aria-label', 'メニューを開く');
-          lucide.createIcons();
-      }
+      document.getElementById('sidebarNav').classList.remove('open');
   }
 
   document.getElementById('btnLogout').addEventListener('click', async () => {
-      try {
-          await fetch(GAS_API_URL, { 
-              method: 'POST', 
-              headers: { 'Content-Type': 'application/json' }, 
-              credentials: 'include', 
-              body: JSON.stringify({ type: 'admin_logout' }) 
-          });
-      } catch (e) { console.error("Logout Error:", e); }
-      document.cookie = "admin_logged_in=; path=/; max-age=0;"; 
-      window.location.href = 'signin.html';
+      try { await safeFetch({ type: 'admin_logout' }); } catch (e) {}
+      document.cookie = "admin_logged_in=; path=/; max-age=0;"; window.location.href = 'signin.html';
   });
 
-  document.getElementById('btnCreate').addEventListener('click', async () => {
-      const u = document.getElementById('newUserId').value.trim();
-      const p = document.getElementById('newUserPass').value.trim();
-      const tier = document.getElementById('newUserTier').value; 
-      
-      const resEl = document.getElementById('createResult');
-      if(!u || !p) { resEl.textContent = "すべて入力してください"; resEl.style.color = "var(--danger)"; return; }
-      resEl.textContent = "処理中..."; resEl.style.color = "var(--text-sub)";
-      try {
-          const d = await safeFetch({ type: 'admin_create_user', email: u, password: p, target_tier: tier }); 
-          if(d.success) { resEl.textContent = `✅ 発行成功！ ID: ${escapeHTML(u)} / PW: ${escapeHTML(p)}`; resEl.style.color = "var(--success)"; document.getElementById('newUserId').value = ""; document.getElementById('newUserPass').value = ""; } 
-          else { resEl.textContent = `⚠エラー: ${escapeHTML(d.message)}`; resEl.style.color = "var(--danger)"; }
-      } catch(e) { resEl.textContent = "⚠通信エラー"; resEl.style.color = "var(--danger)"; }
+  // Theme Switch
+  const root=document.documentElement;
+  const themeButton=document.getElementById('themeToggle');
+  const savedTheme=localStorage.getItem('admin-theme');
+  root.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  themeButton.checked = root.dataset.theme === 'dark';
+  themeButton.addEventListener('change', () => {
+      root.dataset.theme = themeButton.checked ? 'dark' : 'light';
+      localStorage.setItem('admin-theme', root.dataset.theme);
   });
 
-  document.getElementById('btnReset').addEventListener('click', async () => {
-      const u = document.getElementById('resetUserId').value.trim(), p = document.getElementById('resetUserPass').value.trim();
-      const resEl = document.getElementById('resetResult');
-      if(!u || !p) { resEl.textContent = "すべて入力してください"; resEl.style.color = "var(--danger)"; return; }
-      
-      // カスタム確認モーダルへ変更
-      if(!(await customConfirm(`「${escapeHTML(u)}」のパスワードを強制リセットしますか？`, "警告"))) return;
-      
-      resEl.textContent = "処理中..."; resEl.style.color = "var(--text-sub)";
-      try {
-          const d = await safeFetch({ type: 'admin_reset_password', targetEmail: u, newPassword: p });
-          if(d.success) { resEl.textContent = `✅ リセット完了`; resEl.style.color = "var(--success)"; document.getElementById('resetUserId').value = ""; document.getElementById('resetUserPass').value = ""; } 
-          else { resEl.textContent = `⚠エラー: ${escapeHTML(d.message)}`; resEl.style.color = "var(--danger)"; }
-      } catch(e) { resEl.textContent = "⚠通信エラー"; resEl.style.color = "var(--danger)"; }
-  });
+  // User Management
+  let users=[];
+  const getId=u=>u.userId||u.email||u.id||u.identifier||'';
+  const getTier=u=>(u.tier||u.targetTier||'standard')==='enterprise'?'X':'S';
+  
+  async function requestUsers(){
+    let last;
+    for(const type of ['admin_list_users','admin_get_users']){
+      try{const d=await safeFetch({type}); if(d.success!==false){const list=d.users||d.data||d.items||[]; if(list.length)return list;} last=d;}catch(e){last=e;}
+    }
+    throw last||new Error('ユーザー一覧を取得できません');
+  }
+  
+  function userCard(u, mode) {
+      const id = getId(u), tier = getTier(u);
+      const div = document.createElement('div');
+      div.className = 'user-card';
+      div.innerHTML = `
+          <div class="user-avatar"><i data-lucide="user"></i></div>
+          <div class="user-id">${escapeHTML(id)}</div>
+          <div class="user-meta">ポイント: ${escapeHTML(String(u.points??'-'))}</div>
+          <div class="tier-pill ${tier==='X'?'x':''}">${tier} Tier</div>
+      `;
+      div.addEventListener('click', () => {
+          if(mode === 'reset') {
+              document.querySelectorAll('#resetUserList .user-card').forEach(x=>x.classList.remove('selected'));
+              div.classList.add('selected');
+              resetFlow(id);
+          } else {
+              document.querySelectorAll('#manageUserList .user-card').forEach(x=>x.classList.remove('selected'));
+              div.classList.add('selected');
+              manageFlow(id);
+          }
+      });
+      return div;
+  }
 
+  function renderUsers(){
+    for(const [containerId, mode] of [['resetUserList','reset'],['manageUserList','manage']]){
+      const box = document.getElementById(containerId); box.innerHTML='';
+      if(!users.length) box.innerHTML='<div class="empty-state">表示できるユーザーがいません。</div>';
+      else users.forEach(u => box.appendChild(userCard(u, mode)));
+    }
+    document.getElementById('resetUserCount').textContent=`${users.length}件`;
+    document.getElementById('manageUserCount').textContent=`${users.length}件`;
+    document.getElementById('metricUsers').textContent=users.length.toLocaleString('ja-JP');
+    document.getElementById('metricS').textContent=users.filter(u=>getTier(u)==='S').length.toLocaleString('ja-JP');
+    document.getElementById('metricX').textContent=users.filter(u=>getTier(u)==='X').length.toLocaleString('ja-JP');
+    lucide.createIcons();
+  }
+
+  async function loadUsers(){
+    document.querySelectorAll('[data-reload-users]').forEach(b=>b.disabled=true);
+    try{ users=await requestUsers(); renderUsers(); }
+    catch(e){
+      const msg='<div class="empty-state"><strong>一覧を取得できませんでした</strong></div>';
+      document.getElementById('resetUserList').innerHTML=msg; document.getElementById('manageUserList').innerHTML=msg;
+    } finally { document.querySelectorAll('[data-reload-users]').forEach(b=>b.disabled=false); lucide.createIcons(); }
+  }
+
+  async function resetFlow(id){
+    if(!(await customConfirm(`「${escapeHTML(id)}」のパスワードをリセットしますか？`,'確認')))return;
+    const pass=await customPrompt('新しい仮パスワードを入力してください。','パスワード');
+    if(!pass) return;
+    const result=document.getElementById('resetResult'); result.textContent='処理中…'; result.style.color='var(--text-sub)';
+    try{const d=await safeFetch({type:'admin_reset_password',targetEmail:id,newPassword:pass.trim()});
+      if(d.success){result.textContent='リセットが完了しました。';result.style.color='var(--success)';await customAlert('完了しました。');}
+      else throw new Error(d.message);
+    }catch(e){result.textContent=`エラー: ${e.message}`;result.style.color='var(--danger)';}
+  }
+
+  function manageFlow(id){
+    document.getElementById('searchUserId').value=id; document.getElementById('btnSearch').click();
+  }
+  document.querySelectorAll('[data-reload-users]').forEach(b=>b.addEventListener('click',loadUsers));
+
+  /* 検索(詳細表示) */
   document.getElementById('btnSearch').addEventListener('click', async () => {
     const u = document.getElementById('searchUserId').value.trim();
     const resEl = document.getElementById('searchResult');
     if (!u) return;
-    resEl.innerHTML = "<div style='text-align:center; color:var(--text-sub);'>検索中...</div>";
+    resEl.innerHTML = "<div class='empty-state'>読み込み中...</div>";
     
     try {
         const d = await safeFetch({ type: 'admin_search', targetEmail: u });
         resEl.innerHTML = '';
         if (d.success) {
-            const tierLabel = d.tier === 'enterprise' ? '<span style="color:#FF9500;">X</span>' : '<span style="color:var(--primary);">S</span>';
-            let banStatusHtml = '<span class="status-normal">正常</span>';
+            const tierLabel = d.tier === 'X' ? '<span style="color:#FF9500; font-weight:800;">X Tier</span>' : '<span style="color:var(--primary); font-weight:800;">S Tier</span>';
+            let banStatusHtml = '<span style="color:var(--success); font-weight:bold;">正常</span>';
             if (d.bannedUntil) {
                 const bDate = new Date(d.bannedUntil);
-                if (bDate.getFullYear() > 2090) {
-                    banStatusHtml = '<span class="status-stopped">永久停止中</span>';
-                } else if (bDate > new Date()) {
-                    banStatusHtml = `<span class="status-stopped">停止中 (期限: ${bDate.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })})</span>`;
-                }
+                if (bDate.getFullYear() > 2090) banStatusHtml = '<span style="color:var(--danger); font-weight:bold;">永久停止</span>';
+                else if (bDate > new Date()) banStatusHtml = `<span style="color:var(--danger); font-weight:bold;">停止中 (~${bDate.toLocaleDateString()})</span>`;
             }
 
-            const actionsDiv = document.createElement('div');
-            actionsDiv.style.cssText = 'background:rgba(255,255,255,0.05); padding:20px; border-radius:12px; margin-bottom:20px; border: 1px solid var(--card-border);';
-            actionsDiv.innerHTML = `
-                <h3 style="margin:0 0 16px 0; font-size:16px; display:flex; justify-content:space-between; align-items:center;">
-                    <span>
-                        <i data-lucide="user" style="width:16px; height:16px; margin-right:4px;"></i> ${escapeHTML(d.userId || u)}
-                    </span>
-                    <span class="account-status-label" style="font-size:13px; padding:4px 10px; border-radius:12px; border:1px solid var(--card-border);">
-                        ステータス: ${banStatusHtml}
-                    </span>
-                </h3>
-                <div style="display:flex; flex-direction:column; gap:15px; margin-bottom: 20px;">
-                    
-                    <!-- 権限 (Tier) 変更エリア: PCは右端、スマホは下に折り返し -->
-                    <div class="account-info-box account-tier-box" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:10px 15px; border-radius:8px;">
-                        <div style="font-size:14px; color:var(--text-sub);">アカウント権限: <strong>${tierLabel}</strong></div>
-                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                            <select id="setTierVal" style="width:auto; height:36px; font-size:13px; padding:0 30px 0 15px; border-radius:18px;">
-                                <option value="standard" ${d.tier !== 'enterprise' ? 'selected' : ''}>S</option>
-                                <option value="enterprise" ${d.tier === 'enterprise' ? 'selected' : ''}>X</option>
-                            </select>
-                            <button class="btn-primary" id="btnSetTier" style="width:auto; height:36px; padding:0 15px; font-size:13px;">変更</button>
-                        </div>
+            const html = `
+                <div style="background:var(--surface-2); padding:24px; border-radius:16px; border: 1px solid var(--card-border); margin-bottom:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px;">
+                        <h3 style="margin:0; font-size:18px;"><i data-lucide="user" style="vertical-align:text-bottom;"></i> ${escapeHTML(d.userId || u)}</h3>
+                        <div style="font-size:13px; background:var(--surface); padding:6px 12px; border-radius:12px; border:1px solid var(--card-border);">ステータス: ${banStatusHtml}</div>
                     </div>
+                    
+                    <div style="display:grid; gap:16px; margin-bottom: 24px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--surface); padding:16px; border-radius:12px;">
+                            <div>権限: ${tierLabel}</div>
+                            <div style="display:flex; gap:8px;">
+                                <select id="setTierVal" style="width:auto; height:36px;"><option value="standard" ${d.tier !== 'X' ? 'selected' : ''}>S</option><option value="enterprise" ${d.tier === 'X' ? 'selected' : ''}>X</option></select>
+                                <button class="btn-primary" id="btnSetTier" style="height:36px; padding:0 16px;">変更</button>
+                            </div>
+                        </div>
 
-                    <!-- ポイント変更エリア -->
-                    <div class="account-info-box account-points-box" style="padding:10px 15px; border-radius:8px;">
-                        <div style="font-size:14px; color:var(--text-sub); margin-bottom:8px;">現在の所持ポイント: <strong style="color:#fff; font-size:20px; margin-left:8px;">${escapeHTML(String(d.points))}</strong> pt</div>
-                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                            <input type="number" id="setPtVal" placeholder="ポイント数を入力" style="flex:1; min-width:150px; max-width:250px; height:44px; margin-bottom:0;">
-                            <button class="btn-primary" id="btnSetPt" style="width:auto; height:44px; padding:0 20px; background:#04CF22;">ポイントを設定</button>
+                        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--surface); padding:16px; border-radius:12px;">
+                            <div>ポイント: <strong style="font-size:18px;">${escapeHTML(String(d.points))}</strong> pt</div>
+                            <div style="display:flex; gap:8px;">
+                                <input type="number" id="setPtVal" style="width:120px; height:36px;" placeholder="pt">
+                                <button class="btn-primary" id="btnSetPt" style="height:36px; padding:0 16px;">設定</button>
+                            </div>
                         </div>
                     </div>
                     
-                    <div style="background:rgba(255,59,48,0.1); border:1px solid rgba(255,59,48,0.3); padding:15px; border-radius:8px;">
-                        <div style="font-size:14px; color:var(--danger); font-weight:bold; margin-bottom:10px;">
-                            <i data-lucide="shield-alert" style="width:16px; height:16px; vertical-align:middle;"></i> アクセス制限 (アカウント停止)
-                        </div>
-                        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                            <select id="banTypeVal" style="width:auto; height:40px; font-size:13px; border-radius:8px; border-color:rgba(255,59,48,0.5); background:rgba(0,0,0,0.5); color:#fff;">
-                                <option value="temporary">期限付き停止</option>
-                                <option value="permanent">永久停止</option>
-                                <option value="none">制限を解除 (正常に戻す)</option>
-                            </select>
-                            <input type="datetime-local" id="banUntilVal" style="width:auto; height:40px; border-radius:8px; border-color:rgba(255,59,48,0.5); background:rgba(0,0,0,0.5); color:#fff;">
-                            <button class="btn-danger" id="btnSetBan" style="height:40px; background:var(--danger); color:#fff; border:none; padding:0 20px;">適用</button>
+                    <div style="background:rgba(255,82,82,0.1); border:1px solid rgba(255,82,82,0.2); padding:20px; border-radius:12px;">
+                        <h4 style="margin:0 0 12px 0; color:var(--danger);"><i data-lucide="shield-alert"></i> アクセス制限</h4>
+                        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                            <select id="banTypeVal" style="width:auto;"><option value="temporary">期限付き停止</option><option value="permanent">永久停止</option><option value="none">制限解除</option></select>
+                            <input type="datetime-local" id="banUntilVal" style="width:auto;">
+                            <button class="btn-danger" id="btnSetBan" style="width:auto; padding:0 24px;">適用</button>
                         </div>
                     </div>
-                    </div>
-                <div style="border-top: 1px solid rgba(255,59,48,0.3); padding-top:16px;">
-                    <button class="btn-danger destructive-button" id="btnDeleteUser" style="width:100%; color:var(--danger); border-color:var(--danger); background: rgba(255,59,48,0.1);">
-                        <i data-lucide="alert-triangle" style="margin-right:4px;"></i> アカウント完全削除
-                    </button>
                 </div>
             `;
-            resEl.appendChild(actionsDiv);
-
-            // ★ 修正: Tier変更イベント
-            actionsDiv.querySelector('#btnSetTier').addEventListener('click', async (e) => {
-                const btn = e.currentTarget; // ★ 必ず await（待機）の前にボタン要素を取得して保持する
-                const newTier = actionsDiv.querySelector('#setTierVal').value;
-                const newTierName = newTier === 'enterprise' ? 'X' : 'S';
-                
-                if (!(await customConfirm(`権限を「${newTierName}」に変更しますか？`, "権限の変更"))) return;
-                
-                btn.textContent = "処理中..."; btn.disabled = true;
+            resEl.innerHTML = html;
+            
+            // Events for User Detail
+            resEl.querySelector('#btnSetTier').addEventListener('click', async (e) => {
+                const newTier = resEl.querySelector('#setTierVal').value;
+                if (!(await customConfirm(`権限を変更しますか？`))) return;
                 try {
-                    const tierRes = await safeFetch({ type: 'admin_set_tier', targetEmail: d.userId || u, targetTier: newTier });
-                    if(tierRes.success) {
-                        await customAlert(`成功: 権限を「${newTierName}」に変更しました。`, "完了");
-                        document.getElementById('btnSearch').click(); // 完了後に再検索して表示を更新
-                    } else {
-                        await customAlert(`⚠エラー: ${tierRes.message}`, "エラー");
-                    }
-                } catch(err) { await customAlert('⚠通信エラー', "エラー"); }
-                btn.textContent = "変更"; btn.disabled = false;
+                    const r = await safeFetch({ type: 'admin_set_tier', targetEmail: d.userId || u, targetTier: newTier });
+                    if(r.success) { await customAlert('変更しました'); document.getElementById('btnSearch').click(); }
+                    else await customAlert(r.message);
+                } catch(err) {}
             });
-            // ポイント設定のエンターキー対応
-            actionsDiv.querySelector('#setPtVal').addEventListener('keydown', (e) => {
-                if(e.key === 'Enter') actionsDiv.querySelector('#btnSetPt').click();
-            });
-
-            actionsDiv.querySelector('#btnSetPt').addEventListener('click', async (e) => {
-                const ptVal = actionsDiv.querySelector('#setPtVal').value;
-                if(ptVal === '') return;
-                const btn = e.currentTarget;
-                btn.textContent = "処理中..."; btn.disabled = true;
+            resEl.querySelector('#btnSetPt').addEventListener('click', async () => {
+                const pt = resEl.querySelector('#setPtVal').value;
+                if(pt==='') return;
                 try {
-                    const ptRes = await safeFetch({ type: 'admin_set_points', targetEmail: d.userId || u, amount: parseInt(ptVal) });
-                    if(ptRes.success) {
-                        await customAlert(`成功: ポイントを ${ptVal} pt に設定しました。`, "完了");
-                        document.getElementById('btnSearch').click();
-                    } else await customAlert(`⚠エラー: ${ptRes.message}`, "エラー");
-                } catch(err) { await customAlert('⚠通信エラー', "エラー"); }
-                btn.textContent = "ポイントを設定"; btn.disabled = false;
+                    const r = await safeFetch({ type: 'admin_set_points', targetEmail: d.userId || u, amount: parseInt(pt) });
+                    if(r.success) { await customAlert('設定しました'); document.getElementById('btnSearch').click(); }
+                } catch(err) {}
             });
-
-           // ▼▼▼ 追加: BAN実行イベントリスナー (独立させる) ▼▼▼
-            const banTypeSelect = actionsDiv.querySelector('#banTypeVal');
-            const banUntilInput = actionsDiv.querySelector('#banUntilVal');
-            banTypeSelect.addEventListener('change', (e) => {
-                banUntilInput.style.display = e.target.value === 'temporary' ? 'block' : 'none';
+            resEl.querySelector('#banTypeVal').addEventListener('change', (e) => {
+                resEl.querySelector('#banUntilVal').style.display = e.target.value === 'temporary' ? 'block' : 'none';
             });
-
-          actionsDiv.querySelector('#btnSetBan').addEventListener('click', async (e) => {
-           const btn = e.currentTarget; // ← 先頭で取得！（btnSetTier と同じパターン）
-           const type = banTypeSelect.value;
-           const until = banUntilInput.value;
-    
-         if (type === 'temporary' && !until) {
-           return await customAlert("停止期限の日時を指定してください。", "エラー");
-        }
-
-        let confirmMsg = type === 'none' ? "アカウントのアクセス制限を解除しますか？" : "このアカウントを停止します。よろしいですか？";
-        if (!(await customConfirm(confirmMsg, "確認"))) return;
-        btn.textContent = "処理中..."; btn.disabled = true; // ← 正常に動作
+            resEl.querySelector('#btnSetBan').addEventListener('click', async () => {
+                const type = resEl.querySelector('#banTypeVal').value;
+                const until = resEl.querySelector('#banUntilVal').value;
+                if (!(await customConfirm("アクセス制限を適用しますか？"))) return;
                 try {
-                    const res = await safeFetch({ type: 'admin_ban_user', targetEmail: d.userId || u, banType: type, banUntil: until });
-                    if(res.success) {
-                        await customAlert("アクセス制限の設定を適用しました。", "完了");
-                        document.getElementById('btnSearch').click(); // 再読み込み
-                    } else {
-                        await customAlert(`⚠エラー: ${res.message}`, "エラー");
-                    }
-                } catch(err) { await customAlert('⚠通信エラー', "エラー"); }
-                btn.textContent = "適用"; btn.disabled = false;
+                    const r = await safeFetch({ type: 'admin_ban_user', targetEmail: d.userId || u, banType: type, banUntil: until });
+                    if(r.success) { await customAlert('適用しました'); document.getElementById('btnSearch').click(); }
+                } catch(err) {}
             });
-
-            // ▼▼▼ 既存: アカウント完全削除イベントリスナー ▼▼▼
-            actionsDiv.querySelector('#btnDeleteUser').addEventListener('click', async (e) => {
-                // 1. 対象IDの確認
-                const confCode = await customPrompt(`【危険】本当に削除する場合は対象のID「${d.userId || u}」を入力してください。`, "IDを入力");
-                if (confCode === null) return;
-                if (confCode !== (d.userId || u)) return await customAlert("IDが一致しません。", "エラー");
-                
-                // 2. ★追加：管理者の再認証
-                const adminPass = await customPrompt("本人確認のため、あなたの管理者パスワードを入力してください。", "管理者パスワード", "password");
-                if (adminPass === null) return; // キャンセル時
-                if (!adminPass) return await customAlert("パスワードが未入力です。", "エラー");
-                
-                try {
-                    // ★ adminPassword をペイロードに追加
-                    const delRes = await safeFetch({ type: 'admin_delete_user', targetEmail: d.userId || u, adminPassword: adminPass });
-                    if(delRes.success) { await customAlert("完全に削除しました。"); resEl.innerHTML = ''; } 
-                    else await customAlert(`⚠エラー: ${delRes.message}`, "エラー");
-                } catch(err) {
-                    await customAlert('⚠通信エラー', "エラー");
-                }
-            });
-
-           if (!d.history || d.history.length === 0) {
-                resEl.insertAdjacentHTML('beforeend', '<div style="text-align:center; color:var(--text-sub); padding:20px;">履歴なし</div>');
-            } else {
-                const ul = document.createElement('ul'); ul.className = 'history-list';
-                d.history.forEach(h => {
-                    const li = document.createElement('li');
-                    li.style.display = 'flex'; li.style.justifyContent = 'space-between'; li.style.alignItems = 'center';
-                    li.innerHTML = `<div><span class="history-title">${escapeHTML(h.title)}</span><span class="history-meta">コード: ${escapeHTML(h.code)}<br>日時: ${escapeHTML(h.date)}</span></div>`;
-                    const rBtn = document.createElement('button'); rBtn.className = 'btn-danger'; rBtn.style.cssText = 'height:32px; padding:0 16px; font-size:12px;'; rBtn.innerHTML = '無効化';
-                    rBtn.addEventListener('click', async () => {
-                        if (!(await customConfirm(`「${escapeHTML(h.title)}」を削除しますか？`))) return;
-                        rBtn.disabled = true;
-                        try {
-                            const r = await safeFetch({ type: 'admin_revoke_content', targetEmail: d.userId || u, code: h.code });
-                            if (r.success) li.remove(); else { await customAlert(r.message, "エラー"); rBtn.disabled=false; }
-                        } catch(e) { await customAlert('⚠エラー', "エラー"); rBtn.disabled=false; }
-                    });
-                    li.appendChild(rBtn); ul.appendChild(li);
-                });
-                resEl.appendChild(ul);
-            }
             lucide.createIcons();
-        } else { resEl.innerHTML = `<span style='color:var(--danger);'>⚠エラー: ${escapeHTML(d.message)}</span>`; }
-    } catch (e) { resEl.innerHTML = "<span style='color:var(--danger);'>⚠通信エラー</span>"; }
+        } else { resEl.innerHTML = `<div class="empty-state">エラー: ${escapeHTML(d.message)}</div>`; }
+    } catch (e) { resEl.innerHTML = "<div class="empty-state">通信エラー</div>"; }
   });
-  
+
+  // コード一覧(モック対応・APIフェッチ)
+  let codes = [];
+  async function loadCodes() {
+      const btns = document.querySelectorAll('[data-reload-codes]');
+      btns.forEach(b => b.disabled = true);
+      try {
+          const d = await safeFetch({type: 'admin_get_codes'});
+          if(d && d.codes) codes = d.codes;
+      } catch(e) {
+          // API未実装などの場合は空にするか適当なモックを表示させない
+      } finally {
+          renderCodes();
+          btns.forEach(b => b.disabled = false);
+      }
+  }
+
+  function renderCodes() {
+      const box = document.getElementById('manageCodeList');
+      if(!box) return;
+      box.innerHTML = '';
+      if(!codes || !codes.length) {
+          box.innerHTML = '<div class="empty-state">コードがありません。<br><small style="opacity:0.5;">※API (admin_get_codes) が必要です</small></div>';
+      } else {
+          codes.forEach(c => {
+              const div = document.createElement('div');
+              div.className = 'user-card';
+              div.innerHTML = `
+                  <div class="user-avatar" style="background:rgba(255,255,255,0.1); color:var(--text-main);"><i data-lucide="ticket"></i></div>
+                  <div class="user-id" style="font-size:13px;">${escapeHTML(c.code)}</div>
+                  <div class="tier-pill" style="${c.isUsed ? 'background:rgba(255,82,82,0.1); color:var(--danger);' : 'background:rgba(46,160,67,0.1); color:var(--success);'}">${c.isUsed ? '使用済' : '有効'}</div>
+              `;
+              div.addEventListener('click', () => {
+                  document.querySelectorAll('#manageCodeList .user-card').forEach(x=>x.classList.remove('selected'));
+                  div.classList.add('selected');
+                  document.getElementById('targetSupportCode').value = c.code;
+                  document.getElementById('btnCheckCode').click();
+              });
+              box.appendChild(div);
+          });
+      }
+      document.getElementById('manageCodeCount').textContent = `${codes.length}件`;
+      lucide.createIcons();
+  }
+  document.querySelectorAll('[data-reload-codes]').forEach(b=>b.addEventListener('click', loadCodes));
+
+  // コード詳細確認
+  document.getElementById('btnCheckCode').addEventListener('click', async () => {
+      const code = document.getElementById('targetSupportCode').value.trim();
+      const resEl = document.getElementById('codeSupportResult');
+      if(!code) return;
+      resEl.innerHTML = "<div class='empty-state'>確認中...</div>";
+      try {
+          const d = await safeFetch({ type: 'admin_check_code', code: code });
+          if(d.success) {
+              const statusText = d.isUsed ? "<span style='color:var(--danger); font-weight:800;'>使用済み</span>" : "<span style='color:var(--success); font-weight:800;'>未使用</span>";
+              let timeText = "記録なし";
+              if (d.usedTime) timeText = new Date(d.usedTime).toLocaleString();
+              
+              let html = `<div style="background:var(--surface-2); padding:24px; border-radius:16px; border:1px solid var(--card-border);">
+                      <h3 style="margin:0 0 16px 0;"><i data-lucide="ticket"></i> ${escapeHTML(d.code)}</h3>
+                      <div style="display:grid; gap:12px; margin-bottom:24px;">
+                          <div><strong>タイトル:</strong> ${escapeHTML(d.title) || '-'}</div>
+                          <div><strong>対象:</strong> ${d.targetTier === 'enterprise' ? 'X Tier' : 'All'}</div>
+                          <div><strong>ステータス:</strong> ${statusText}</div>
+                      </div>`;
+              if (d.isUsed) {
+                  html += `<div style="background:var(--surface); padding:16px; border-radius:12px; font-size:13px; margin-bottom:16px;">
+                      使用日時: ${escapeHTML(timeText)}<br>使用者ID: ${escapeHTML(d.usedBy || '不明')}
+                      </div>
+                      <button id="btnResetCodeStatus" class="btn-primary" style="background:#FF9500;">ステータスを「未使用」に戻す</button>`;
+              }
+              html += `</div>`;
+              resEl.innerHTML = html;
+              
+              const btnReset = document.getElementById('btnResetCodeStatus');
+              if (btnReset) {
+                  btnReset.addEventListener('click', async () => {
+                      if(!(await customConfirm("「未使用」状態に戻しますか？"))) return;
+                      try {
+                          const r = await safeFetch({ type: 'admin_reset_code', code: d.code });
+                          if(r.success) { await customAlert("リセットしました。"); document.getElementById('btnCheckCode').click(); loadCodes(); } 
+                          else await customAlert(r.message);
+                      } catch(err) {}
+                  });
+              }
+              lucide.createIcons();
+          } else { resEl.innerHTML = `<div class='empty-state'>エラー: ${escapeHTML(d.message)}</div>`; }
+      } catch(e) { resEl.innerHTML = "<div class='empty-state'>通信エラー</div>"; }
+  });
+
+  // コンテンツ保存
   document.getElementById('btnSaveContent').addEventListener('click', async () => {
-      const resEl = document.getElementById('contentManageResult');
       const payload = {};
-      
       document.querySelectorAll('.content-input').forEach(el => {
           const val = el.value.trim();
           let col = el.getAttribute('data-col');
@@ -1207,312 +786,54 @@ html[data-theme="light"] .main-content{background:linear-gradient(145deg,rgba(25
               else payload[col] = val;
           }
       });
-
-      resEl.textContent = "保存中..."; resEl.style.color = "var(--text-sub)";
       try {
           const d = await safeFetch({ type: 'admin_save_content', payload: payload });
-          if(d.success) {
-              resEl.textContent = `✅ 登録成功！ (コンテンツID: ${d.contentId})`; resEl.style.color = "var(--success)";
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-              resEl.textContent = `⚠エラー: ${escapeHTML(d.message)}`; resEl.style.color = "var(--danger)";
-          }
-      } catch(e) {
-          resEl.textContent = "⚠通信エラー"; resEl.style.color = "var(--danger)";
-      }
+          if(d.success) await customAlert(`登録成功！ (ID: ${d.contentId})`);
+          else await customAlert(`エラー: ${d.message}`);
+      } catch(e) { await customAlert("通信エラー"); }
   });
 
+  // コード発行
   document.getElementById('btnCreateCode').addEventListener('click', async () => {
-      const resEl = document.getElementById('codeManageResult');
       const contentId = document.getElementById('genCodeContentId').value.trim();
       const codeStr = document.getElementById('genCodeStr').value.trim();
-      const codeType = document.getElementById('genCodeType').value;
-      const pointPpp = document.getElementById('genPointPpp').value.trim();
-      const isActive = document.getElementById('genIsActive').value === 'true';
-      const targetTier = document.getElementById('genCodeTier').value; 
-
-      if (!contentId || !codeStr) {
-          resEl.textContent = "⚠ コンテンツIDとアクティベーションコードは必須です"; 
-          resEl.style.color = "var(--danger)"; return;
-      }
-
-      resEl.textContent = "発行中..."; resEl.style.color = "var(--text-sub)";
+      if (!contentId || !codeStr) return customAlert("コンテンツIDとコードは必須です");
       try {
           const d = await safeFetch({ 
-              type: 'admin_create_code', 
-              contentId: parseInt(contentId), 
-              code: codeStr, 
-              codeType: codeType, 
-              pointPpp: parseInt(pointPpp) || 0, 
-              isActive: isActive,
-              targetTier: targetTier 
+              type: 'admin_create_code', contentId: parseInt(contentId), code: codeStr, 
+              codeType: document.getElementById('genCodeType').value, pointPpp: parseInt(document.getElementById('genPointPpp').value) || 0, 
+              isActive: document.getElementById('genIsActive').value === 'true', targetTier: document.getElementById('genCodeTier').value 
           });
-          if(d.success) {
-              resEl.textContent = `✅ コード発行成功！ (${escapeHTML(codeStr)})`; resEl.style.color = "var(--success)";
-              document.getElementById('genCodeStr').value = ''; 
-          } else {
-              resEl.textContent = `⚠エラー: ${escapeHTML(d.message)}`; resEl.style.color = "var(--danger)";
-          }
-      } catch(e) {
-          resEl.textContent = "⚠通信エラー"; resEl.style.color = "var(--danger)";
-      }
+          if(d.success) { await customAlert(`コード発行成功`); document.getElementById('genCodeStr').value = ''; loadCodes(); } 
+          else await customAlert(`エラー: ${d.message}`);
+      } catch(e) { await customAlert("通信エラー"); }
   });
 
-  document.getElementById('btnCheckCode').addEventListener('click', async () => {
-      const code = document.getElementById('targetSupportCode').value.trim();
-      const resEl = document.getElementById('codeSupportResult');
-      if(!code) return;
-      resEl.innerHTML = "<div style='color:var(--text-sub);'>確認中...</div>";
+  document.getElementById('btnCreate').addEventListener('click', async () => {
+      const u = document.getElementById('newUserId').value.trim();
+      const p = document.getElementById('newUserPass').value.trim();
+      const tier = document.getElementById('newUserTier').value; 
+      if(!u || !p) return customAlert("すべて入力してください");
       try {
-          const d = await safeFetch({ type: 'admin_check_code', code: code });
-          if(d.success) {
-              const statusText = d.isUsed ? "<span style='color:var(--danger); font-weight:800;'>使用済み (USED)</span>" : "<span style='color:var(--success); font-weight:800;'>未使用 (AVAILABLE)</span>";
-              const tierText = d.targetTier === 'enterprise' ? '<span style="color:#FF9500; font-weight:bold;">X</span>' : 'All supported';
-              let timeText = "記録なし";
-              if (d.usedTime) {
-                  timeText = new Date(d.usedTime).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-              }
-              let html = `<div class="code-check-result" style="padding:16px; border-radius:12px; border:1px solid var(--card-border);">
-                      <div style="margin-bottom:8px;"><strong>コード:</strong> ${escapeHTML(d.code)}</div>
-                      <div style="margin-bottom:8px;"><strong>タイトル:</strong> ${escapeHTML(d.title) || '-'}</div>
-                      <div style="margin-bottom:8px;"><strong>対象階層:</strong> ${tierText}</div>
-                      <div style="margin-bottom:16px;"><strong>ステータス:</strong> ${statusText}</div>`;
-              if (d.isUsed) {
-                  html += `<div style="margin-bottom:8px; font-size:13px; color:var(--text-sub);">使用日時: ${escapeHTML(timeText)}<br>使用者: ${escapeHTML(d.usedBy || '不明')}</div>
-                      <button id="btnResetCodeStatus" class="btn-primary" style="height:40px; margin-top:10px; background:#FF9500; color:#000;">ステータスを「未使用」に戻す</button>`;
-              }
-              html += `</div>`;
-              resEl.innerHTML = html;
-              
-              const btnReset = document.getElementById('btnResetCodeStatus');
-              if (btnReset) {
-                  btnReset.addEventListener('click', async () => {
-                      if(!(await customConfirm("「未使用」状態に戻しますか？", "確認"))) return;
-                      btnReset.textContent = "処理中..."; btnReset.disabled = true;
-                      try {
-                          const r = await safeFetch({ type: 'admin_reset_code', code: d.code });
-                          if(r.success) { await customAlert("リセットしました。", "完了"); document.getElementById('btnCheckCode').click(); } 
-                          else { await customAlert(`⚠エラー: ${r.message}`, "エラー"); btnReset.textContent = "ステータスを戻す"; btnReset.disabled = false; }
-                      } catch(err) { await customAlert("⚠通信エラー", "エラー"); btnReset.disabled = false; }
-                  });
-              }
-          } else { resEl.innerHTML = `<span style='color:var(--danger);'>⚠エラー: ${escapeHTML(d.message)}</span>`; }
-      } catch(e) { resEl.innerHTML = "<span style='color:var(--danger);'>⚠通信エラー</span>"; }
+          const d = await safeFetch({ type: 'admin_create_user', email: u, password: p, target_tier: tier }); 
+          if(d.success) { await customAlert(`発行成功！`); document.getElementById('newUserId').value = ""; document.getElementById('newUserPass').value = ""; loadUsers(); } 
+          else await customAlert(`エラー: ${d.message}`);
+      } catch(e) { await customAlert("通信エラー"); }
   });
 
   function generateProSerialCode() {
       const format = document.getElementById('codeFormatSelect').value;
-      
-      let blocks = 4;
-      let charsPerBlock = 4;
-
-      if (format === '4x3') {
-          blocks = 3; charsPerBlock = 4;
-      } else if (format === '5x5') {
-          blocks = 5; charsPerBlock = 5;
-      } else { 
-          blocks = 4; charsPerBlock = 4;
-      }
-
+      let blocks = format === '5x5' ? 5 : 4;
+      let charsPerBlock = format === '5x5' ? 5 : 4;
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; 
       let codeParts = [];
-      
       for (let i = 0; i < blocks; i++) {
           let part = '';
-          for (let j = 0; j < charsPerBlock; j++) {
-              part += chars.charAt(Math.floor(Math.random() * chars.length));
-          }
+          for (let j = 0; j < charsPerBlock; j++) part += chars.charAt(Math.floor(Math.random() * chars.length));
           codeParts.push(part);
       }
-      
       document.getElementById('genCodeStr').value = codeParts.join('-');
   }
-
-  const btnLoadLogs = document.getElementById('btnLoadLogs');
-  const logFilterSelect = document.getElementById('logFilterSelect');
-  let allLogsData = [];
-
-  function renderLogs() {
-      const tbody = document.getElementById('logTableBody');
-      const filterValue = logFilterSelect ? logFilterSelect.value : 'all';
-      
-      tbody.innerHTML = ''; 
-
-      const filteredLogs = allLogsData.filter(log => {
-          if (filterValue === 'all') return true;
-          if (filterValue === 'login') return log.type === 'user_login';
-          if (filterValue === 'check') return log.type === 'check';
-          if (filterValue === 'redeem') return log.type === 'redeem';
-          return true;
-      });
-
-      if (filteredLogs.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--text-sub);">該当するログはありません</td></tr>';
-          return;
-      }
-
-      filteredLogs.forEach(log => {
-          let typeStyle = "background: rgba(255,255,255,0.1); color: var(--text-sub);";
-          let typeLabel = log.type;
-
-          if (log.type === 'user_login') {
-              typeStyle = "background: rgba(0, 125, 255, 0.1); color: var(--primary); border: 1px solid rgba(0, 125, 255, 0.3);";
-              typeLabel = "ログイン";
-          } else if (log.type === 'check') {
-              typeStyle = "background: rgba(255, 149, 0, 0.1); color: #FF9500; border: 1px solid rgba(255, 149, 0, 0.3);";
-              typeLabel = "プレビュー (確認)";
-          } else if (log.type === 'redeem') {
-              typeStyle = "background: rgba(4, 207, 34, 0.1); color: var(--success); border: 1px solid rgba(4, 207, 34, 0.3);";
-              typeLabel = "引き換え (実行)";
-          }
-
-          const displayCode = log.code && log.code !== '-' ? log.code : '（入力なし）';
-          const tierLabel = log.appTier === 'enterprise' ? '<span style="color:#FF9500; font-weight:bold;">X</span>' : '<span style="color:var(--primary); font-weight:bold;">S</span>';
-
-          const tr = document.createElement('tr');
-          tr.style.borderBottom = "1px solid var(--card-border)";
-          tr.innerHTML = `
-              <td style="padding: 12px 16px;">${escapeHTML(log.date)}</td>
-              <td style="padding: 12px 16px;">${escapeHTML(log.ip)}</td>
-              <td style="padding: 12px 16px;">${tierLabel}</td>
-              <td style="padding: 12px 16px;"><span style="padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; ${typeStyle}">${escapeHTML(typeLabel)}</span></td>
-              <td style="padding: 12px 16px; font-family:  var(--font-stack); letter-spacing: 0.5px;">${escapeHTML(displayCode)}</td>
-              <td style="padding: 12px 16px;">${escapeHTML(log.email)}</td>
-          `;
-          tbody.appendChild(tr);
-      });
-      lucide.createIcons();
-  }
-
-  if (btnLoadLogs) {
-      btnLoadLogs.addEventListener('click', async () => {
-          const resEl = document.getElementById('logResultMsg');
-          btnLoadLogs.disabled = true;
-          resEl.textContent = "読み込み中..."; 
-          resEl.style.color = "var(--text-sub)";
-          
-          try {
-              const d = await safeFetch({ type: 'admin_get_access_logs', limit: 300 });
-              
-              if (d.success) {
-                  resEl.textContent = "";
-                  allLogsData = d.logs || [];
-                  renderLogs();
-              } else {
-                  resEl.textContent = `⚠エラー: ${escapeHTML(d.message)}`; 
-                  resEl.style.color = "var(--danger)";
-              }
-          } catch (e) {
-              resEl.textContent = "⚠通信エラー"; 
-              resEl.style.color = "var(--danger)";
-          } finally {
-              btnLoadLogs.disabled = false;
-          }
-      });
-  }
-
-  if (logFilterSelect) {
-      logFilterSelect.addEventListener('change', renderLogs);
-  }
-</script>
-
-<script>
-(function(){
-  const root=document.documentElement;
-  const themeButton=document.getElementById('themeToggle');
-  const saved=localStorage.getItem('admin-theme');
-  root.dataset.theme=saved || (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
-  function paintTheme(){
-    const dark=root.dataset.theme==='dark';
-    themeButton.checked=dark;
-    themeButton.setAttribute('aria-checked', String(dark));
-  }
-  themeButton.addEventListener('change',()=>{root.dataset.theme=themeButton.checked?'dark':'light';localStorage.setItem('admin-theme',root.dataset.theme);paintTheme();});
-  paintTheme();
-
-  let users=[];
-  const getId=u=>u.userId||u.email||u.id||u.identifier||'';
-  const getTier=u=>(u.tier||u.targetTier||'standard')==='enterprise'?'X':'S';
-  function normalize(data){
-    const list=data.users||data.data||data.items||data.result||[];
-    return Array.isArray(list)?list:[];
-  }
-  async function requestUsers(){
-    let last;
-    for(const type of ['admin_list_users','admin_get_users']){
-      try{const d=await safeFetch({type}); if(d.success!==false){const list=normalize(d);if(list.length||Array.isArray(d.users))return list;} last=d;}catch(e){last=e;}
-    }
-    throw last||new Error('ユーザー一覧を取得できません');
-  }
-  function row(u,mode){
-    const id=getId(u), tier=getTier(u);
-    const b=document.createElement('button'); b.type='button'; b.className='user-row'; b.dataset.user=id;
-    b.innerHTML=`<span class="user-avatar"><i data-lucide="user"></i></span><span class="user-copy"><strong class="user-id">${escapeHTML(id)}</strong><span class="user-meta">ポイント: ${escapeHTML(String(u.points??'-'))}</span></span><span class="tier-pill ${tier==='X'?'x':''}">${tier}</span>`;
-    b.addEventListener('click',()=> mode==='reset'?resetFlow(id,b):manageFlow(id,b)); return b;
-  }
-  function render(){
-    for(const [id,mode] of [['resetUserList','reset'],['manageUserList','manage']]){
-      const box=document.getElementById(id); box.innerHTML='';
-      if(!users.length) box.innerHTML='<div class="empty-state">表示できるユーザーがいません。</div>';
-      else users.forEach(u=>box.appendChild(row(u,mode)));
-    }
-    document.getElementById('resetUserCount').textContent=`${users.length}件`;
-    document.getElementById('manageUserCount').textContent=`${users.length}件`;
-    const sCount=users.filter(u=>getTier(u)==='S').length;
-    const xCount=users.filter(u=>getTier(u)==='X').length;
-    document.getElementById('metricUsers').textContent=users.length.toLocaleString('ja-JP');
-    document.getElementById('metricS').textContent=sCount.toLocaleString('ja-JP');
-    document.getElementById('metricX').textContent=xCount.toLocaleString('ja-JP');
-    lucide.createIcons();
-  }
-  async function loadUsers(){
-    document.querySelectorAll('[data-reload-users]').forEach(b=>b.disabled=true);
-    try{users=await requestUsers();render();}
-    catch(e){
-      const msg='<div class="empty-state"><strong>一覧を取得できませんでした</strong><span>API に admin_list_users または admin_get_users を実装してください。</span></div>';
-      document.getElementById('resetUserList').innerHTML=msg;document.getElementById('manageUserList').innerHTML=msg;
-    }finally{document.querySelectorAll('[data-reload-users]').forEach(b=>b.disabled=false);lucide.createIcons();}
-  }
-  async function resetFlow(id,button){
-    document.querySelectorAll('#resetUserList .user-row').forEach(x=>x.classList.remove('selected'));button.classList.add('selected');
-    if(!(await customConfirm(`「${escapeHTML(id)}」のパスワードをリセットしますか？`,'パスワードリセット')))return;
-    const pass=await customPrompt('仮パスワードを入力してください。','仮パスワード','text');
-    if(pass===null)return; if(!pass.trim())return customAlert('仮パスワードを入力してください。','入力エラー');
-    const result=document.getElementById('resetResult'); result.textContent='処理中…'; result.style.color='var(--text-sub)';
-    try{const d=await safeFetch({type:'admin_reset_password',targetEmail:id,newPassword:pass.trim()});
-      if(d.success){result.textContent='リセットが完了しました。';result.style.color='var(--success)';await customAlert('仮パスワードを設定しました。','完了');}
-      else throw new Error(d.message||'処理に失敗しました');
-    }catch(e){result.textContent=`エラー: ${e.message||'通信エラー'}`;result.style.color='var(--danger)';}
-  }
-  function manageFlow(id,button){
-    document.querySelectorAll('#manageUserList .user-row').forEach(x=>x.classList.remove('selected'));button.classList.add('selected');
-    document.getElementById('searchUserId').value=id;document.getElementById('btnSearch').click();
-  }
-  document.querySelectorAll('[data-reload-users]').forEach(b=>b.addEventListener('click',loadUsers));
-  window.addEventListener('DOMContentLoaded',loadUsers);
-})();
-</script>
-
-
-<div class="system-ticker" aria-hidden="true"><span id="systemTicker">SYS:ONLINE // ENCRYPTION:AES-256 // SESSION:VERIFIED // API:STANDBY // MONITORING:ACTIVE //</span></div>
-
-
-<script id="hacker-ui-script">
-(function(){
-  const boot=document.getElementById('bootScreen');
-  setTimeout(()=>boot&&boot.classList.add('done'),1250);
-  const canvas=document.getElementById('matrixCanvas'),ctx=canvas&&canvas.getContext('2d');
-  let w=0,h=0,cols=0,drops=[]; const chars='01KIRYU11XS<>/{}[]ADMINSECURE';
-  function resize(){if(!canvas)return; const d=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(d,0,0,d,0,0);cols=Math.ceil(w/18);drops=Array.from({length:cols},()=>Math.random()*-60)}
-  function draw(){if(!ctx)return;ctx.fillStyle='rgba(3,8,6,.085)';ctx.fillRect(0,0,w,h);ctx.font='12px monospace';ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--hack').trim()||'#52ff9a';for(let i=0;i<cols;i++){const ch=chars[Math.floor(Math.random()*chars.length)];ctx.fillText(ch,i*18,drops[i]*18);if(drops[i]*18>h&&Math.random()>.975)drops[i]=0;drops[i]+=.42}requestAnimationFrame(draw)}
-  resize();addEventListener('resize',resize,{passive:true});if(!matchMedia('(prefers-reduced-motion: reduce)').matches)draw();
-  const title=document.getElementById('pageTitle');if(title)title.classList.add('glitch');
-  document.querySelectorAll('.metric-card strong[id]').forEach(el=>{const obs=new MutationObserver(()=>animateCount(el));obs.observe(el,{childList:true,characterData:true,subtree:true})});
-  function animateCount(el){const end=Number(String(el.textContent).replace(/,/g,''));if(!Number.isFinite(end))return;const start=performance.now(),dur=650;function tick(now){const p=Math.min((now-start)/dur,1),v=Math.round(end*(1-Math.pow(1-p,3)));el.textContent=v.toLocaleString('ja-JP');if(p<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)}
-  document.addEventListener('mousemove',e=>{document.querySelectorAll('.metric-card').forEach(card=>{const r=card.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){card.style.transform='';return}const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform=`rotateX(${-y*4}deg) rotateY(${x*5}deg) translateY(-2px)`})},{passive:true});
-  document.addEventListener('mouseleave',()=>document.querySelectorAll('.metric-card').forEach(x=>x.style.transform=''));
-  const ticker=document.getElementById('systemTicker');setInterval(()=>{if(ticker)ticker.textContent=`SYS:ONLINE // JST:${new Date().toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo'})} // ENCRYPTION:AES-256 // SESSION:VERIFIED // API:MONITORED // NODE:${Math.floor(Math.random()*900+100)} //`},1000);
-})();
 </script>
 
 </body>
