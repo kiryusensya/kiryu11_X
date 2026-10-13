@@ -804,12 +804,12 @@
         <div class="detail-stack">
           <div class="setting-block"><div class="setting-head"><span>アカウント権限</span><strong><span class="tier-pill ${tier === 'X' ? 'x' : ''}">${tier}</span></strong></div><div class="inline-controls"><select id="setTierVal"><option value="standard" ${tier === 'S' ? 'selected' : ''}>S — Standard</option><option value="enterprise" ${tier === 'X' ? 'selected' : ''}>X — Professional</option></select><button class="button button-primary small" id="btnSetTier" type="button">権限を変更</button></div></div>
           <div class="setting-block"><div class="setting-head"><span>現在の所持ポイント</span><strong>${escapeHTML(String(data.points ?? 0))} pt</strong></div><div class="inline-controls"><input type="number" id="setPtVal" placeholder="ポイント数を入力"><button class="button button-success small" id="btnSetPt" type="button">ポイントを設定</button></div></div>
-          <div class="setting-block danger"><div class="setting-head"><span class="danger-label"><i data-lucide="shield-alert"></i>アクセス制限（アカウント停止）</span></div><div class="inline-controls"><select id="banTypeVal" required><option value="" selected disabled>停止方法を選択</option><option value="temporary">期限付き停止</option><option value="permanent">永久停止</option><option value="none">制限を解除（正常に戻す）</option></select><input type="datetime-local" id="banUntilVal" aria-label="停止期限"><button class="button button-danger small" id="btnSetBan" type="button">適用</button></div></div>
+          <div class="setting-block danger"><div class="setting-head"><span class="danger-label"><i data-lucide="shield-alert"></i>アクセス制限（アカウント停止）</span></div><div class="inline-controls"><select id="banTypeVal"><option value="temporary">期限付き停止</option><option value="permanent">永久停止</option><option value="none">制限を解除（正常に戻す）</option></select><input type="datetime-local" id="banUntilVal" aria-label="停止期限"><button class="button button-danger small" id="btnSetBan" type="button">適用</button></div></div>
           <div class="setting-block danger"><div class="setting-head"><span class="danger-label"><i data-lucide="trash-2"></i>アカウントの完全削除</span></div><button class="button button-danger" id="btnDeleteUser" type="button" style="width:100%">アカウントを完全に削除</button></div>
         </div>
         <div class="history-section"><h4>購入・引き換え履歴</h4><ul class="history-list" id="historyList"></ul></div>`;
 
-      const targetId = data.userId || data.email || data.id || fallbackId;
+      const targetId = data.userId || fallbackId;
       const tierButton = detail.querySelector('#btnSetTier');
       tierButton.addEventListener('click', async () => {
         const nextTier = detail.querySelector('#setTierVal').value;
@@ -834,48 +834,18 @@
 
       const banType = detail.querySelector('#banTypeVal');
       const banUntil = detail.querySelector('#banUntilVal');
-      const updateBanDateInput = () => {
-        const temporary = banType.value === 'temporary';
-        banUntil.classList.toggle('hidden', !temporary);
-        banUntil.required = temporary;
-        const localNow = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
-        localNow.setMinutes(localNow.getMinutes() + 1, 0, 0);
-        banUntil.min = localNow.toISOString().slice(0, 16);
-      };
-      banType.addEventListener('change', updateBanDateInput);
-      updateBanDateInput();
+      const syncBanDate = () => { banUntil.classList.toggle('hidden', banType.value !== 'temporary'); };
+      banType.addEventListener('change', syncBanDate); syncBanDate();
       const banButton = detail.querySelector('#btnSetBan');
       banButton.addEventListener('click', async () => {
         const type = banType.value;
-        if (!['temporary', 'permanent', 'none'].includes(type)) {
-          banType.focus();
-          return customAlert('停止方法を選択してください。', '入力エラー');
-        }
-        if (type === 'temporary' && !banUntil.value) {
-          banUntil.focus();
-          return customAlert('停止期限の日時を指定してください。', '入力エラー');
-        }
-        if (type === 'temporary' && new Date(banUntil.value).getTime() <= Date.now()) {
-          banUntil.focus();
-          return customAlert('現在より未来の停止期限を指定してください。', '入力エラー');
-        }
-        if (!targetId) return customAlert('対象ユーザーを特定できません。', 'エラー');
+        if (type === 'temporary' && !banUntil.value) return customAlert('停止期限の日時を指定してください。', '入力エラー');
         const text = type === 'none' ? 'アカウントのアクセス制限を解除しますか？' : 'このアカウントを停止します。よろしいですか？';
         if (!await customConfirm(text, '確認')) return;
-        banButton.disabled = true;
-        banButton.textContent = '処理中…';
-        try {
-          const response = await safeFetch({ type: 'admin_ban_user', targetEmail: targetId, banType: type, banUntil: banUntil.value });
-          if (!response?.success) throw new Error(response?.message || '処理に失敗しました。');
-          await loadUsers();
-          await customAlert('アクセス制限の設定を適用しました。', '完了');
-          await showUserDetail(targetId);
-        } catch (error) {
-          await customAlert(error.message || '通信エラー', 'エラー');
-        } finally {
-          banButton.disabled = false;
-          banButton.textContent = '適用';
-        }
+        banButton.disabled = true; banButton.textContent = '処理中…';
+        try { const response = await safeFetch({ type: 'admin_ban_user', targetEmail: targetId, banType: type, banUntil: banUntil.value }); if (!response?.success) throw new Error(response?.message || '処理に失敗しました。'); await customAlert('アクセス制限の設定を適用しました。', '完了'); showUserDetail(targetId); }
+        catch (error) { await customAlert(error.message || '通信エラー', 'エラー'); }
+        finally { banButton.disabled = false; banButton.textContent = '適用'; }
       });
 
       detail.querySelector('#btnDeleteUser').addEventListener('click', async () => {
@@ -1488,8 +1458,7 @@
         ["該当するコードがありません", "No matching codes found", "未找到匹配的代码", "找不到符合的代碼", "일치하는 코드를 찾을 수 없습니다", "Совпадений не найдено"],
         ["別のコードで検索してください。", "Try searching for another code.", "请尝试搜索其他代码。", "請嘗試搜尋其他代碼。", "다른 코드로 검색하세요.", "Попробуйте найти другой код."],
         ["タイトル未設定", "Untitled content", "未命名内容", "未命名內容", "제목 없는 콘텐츠", "Материал без названия"],
-        ["表示できるコードがありません", "No codes to display", "没有可显示的代码", "沒有可顯示的代碼", "표시할 코드가 없습니다", "Нет кодов для отображения"],
-        ['停止方法を選択', 'Select an action', '请选择停用方式', '請選擇停用方式', '정지 방법을 선택하세요', 'Выберите действие']
+        ["表示できるコードがありません", "No codes to display", "没有可显示的代码", "沒有可顯示的代碼", "표시할 코드가 없습니다", "Нет кодов для отображения"]
       ];
       const translations = Object.fromEntries(rows.map(([source, ...values]) => [source, values]));
       const textState = new WeakMap();
