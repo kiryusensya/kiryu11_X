@@ -86,55 +86,64 @@
     };
     applySectionCopy();
 
-    const supportModal = document.getElementById("upgrade8SupportModal");
-    const supportClose = document.getElementById("upgrade8SupportClose");
+    const supportModalEntries = {
+      support: document.getElementById("upgrade8SupportModal"),
+      error: document.getElementById("upgrade8ErrorModal"),
+      "support-link": document.getElementById("upgrade8LinksModal")
+    };
+    const supportCloseButtons = document.querySelectorAll("[data-support-close]");
+    let activeSupportModal = null;
     let previousBodyOverflow = "";
+    const hideSupportModal = (modal) => {
+      if (!modal) return;
+      modal.classList.remove("is-open");
+      modal.hidden = true;
+      modal.setAttribute("aria-hidden", "true");
+    };
     const openSupportModal = (name = "support", code = "") => {
-      if (!supportModal) return;
-      if (supportModal.hidden) previousBodyOverflow = document.body.style.overflow;
-      supportModal.hidden = false;
-      supportModal.classList.add("is-open");
-      supportModal.setAttribute("aria-hidden", "false");
+      const modal = supportModalEntries[name];
+      if (!modal) return;
+      if (!activeSupportModal) previousBodyOverflow = document.body.style.overflow;
+      if (activeSupportModal && activeSupportModal !== modal) hideSupportModal(activeSupportModal);
+      activeSupportModal = modal;
+      modal.hidden = false;
+      modal.classList.add("is-open");
+      modal.setAttribute("aria-hidden", "false");
       document.body.style.overflow = "hidden";
       document.getElementById("mobileNav")?.classList.remove("active");
-      if (code) {
+      if (code && name === "error") {
         const input = document.getElementById("upgrade8ErrorInput");
         if (input) input.value = code;
       }
-      requestAnimationFrame(() => {
-        const section = document.getElementById(name);
-        section?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-        if (name === "support") supportClose?.focus({ preventScroll: true });
-      });
+      requestAnimationFrame(() => modal.querySelector("[data-support-close]")?.focus({ preventScroll: true }));
       if (name === "error" && code) {
         window.setTimeout(() => document.getElementById("upgrade8ErrorForm")?.requestSubmit(), 150);
       }
     };
     const closeSupportModal = () => {
-      if (!supportModal || supportModal.hidden) return;
-      supportModal.classList.remove("is-open");
-      supportModal.hidden = true;
-      supportModal.setAttribute("aria-hidden", "true");
+      if (!activeSupportModal) return;
+      hideSupportModal(activeSupportModal);
+      activeSupportModal = null;
       document.body.style.overflow = previousBodyOverflow;
       if (["support", "error", "support-link", "suuport-link"].includes(location.hash.slice(1))) {
         history.replaceState(null, "", location.pathname + location.search);
       }
     };
-    supportClose?.addEventListener("click", closeSupportModal);
-    supportModal?.addEventListener("click", (event) => {
-      if (event.target === supportModal) closeSupportModal();
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") closeSupportModal();
+    supportCloseButtons.forEach(button => button.addEventListener("click", closeSupportModal));
+    Object.values(supportModalEntries).forEach(modal => modal?.addEventListener("click", event => {
+      if (event.target === modal) closeSupportModal();
+    }));
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && activeSupportModal) closeSupportModal();
     });
     const goToSection = (name, code = "") => {
-      const section = document.getElementById(name);
-      if (!section) return;
-      if (window.location.hash !== "#" + name) window.location.hash = name;
-      if (["support", "error", "support-link"].includes(name)) openSupportModal(name, code);
-      else section.scrollIntoView({ behavior: "smooth", block: "start" });
+      const normalized = name === "suuport-link" ? "support-link" : name;
+      if (!supportModalEntries[normalized]) return;
+      if (location.hash !== "#" + normalized) location.hash = normalized;
+      openSupportModal(normalized, code);
+      document.getElementById("mobileNav")?.classList.remove("active");
     };
-    document.addEventListener("click", (event) => {
+    document.addEventListener("click", event => {
       const link = event.target.closest?.("a[href]");
       if (!link) return;
       let url;
@@ -262,6 +271,8 @@
         openSupportModal(route);
       } else if (route === "store") {
         document.getElementById(route)?.scrollIntoView({ behavior:"smooth", block:"start" });
+      } else if (activeSupportModal) {
+        closeSupportModal();
       }
     };
     window.addEventListener("hashchange", hashRoute);
