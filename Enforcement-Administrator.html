@@ -90,7 +90,7 @@
     .brand-copy { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .brand-copy small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
     .icon-button.mobile-menu { display: none; }
-    .sidebar-nav { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .sidebar-nav { display: flex; min-width: 0; flex: 0 1 auto; align-items: center; justify-content: flex-start; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
     .sidebar-nav::-webkit-scrollbar { display: none; }
     .nav-item { display: flex; align-items: center; gap: 8px; width: auto; min-width: max-content; min-height: 42px; padding: 0 11px; border: 1px solid transparent; border-radius: 13px; color: var(--muted); background: transparent; text-align: left; font-size: 12px; font-weight: 600; transition: color .22s ease, border-color .22s ease, background .22s ease, transform .22s ease; }
     .nav-item svg { width: 18px; height: 18px; color: var(--faint); transition: color .22s ease; }
@@ -102,7 +102,9 @@
     .sidebar-footer { display: flex; align-items: center; flex: 0 0 auto; margin: 0; padding: 0 0 0 12px; border-top: 0; border-left: 1px solid var(--line); }
     .operator { display: none; }
     .operator-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 16%, transparent); }
-    .footer-actions { display: flex; gap: 7px; }
+    .footer-actions { display: flex; align-items: center; gap: 7px; }
+    .footer-actions #themeToggle { display: none; }
+    .language-select { width: 112px; min-height: 39px; padding: 0 26px 0 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
 
     .sidebar { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 78px; padding: 9px clamp(14px, 2.8vw, 40px); background: color-mix(in srgb, var(--page-deep) 78%, transparent); border-right: 0; border-bottom: 1px solid var(--line); backdrop-filter: blur(24px) saturate(135%); }
     .brand-row { flex: 0 0 auto; padding: 0 8px 0 0; }
@@ -281,6 +283,7 @@
       .brand-row { flex: 0 0 auto; padding: 3px 10px 26px; }
       .brand-copy small { display: block; }
       .sidebar-nav { display: grid; flex: 0 0 auto; align-items: stretch; justify-content: initial; gap: 5px; overflow: visible; }
+      .sidebar-nav { width: 100%; margin-left: 0; }
       .nav-item { width: 100%; min-width: 0; min-height: 48px; padding: 0 13px; gap: 11px; font-size: 13px; }
       .nav-item svg { width: 18px; height: 18px; }
       .nav-item:hover { transform: translateX(2px); }
@@ -339,6 +342,8 @@
       <div class="sidebar-footer">
         <div class="operator"><span class="operator-dot"></span><span>管理者セッションを保護中</span></div>
         <div class="footer-actions">
+          <label class="visually-hidden" for="languageSelect">表示言語</label>
+          <select class="language-select" id="languageSelect" aria-label="表示言語"><option value="ja">日本語</option><option value="en">English</option><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="ru">Русский</option></select>
           <button class="icon-button" id="themeToggle" type="button" title="表示テーマを切り替え" aria-label="表示テーマを切り替え"><i data-lucide="moon"></i></button>
           <button class="button button-secondary small" id="btnLogout" type="button"><i data-lucide="log-out"></i>退出</button>
         </div>
@@ -926,6 +931,358 @@
       try { await safeFetch({ type: 'admin_verify' }); } catch (error) { /* safeFetch handles authentication redirects */ }
       loadUsers();
     });
+  </script>
+  <script>
+    (() => {
+      const languages = {
+        ja: { html: 'ja', name: '日本語' }, en: { html: 'en', name: 'English' },
+        'zh-CN': { html: 'zh-CN', name: '简体中文' }, 'zh-TW': { html: 'zh-TW', name: '繁體中文' },
+        ko: { html: 'ko', name: '한국어' }, ru: { html: 'ru', name: 'Русский' }
+      };
+      const rows = [
+        ['管理メニュー','Management menu','管理菜单','管理選單','관리 메뉴','Меню управления'],
+        ['個人識別子発行','Create account','创建用户','建立使用者','계정 발급','Создать аккаунт'],
+        ['パスワードリセット','Password reset','重置密码','重設密碼','비밀번호 재설정','Сброс пароля'],
+        ['個人識別子管理','User management','用户管理','使用者管理','사용자 관리','Управление пользователями'],
+        ['コンテンツ登録','Content catalog','内容管理','內容管理','콘텐츠 관리','Управление контентом'],
+        ['コード発行','Issue code','生成兑换码','產生兌換碼','코드 발급','Выпуск кода'],
+        ['コード管理','Code management','兑换码管理','兌換碼管理','코드 관리','Управление кодами'],
+        ['管理者セッションを保護中','Administrator session protected','管理员会话已受保护','管理員工作階段受到保護','관리자 세션 보호 중','Сеанс администратора защищён'],
+        ['退出','Sign out','退出登录','登出','로그아웃','Выйти'],
+        ['表示言語','Language','显示语言','顯示語言','표시 언어','Язык интерфейса'],
+        ['個人識別子発行','Create account','创建用户','建立使用者','계정 발급','Создать аккаунт'],
+        ['新規アカウントを安全に登録します。','Create a new account securely.','安全创建新用户。','安全地建立新使用者。','새 계정을 안전하게 등록합니다.','Безопасное создание нового аккаунта.'],
+        ['登録ユーザー','Registered users','注册用户','註冊使用者','등록 사용자','Зарегистрированные пользователи'],
+        ['アカウント総数','Total accounts','账户总数','帳戶總數','전체 계정 수','Всего аккаунтов'],
+        ['S アカウント','S accounts','S 级账户','S 級帳戶','S 계정','Аккаунты S'],
+        ['X アカウント','X accounts','X 级账户','X 級帳戶','X 계정','Аккаунты X'],
+        ['システム状態','System status','系统状态','系統狀態','시스템 상태','Состояние системы'],
+        ['新規アカウントを発行','Create a new account','创建新用户','建立新使用者','새 계정 발급','Создать новый аккаунт'],
+        ['個人識別子、初期パスワード、権限を入力して安全にアカウントを作成します。','Enter a user ID, temporary password, and role to create an account securely.','输入用户 ID、初始密码和权限，安全创建账户。','輸入使用者 ID、初始密碼與權限，以安全地建立帳戶。','사용자 ID, 초기 비밀번호, 권한을 입력하여 계정을 안전하게 만듭니다.','Укажите идентификатор, временный пароль и роль для безопасного создания аккаунта.'],
+        ['アカウント情報','Account details','账户信息','帳戶資訊','계정 정보','Данные аккаунта'],
+        ['すべての項目を入力してください。','Please complete all fields.','请填写所有字段。','請填寫所有欄位。','모든 항목을 입력해 주세요.','Заполните все поля.'],
+        ['新しい個人識別子','New user ID','新用户 ID','新使用者 ID','새 사용자 ID','Новый ID пользователя'],
+        ['初期パスワード','Temporary password','初始密码','初始密碼','초기 비밀번호','Временный пароль'],
+        ['個人識別子','User ID','用户 ID','使用者 ID','사용자 ID','ID пользователя'],
+        ['アカウント権限（Tier）','Account tier','账户等级','帳戶等級','계정 등급','Уровень аккаунта'],
+        ['アカウントを発行','Create account','创建账户','建立帳戶','계정 생성','Создать аккаунт'],
+        ['すべての項目を入力してください。','Please complete all fields.','请填写所有字段。','請填寫所有欄位。','모든 항목을 입력해 주세요.','Заполните все поля.'],
+        ['ユーザーカードを選択し、確認のうえ仮パスワードを設定します。','Select a user card, confirm, and set a temporary password.','选择用户卡片并确认，然后设置临时密码。','選取使用者卡片並確認後，設定臨時密碼。','사용자 카드를 선택하고 확인 후 임시 비밀번호를 설정합니다.','Выберите карточку пользователя, подтвердите действие и задайте временный пароль.'],
+        ['一覧から選んだユーザーのパスワードを安全に再設定します。','Safely reset the password for a user selected from the list.','安全地重置列表中所选用户的密码。','清單中選取的使用者可安全地重設密碼。','목록에서 선택한 사용자의 비밀번호를 안전하게 재설정합니다.','Безопасный сброс пароля пользователя, выбранного из списка.'],
+        ['ユーザー一覧','User directory','用户列表','使用者清單','사용자 목록','Список пользователей'],
+        ['読み込み前','Not loaded','尚未加载','尚未載入','불러오기 전','Не загружено'],
+        ['ユーザー一覧を読み込んでいます…','Loading users…','正在加载用户…','正在載入使用者…','사용자 목록을 불러오는 중…','Загрузка пользователей…'],
+        ['表示できるユーザーがいません','No users to display','没有可显示的用户','沒有可顯示的使用者','표시할 사용자가 없습니다','Нет пользователей для отображения'],
+        ['登録済みユーザーがあるか確認してください。','Check whether any users are registered.','请确认是否已有注册用户。','請確認是否已有註冊使用者。','등록된 사용자가 있는지 확인해 주세요.','Проверьте, зарегистрированы ли пользователи.'],
+        ['一覧からユーザーを選択し、権限・ポイント・アクセス制限・履歴をまとめて管理します。','Select a user from the list to manage roles, points, access restrictions, and history.','从列表中选择用户，统一管理权限、积分、访问限制和记录。','從清單選取使用者，集中管理權限、點數、存取限制與紀錄。','목록에서 사용자를 선택해 권한, 포인트, 접근 제한, 기록을 관리합니다.','Выберите пользователя, чтобы управлять ролями, баллами, ограничениями доступа и историей.'],
+        ['ユーザーを選択','Select a user','选择用户','選取使用者','사용자 선택','Выберите пользователя'],
+        ['カードを選ぶと、アカウントの詳細と管理操作がここに表示されます。','Select a card to view account details and available actions here.','选择卡片后，账户详情和管理操作会显示在此处。','選取卡片後，帳戶詳細資料與管理操作會顯示於此。','카드를 선택하면 계정 정보와 관리 작업이 여기에 표시됩니다.','Выберите карточку, чтобы увидеть данные аккаунта и действия управления.'],
+        ['コンテンツ登録','Content catalog','内容管理','內容管理','콘텐츠 관리','Управление контентом'],
+        ['マスターデータを新規作成、または既存のコンテンツIDで上書き更新します。','Create master data or update an existing item by its content ID.','创建主数据，或按现有内容 ID 覆盖更新。','建立主資料，或依現有內容 ID 覆寫更新。','마스터 데이터를 만들거나 콘텐츠 ID로 기존 항목을 업데이트합니다.','Создайте мастер-данные или обновите запись по ID контента.'],
+        ['マスターデータの登録と更新を行います。','Create and update master data.','创建和更新主数据。','建立與更新主資料。','마스터 데이터를 등록하고 업데이트합니다.','Создание и обновление мастер-данных.'],
+        ['コンテンツ情報','Content details','内容信息','內容資訊','콘텐츠 정보','Данные контента'],
+        ['新規登録ではコンテンツIDを空欄にしてください。','Leave the content ID blank to create a new item.','新建时请将内容 ID 留空。','新增時請將內容 ID 留空。','새 항목은 콘텐츠 ID를 비워 두세요.','Для новой записи оставьте ID контента пустым.'],
+        ['コンテンツID（上書き更新する場合のみ）','Content ID (only for updates)','内容 ID（仅更新时填写）','內容 ID（僅更新時填寫）','콘텐츠 ID (수정 시에만)','ID контента (только для обновления)'],
+        ['空欄で新規作成','Leave blank to create new','留空以新建','留空以新增','비우면 새로 생성','Оставьте пустым для создания'],
+        ['対象階層（Tier）','Target tier','适用等级','適用等級','대상 등급','Целевой уровень'],
+        ['表示設定','Visibility','显示设置','顯示設定','표시 설정','Видимость'],
+        ['価格（ポイント）','Price (points)','价格（积分）','價格（點數）','가격 (포인트)','Цена (баллы)'],
+        ['解禁時間','Release time','解锁时间','解鎖時間','공개 시간','Время открытия'],
+        ['有効時間','Expiration time','有效时间','有效時間','만료 시간','Срок действия'],
+        ['アイコン','Icon','图标','圖示','아이콘','Значок'],
+        ['重複（グループID）','Group ID','分组 ID','群組 ID','그룹 ID','ID группы'],
+        ['Action_url（ダウンロード先など）','Action URL (download destination, etc.)','操作 URL（下载地址等）','動作 URL（下載目的地等）','Action URL (다운로드 주소 등)','URL действия (например, ссылка для скачивания)'],
+        ['Imag_Url（サムネイル画像）','Image URL (thumbnail)','图片 URL（缩略图）','圖片 URL（縮圖）','이미지 URL (썸네일)','URL изображения (миниатюра)'],
+        ['コンテンツを保存','Save content','保存内容','儲存內容','콘텐츠 저장','Сохранить контент'],
+        ['コード発行','Issue code','生成兑换码','產生兌換碼','코드 발급','Выпуск кода'],
+        ['登録済みコンテンツに対して、ユーザーが利用するアクティベーションコードを発行します。','Issue activation codes for registered content.','为已登记的内容生成用户可用的激活码。','為已登錄的內容產生使用者可用的啟用碼。','등록된 콘텐츠에 사용할 활성화 코드를 발급합니다.','Выпускайте коды активации для зарегистрированного контента.'],
+        ['新しいアクティベーションコードを発行します。','Issue a new activation code.','生成新的激活码。','產生新的啟用碼。','새 활성화 코드를 발급합니다.','Выпуск нового кода активации.'],
+        ['引き換えコード情報','Redemption code details','兑换码信息','兌換碼資訊','교환 코드 정보','Данные кода активации'],
+        ['コードは発行後に「コード管理」一覧へ反映されます。','Issued codes appear in the Code Management list.','代码生成后会显示在“兑换码管理”列表中。','代碼產生後會顯示於「兌換碼管理」清單。','발급된 코드는 코드 관리 목록에 표시됩니다.','После выпуска код появится в списке управления кодами.'],
+        ['紐づけるコンテンツID（必須）','Content ID (required)','关联内容 ID（必填）','關聯內容 ID（必填）','연결할 콘텐츠 ID (필수)','ID контента (обязательно)'],
+        ['アクティベーションコード（必須）','Activation code (required)','激活码（必填）','啟用碼（必填）','활성화 코드 (필수)','Код активации (обязательно)'],
+        ['自動生成','Generate','自动生成','自動產生','자동 생성','Сгенерировать'],
+        ['コードタイプ','Code type','代码类型','代碼類型','코드 유형','Тип кода'],
+        ['ONCE（1回使い切り）','ONCE (single use)','ONCE（单次使用）','ONCE（單次使用）','ONCE (1회용)','ONCE (одноразовый)'],
+        ['MULTI（複数回）','MULTI (multiple uses)','MULTI（可多次使用）','MULTI（可多次使用）','MULTI (다회용)','MULTI (многоразовый)'],
+        ['POINT（ポイント付与）','POINT (grant points)','POINT（赠送积分）','POINT（贈送點數）','POINT (포인트 지급)','POINT (начисление баллов)'],
+        ['付与ポイント（POINT時のみ）','Points granted (POINT only)','赠送积分（仅 POINT）','贈送點數（僅限 POINT）','지급 포인트 (POINT 전용)','Начисляемые баллы (только POINT)'],
+        ['初期ステータス','Initial status','初始状态','初始狀態','초기 상태','Начальный статус'],
+        ['有効（利用可能）','Active (available)','启用（可用）','啟用（可用）','활성 (사용 가능)','Активен (доступен)'],
+        ['無効','Inactive','停用','停用','비활성','Неактивен'],
+        ['コードを発行','Issue code','生成代码','產生代碼','코드 발급','Выпустить код'],
+        ['コード管理','Code management','兑换码管理','兌換碼管理','코드 관리','Управление кодами'],
+        ['発行済みコードの一覧・利用状況・復旧を管理します。','View issued codes, check their status, and restore them.','查看已生成的代码、使用状态并进行恢复。','檢視已產生的代碼、使用狀態並進行復原。','발급된 코드 목록과 상태를 확인하고 복구합니다.','Просмотр выпущенных кодов, их статуса и восстановление.'],
+        ['検索入力を使わず、発行済みコードをカード一覧から選択して状態確認・復旧を行います。','Select an issued code card to check its status or restore it—no search required.','无需搜索，直接从卡片列表选择已生成的代码并查看状态或恢复。','無須搜尋，直接從卡片清單選取已產生的代碼並查看狀態或復原。','검색 없이 발급된 코드 카드를 선택해 상태 확인 및 복구를 진행합니다.','Выберите выпущенный код в списке карточек для проверки или восстановления — поиск не нужен.'],
+        ['発行済みコード','Issued codes','已生成代码','已產生代碼','발급된 코드','Выпущенные коды'],
+        ['コード一覧を読み込んでいます…','Loading codes…','正在加载代码…','正在載入代碼…','코드 목록을 불러오는 중…','Загрузка кодов…'],
+        ['表示できるコードがありません','No codes to display','没有可显示的代码','沒有可顯示的代碼','표시할 코드가 없습니다','Нет кодов для отображения'],
+        ['発行済みコードがあるか確認してください。','Check whether any codes have been issued.','请确认是否已有已生成的代码。','請確認是否已有已產生的代碼。','발급된 코드가 있는지 확인해 주세요.','Проверьте, выпускались ли коды.'],
+        ['コードを選択','Select a code','选择代码','選取代碼','코드 선택','Выберите код'],
+        ['一覧のカードを選ぶと、利用状態と復旧操作がここに表示されます。','Select a card to view its status and recovery actions here.','选择列表卡片后，可在此查看使用状态并执行恢复操作。','選取清單卡片後，可在此查看使用狀態並執行復原操作。','카드를 선택하면 이용 상태와 복구 작업이 여기에 표시됩니다.','Выберите карточку, чтобы увидеть статус и действия восстановления.'],
+        ['コード詳細','Code details','代码详情','代碼詳細資料','코드 상세','Сведения о коде'],
+        ['アクティベーションコード','Activation code','激活码','啟用碼','활성화 코드','Код активации'],
+        ['タイトル','Title','标题','標題','제목','Название'],
+        ['対象階層','Target tier','适用等级','適用等級','대상 등급','Целевой уровень'],
+        ['利用状態','Usage status','使用状态','使用狀態','이용 상태','Статус использования'],
+        ['使用済み','Used','已使用','已使用','사용됨','Использован'],
+        ['利用可能','Available','可用','可用','사용 가능','Доступен'],
+        ['無効','Inactive','已停用','已停用','비활성','Неактивен'],
+        ['使用日時','Used at','使用时间','使用時間','사용 일시','Время использования'],
+        ['使用者','Used by','使用者','使用者','사용자','Кем использован'],
+        ['記録なし','No record','无记录','無紀錄','기록 없음','Нет записи'],
+        ['ステータスを「未使用」に戻す','Reset status to unused','重置为未使用','重設為未使用','미사용으로 상태 변경','Сбросить статус на «Не использован»'],
+        ['現在、このコードは利用可能です。','This code is currently available.','此代码当前可用。','此代碼目前可用。','현재 이 코드는 사용 가능합니다.','В данный момент код доступен.'],
+        ['S — Standard','S — Standard','S — 标准','S — 標準','S — 스탠더드','S — стандарт'],
+        ['X — Professional','X — Professional','X — 专业','X — 專業','X — 프로페셔널','X — профессиональный'],
+        ['ALL','ALL','全部','全部','전체','Все'],
+        ['正常','Normal','正常','正常','정상','Норма'],
+        ['永久停止中','Permanently suspended','永久停用','永久停用','영구 정지','Заблокирован навсегда'],
+        ['停止中','Suspended','已停用','已停用','정지됨','Приостановлен'],
+        ['まで','until','至','至','까지','до'],
+        ['ポイントを設定','Set points','设置积分','設定點數','포인트 설정','Задать баллы'],
+        ['現在の所持ポイント','Current points','当前积分','目前點數','현재 보유 포인트','Текущие баллы'],
+        ['ポイント数を入力','Enter points','输入积分','輸入點數','포인트 입력','Введите баллы'],
+        ['アクセス制限（アカウント停止）','Access restriction (suspend account)','访问限制（停用账户）','存取限制（停用帳戶）','접근 제한 (계정 정지)','Ограничение доступа (блокировка аккаунта)'],
+        ['期限付き停止','Suspend temporarily','临时停用','暫時停用','기간 정지','Временная блокировка'],
+        ['永久停止','Suspend permanently','永久停用','永久停用','영구 정지','Постоянная блокировка'],
+        ['制限を解除（正常に戻す）','Remove restriction (restore)','解除限制（恢复正常）','解除限制（恢復正常）','제한 해제 (정상 복구)','Снять ограничение (восстановить)'],
+        ['適用','Apply','应用','套用','적용','Применить'],
+        ['アカウントの完全削除','Permanently delete account','永久删除账户','永久刪除帳戶','계정 완전 삭제','Полностью удалить аккаунт'],
+        ['アカウントを完全に削除','Delete account permanently','永久删除账户','永久刪除帳戶','계정을 완전히 삭제','Удалить аккаунт навсегда'],
+        ['購入・引き換え履歴','Purchase and redemption history','购买与兑换记录','購買與兌換紀錄','구매 및 교환 기록','История покупок и активаций'],
+        ['引き換え履歴はありません。','No redemption history.','没有兑换记录。','沒有兌換紀錄。','교환 기록이 없습니다.','История активаций отсутствует.'],
+        ['無効化','Revoke','撤销','撤銷','비활성화','Отозвать'],
+        ['コード:','Code:','代码：','代碼：','코드:','Код:'],
+        ['日時:','Date:','时间：','時間：','일시:','Дата:'],
+        ['通知','Notice','通知','通知','알림','Уведомление'],
+        ['確認','Confirm','确认','確認','확인','Подтверждение'],
+        ['キャンセル','Cancel','取消','取消','취소','Отмена'],
+        ['OK','OK','确定','確定','확인','OK'],
+        ['入力','Input','输入','輸入','입력','Ввод'],
+        ['自動ログアウト','Automatic sign-out','自动退出','自動登出','자동 로그아웃','Автоматический выход'],
+        ['完了','Complete','完成','完成','완료','Готово'],
+        ['エラー','Error','错误','錯誤','오류','Ошибка'],
+        ['エラー:','Error:','错误：','錯誤：','오류:','Ошибка:'],
+        ['処理中…','Processing…','处理中…','處理中…','처리 중…','Выполняется…'],
+        ['読み込み中…','Loading…','加载中…','載入中…','불러오는 중…','Загрузка…'],
+        ['処理に失敗しました。','The operation failed.','操作失败。','操作失敗。','작업에 실패했습니다.','Не удалось выполнить действие.'],
+        ['通信エラー','Connection error','连接错误','連線錯誤','통신 오류','Ошибка соединения'],
+        ['サーバー応答を解析できませんでした。','Could not parse the server response.','无法解析服务器响应。','無法解析伺服器回應。','서버 응답을 해석할 수 없습니다.','Не удалось разобрать ответ сервера.'],
+        ['認証切れ','Session expired','身份验证已过期','驗證已過期','인증 만료','Сеанс истёк'],
+        ['管理者権限がありません','Administrator privileges are required','需要管理员权限','需要管理員權限','관리자 권한이 없습니다','Требуются права администратора'],
+        ['20分間操作がなかったため、安全のため自動的にログアウトしました。','You were signed out after 20 minutes of inactivity.','由于 20 分钟没有操作，为保护安全已自动退出。','因 20 分鐘未操作，為了安全已自動登出。','20분 동안 활동이 없어 보안을 위해 자동 로그아웃되었습니다.','Вы вышли автоматически после 20 минут бездействия.'],
+        ['パスワードをリセットしますか？','Reset this password?','要重置此密码吗？','要重設此密碼嗎？','비밀번호를 재설정하시겠습니까?','Сбросить этот пароль?'],
+        ['仮パスワードを入力してください。','Enter a temporary password.','请输入临时密码。','請輸入臨時密碼。','임시 비밀번호를 입력하세요.','Введите временный пароль.'],
+        ['仮パスワードを設定しました。','Temporary password has been set.','已设置临时密码。','已設定臨時密碼。','임시 비밀번호가 설정되었습니다.','Временный пароль установлен.'],
+        ['パスワードのリセットが完了しました。','Password reset complete.','密码重置完成。','密碼重設完成。','비밀번호 재설정이 완료되었습니다.','Сброс пароля завершён.'],
+        ['処理中…','Processing…','处理中…','處理中…','처리 중…','Выполняется…'],
+        ['エラー:','Error:','错误：','錯誤：','오류:','Ошибка:'],
+        ['一覧を取得できませんでした','Could not load the list','无法加载列表','無法載入清單','목록을 불러오지 못했습니다','Не удалось загрузить список'],
+        ['APIに admin_list_users または admin_get_users を実装してください。','Implement admin_list_users or admin_get_users in the API.','请在 API 中实现 admin_list_users 或 admin_get_users。','請在 API 中實作 admin_list_users 或 admin_get_users。','API에 admin_list_users 또는 admin_get_users를 구현해 주세요.','Реализуйте admin_list_users или admin_get_users в API.'],
+        ['APIに admin_list_codes または admin_get_codes を実装してください。','Implement admin_list_codes or admin_get_codes in the API.','请在 API 中实现 admin_list_codes 或 admin_get_codes。','請在 API 中實作 admin_list_codes 或 admin_get_codes。','API에 admin_list_codes 또는 admin_get_codes를 구현해 주세요.','Реализуйте admin_list_codes или admin_get_codes в API.'],
+        ['ユーザー情報を読み込んでいます…','Loading user details…','正在加载用户信息…','正在載入使用者資訊…','사용자 정보를 불러오는 중…','Загрузка данных пользователя…'],
+        ['コード情報を読み込んでいます…','Loading code details…','正在加载代码信息…','正在載入代碼資訊…','코드 정보를 불러오는 중…','Загрузка сведений о коде…'],
+        ['ユーザー情報を取得できませんでした','Could not load user details','无法获取用户信息','無法取得使用者資訊','사용자 정보를 가져오지 못했습니다','Не удалось получить данные пользователя'],
+        ['コード情報を取得できませんでした','Could not load code details','无法获取代码信息','無法取得代碼資訊','코드 정보를 가져오지 못했습니다','Не удалось получить сведения о коде'],
+        ['成功: 権限を変更しました。','Role updated successfully.','权限已成功更新。','權限已成功更新。','권한이 변경되었습니다.','Роль успешно обновлена.'],
+        ['アクセス制限の設定を適用しました。','Access restriction updated.','访问限制设置已应用。','存取限制設定已套用。','접근 제한 설정이 적용되었습니다.','Ограничение доступа применено.'],
+        ['ポイント数を入力してください。','Enter a point amount.','请输入积分数量。','請輸入點數數量。','포인트 수를 입력하세요.','Введите количество баллов.'],
+        ['停止期限の日時を指定してください。','Specify the suspension end date and time.','请指定停用期限。','請指定停用期限。','정지 종료 날짜와 시간을 지정하세요.','Укажите дату и время окончания блокировки.'],
+        ['本人確認のため、管理者パスワードを入力してください。','Enter the administrator password to verify your identity.','请输入管理员密码以验证身份。','請輸入管理員密碼以驗證身分。','본인 확인을 위해 관리자 비밀번호를 입력하세요.','Введите пароль администратора для подтверждения личности.'],
+        ['IDが一致しません。','The IDs do not match.','ID 不匹配。','ID 不相符。','ID가 일치하지 않습니다.','Идентификаторы не совпадают.'],
+        ['パスワードが未入力です。','Password is required.','密码不能为空。','密碼不可空白。','비밀번호를 입력해야 합니다.','Требуется пароль.'],
+        ['ステータスを「未使用」に戻しますか？','Reset the status to unused?','要将状态重置为未使用吗？','要將狀態重設為未使用嗎？','상태를 미사용으로 재설정하시겠습니까?','Сбросить статус на «Не использован»?'],
+        ['コードを未使用状態に戻しました。','Code status reset to unused.','代码状态已重置为未使用。','代碼狀態已重設為未使用。','코드 상태가 미사용으로 초기화되었습니다.','Статус кода сброшен на «Не использован».'],
+        ['コンテンツIDとアクティベーションコードは必須です。','Content ID and activation code are required.','内容 ID 和激活码为必填项。','內容 ID 與啟用碼為必填欄位。','콘텐츠 ID와 활성화 코드는 필수입니다.','ID контента и код активации обязательны.'],
+        ['コンテンツを保存しています…','Saving content…','正在保存内容…','正在儲存內容…','콘텐츠를 저장하는 중…','Сохранение контента…'],
+        ['コードを発行しています…','Issuing code…','正在生成代码…','正在產生代碼…','코드를 발급하는 중…','Выпуск кода…'],
+        ['アカウントを発行しています…','Creating account…','正在创建账户…','正在建立帳戶…','계정을 생성하는 중…','Создание аккаунта…'],
+        ['アカウントを発行できませんでした。','Could not create the account.','无法创建账户。','無法建立帳戶。','계정을 만들 수 없습니다.','Не удалось создать аккаунт.'],
+        ['コードを発行できませんでした。','Could not issue the code.','无法生成代码。','無法產生代碼。','코드를 발급할 수 없습니다.','Не удалось выпустить код.'],
+        ['保存できませんでした。','Could not save.','无法保存。','無法儲存。','저장할 수 없습니다.','Не удалось сохранить.'],
+        ['引き換えに失敗しました。','Redemption failed.','兑换失败。','兌換失敗。','교환에 실패했습니다.','Активация не удалась.'],
+        ['アカウントを完全に削除しました。','Account permanently deleted.','账户已永久删除。','帳戶已永久刪除。','계정이 완전히 삭제되었습니다.','Аккаунт полностью удалён.'],
+        ['コードを無効化しますか？','Revoke this code?','要撤销此代码吗？','要撤銷此代碼嗎？','이 코드를 비활성화하시겠습니까?','Отозвать этот код?'],
+        ['コードを確認','Check code','检查代码','檢查代碼','코드 확인','Проверить код'],
+        ['コードの状態','Code status','代码状态','代碼狀態','코드 상태','Статус кода'],
+        ['コードをリセットしました。','Code has been reset.','代码已重置。','代碼已重設。','코드가 재설정되었습니다.','Код сброшен.'],
+        ['コードを未使用状態に戻しますか？','Reset this code to unused?','要将此代码重置为未使用吗？','要將此代碼重設為未使用嗎？','이 코드를 미사용으로 재설정하시겠습니까?','Сбросить этот код на «Не использован»?'],
+        ['入力エラー','Input error','输入错误','輸入錯誤','입력 오류','Ошибка ввода'],
+        ['権限の変更','Change role','更改权限','變更權限','권한 변경','Изменить роль'],
+        ['削除の確認','Confirm deletion','确认删除','確認刪除','삭제 확인','Подтверждение удаления'],
+        ['管理者の再認証','Re-authenticate administrator','管理员重新验证','管理員重新驗證','관리자 재인증','Повторная проверка администратора'],
+        ['対象ID','Target ID','目标 ID','目標 ID','대상 ID','Целевой ID'],
+        ['管理者パスワード','Administrator password','管理员密码','管理員密碼','관리자 비밀번호','Пароль администратора'],
+        ['利用可能','Available','可用','可用','사용 가능','Доступен'],
+        ['表示テーマを切り替え','Toggle appearance theme','切换显示主题','切換顯示主題','테마 전환','Переключить тему'],
+        ['ライトテーマに切り替え','Switch to light theme','切换到浅色主题','切換至淺色主題','라이트 테마로 전환','Переключить на светлую тему'],
+        ['ダークテーマに切り替え','Switch to dark theme','切换到深色主题','切換至深色主題','다크 테마로 전환','Переключить на тёмную тему'],
+        ['メニューを開く','Open menu','打开菜单','開啟選單','메뉴 열기','Открыть меню'],
+        ['メニューを閉じる','Close menu','关闭菜单','關閉選單','메뉴 닫기','Закрыть меню'],
+        ['ユーザー一覧を更新','Refresh user list','刷新用户列表','重新整理使用者清單','사용자 목록 새로고침','Обновить список пользователей'],
+        ['コード一覧を更新','Refresh code list','刷新代码列表','重新整理代碼清單','코드 목록 새로고침','Обновить список кодов'],
+        ['件','items','项','項','건','шт.'],
+        ['ポイント:','Points:','积分：','點數：','포인트:','Баллы:'],
+        ['ポイントを','Set points to','将积分设置为','將點數設定為','포인트를','Установить баллы:'],
+        ['pt','pts','积分','點','포인트','балл.'],
+        ['仮パスワードの設定','Set temporary password','设置临时密码','設定臨時密碼','임시 비밀번호 설정','Задать временный пароль'],
+        ['本当に削除する場合は対象ID','To confirm deletion, enter the target ID','如要确认删除，请输入目标 ID','如要確認刪除，請輸入目標 ID','삭제하려면 대상 ID를 입력하세요','Для подтверждения удаления введите целевой ID'],
+        ['このアカウントを停止します。よろしいですか？','Suspend this account?','确定要停用此账户吗？','確定要停用此帳戶嗎？','이 계정을 정지하시겠습니까?','Заблокировать этот аккаунт?'],
+        ['アカウントのアクセス制限を解除しますか？','Remove access restrictions for this account?','要解除此账户的访问限制吗？','要解除此帳戶的存取限制嗎？','이 계정의 접근 제한을 해제하시겠습니까?','Снять ограничения доступа для аккаунта?'],
+        ['本当に削除する場合は対象ID「','To confirm deletion, enter the target ID "','如要确认删除，请输入目标 ID「','如要確認刪除，請輸入目標 ID「','삭제하려면 대상 ID "','Для подтверждения удаления введите целевой ID «'],
+        ['成功: ポイントを','Points successfully set to','积分已成功设置为','點數已成功設定為','포인트 설정 완료:','Баллы успешно заданы:'],
+        [' pt に設定しました。',' pt.','。','。',' 포인트로 설정했습니다.',' балл.'],
+        ['成功: 権限を「','Role successfully changed to "','权限已成功更改为「','權限已成功變更為「','권한이 다음으로 변경됨: "','Роль успешно изменена на «'],
+        ['」に変更しました。','".','」。','」。','"로 변경되었습니다.','».'],
+        ['処理中','Processing','处理中','處理中','처리 중','Выполняется'],
+        ['一覧を取得できませんでした','Could not load the list','无法加载列表','無法載入清單','목록을 불러오지 못했습니다','Не удалось загрузить список'],
+        ['アカウントを発行しました。ID:','Account created. ID:','账户已创建。ID：','帳戶已建立。ID：','계정이 생성되었습니다. ID:','Аккаунт создан. ID:'],
+        ['登録しました（コンテンツID:','Saved (content ID:','已登记（内容 ID：','已登錄（內容 ID：','저장됨 (콘텐츠 ID:','Сохранено (ID контента:'],
+        ['コードを発行しました（','Code issued (','代码已生成（','代碼已產生（','코드 발급 완료 (','Код выпущен (' ],
+        ['）',' )', '）','）',' )',' )'],
+        ['個人識別子の管理','User account management','用户账户管理','使用者帳戶管理','사용자 계정 관리','Управление аккаунтом пользователя'],
+        ['ユーザー情報と権限・利用履歴をひとつの画面で管理します。','Manage user details, roles, and activity history in one place.','在一个页面中管理用户信息、权限和使用记录。','在同一頁面管理使用者資訊、權限與使用紀錄。','사용자 정보, 권한, 이용 기록을 한 화면에서 관리합니다.','Управляйте данными пользователей, ролями и историей действий на одной странице.'],
+        ['アカウント権限','Account tier','账户等级','帳戶等級','계정 등급','Уровень аккаунта'],
+        ['権限を変更','Change role','更改权限','變更權限','권한 변경','Изменить роль'],
+        ['Normal','Normal','正常','正常','정상','Норма'],
+        ['現在のポイント','Current points','当前积分','目前點數','현재 포인트','Текущие баллы'],
+        ['S','S','S','S','S','S'],
+        ['X','X','X','X','X','X'],
+        ['kiryu11 X|S — 管理コンソール','kiryu11 X|S — Admin Console','kiryu11 X|S — 管理控制台','kiryu11 X|S — 管理控制台','kiryu11 X|S — 관리 콘솔','kiryu11 X|S — Панель управления'],
+        ['仮パスワードを入力してください。','Enter a temporary password.','请输入临时密码。','請輸入臨時密碼。','임시 비밀번호를 입력하세요.','Введите временный пароль.'],
+        ['設定する仮パスワードを入力してください。','Enter the temporary password to set.','请输入要设置的临时密码。','請輸入要設定的臨時密碼。','설정할 임시 비밀번호를 입력하세요.','Введите временный пароль для установки.'],
+        ['このコードを「未使用」状態に戻しますか？','Reset this code to unused?','要将此代码重置为未使用吗？','要將此代碼重設為未使用嗎？','이 코드를 미사용 상태로 변경하시겠습니까?','Сбросить этот код на «Не использован»?'],
+        ['アクセス制限の設定を適用しました。','Access restrictions updated.','访问限制设置已应用。','存取限制設定已套用。','접근 제한 설정이 적용되었습니다.','Ограничения доступа применены.'],
+        ['アカウントのアクセス制限を解除しますか？','Remove access restrictions for this account?','要解除此账户的访问限制吗？','要解除此帳戶的存取限制嗎？','이 계정의 접근 제한을 해제하시겠습니까?','Снять ограничения доступа для этого аккаунта?'],
+        ['このアカウントを停止します。よろしいですか？','Suspend this account?','确定要停用此账户吗？','確定要停用此帳戶嗎？','이 계정을 정지하시겠습니까?','Заблокировать этот аккаунт?'],
+        ['完全に削除する場合は対象ID','To permanently delete, enter the target ID','如要永久删除，请输入目标 ID','如要永久刪除，請輸入目標 ID','완전히 삭제하려면 대상 ID를 입력하세요','Для полного удаления введите целевой ID'],
+        ['本人確認のため、管理者パスワードを入力してください。','Enter the administrator password to verify your identity.','请输入管理员密码以验证身份。','請輸入管理員密碼以驗證身分。','본인 확인을 위해 관리자 비밀번호를 입력하세요.','Введите пароль администратора для подтверждения личности.'],
+        ['アカウントを完全に削除しました。','Account permanently deleted.','账户已永久删除。','帳戶已永久刪除。','계정이 완전히 삭제되었습니다.','Аккаунт полностью удалён.'],
+        ['削除に失敗しました。','Could not delete.','删除失败。','刪除失敗。','삭제하지 못했습니다.','Не удалось удалить.'],
+        ['無効化に失敗しました。','Could not revoke.','撤销失败。','撤銷失敗。','비활성화하지 못했습니다.','Не удалось отозвать.'],
+        ['無効化しますか？','Revoke this item?','要撤销此项目吗？','要撤銷此項目嗎？','이 항목을 비활성화하시겠습니까?','Отозвать этот элемент?']
+      ];
+      const translations = Object.fromEntries(rows.map(([source, ...values]) => [source, values]));
+      const textState = new WeakMap();
+      const attrState = new WeakMap();
+      const languageSelect = document.getElementById('languageSelect');
+
+      function translateValue(source, language) {
+        const index = ['en', 'zh-CN', 'zh-TW', 'ko', 'ru'].indexOf(language);
+        if (index < 0) return source;
+        const exact = translations[source];
+        if (exact) return exact[index] || source;
+        const count = source.match(/^(\d+)件$/);
+        if (count) return `${count[1]} ${translateValue('件', language)}`;
+        const localizedLanguage = { jp: ['Japanese', '日语', '日語', '일본어', 'японский'], en: ['English', '英语', '英語', '영어', 'английский'], zh: ['Simplified Chinese', '简体中文', '簡體中文', '중국어 간체', 'упрощённый китайский'], 'zh-TW': ['Traditional Chinese', '繁体中文', '繁體中文', '중국어 번체', 'традиционный китайский'], ko: ['Korean', '韩语', '韓語', '한국어', 'корейский'], ru: ['Russian', '俄语', '俄語', '러시아어', 'русский'] };
+        const languageHeading = source.match(/^言語: (jp|en|zh|zh-TW|ko|ru)$/);
+        if (languageHeading) return `${language === 'en' ? 'Language' : language === 'zh-CN' ? '语言' : language === 'zh-TW' ? '語言' : language === 'ko' ? '언어' : 'Язык'}: ${localizedLanguage[languageHeading[1]][index]}`;
+        const localizedField = source.match(/^(ボタン|バンドル|メッセージ|タイトル|詳細)（(jp|en|zh|zh-TW|ko|ru)）$/);
+        if (localizedField) {
+          const fieldNames = { 'ボタン': ['Button', '按钮', '按鈕', '버튼', 'Кнопка'], 'バンドル': ['Bundle', '礼包', '禮包', '번들', 'Набор'], 'メッセージ': ['Message', '消息', '訊息', '메시지', 'Сообщение'], 'タイトル': ['Title', '标题', '標題', '제목', 'Название'], '詳細': ['Details', '详情', '詳細資料', '세부 정보', 'Подробности'] };
+          return `${fieldNames[localizedField[1]][index]} (${localizedLanguage[localizedField[2]][index]})`;
+        }
+        const codeFormat = source.match(/^(\d+)桁 × (\d+)ブロック$/);
+        if (codeFormat) {
+          const digits = codeFormat[1], blocks = codeFormat[2];
+          const templates = { en: `${blocks} blocks × ${digits} characters`, 'zh-CN': `${blocks} 组 × 每组 ${digits} 位`, 'zh-TW': `${blocks} 組 × 每組 ${digits} 位`, ko: `${blocks}개 블록 × ${digits}자`, ru: `${blocks} блока × ${digits} символа` };
+          return templates[language];
+        }
+        const points = source.match(/^ポイント: (.*)$/);
+        if (points) return `${translateValue('ポイント:', language)} ${points[1]}`;
+        const error = source.match(/^エラー: (.*)$/);
+        if (error) return `${translateValue('エラー:', language)} ${error[1]}`;
+        const suspended = source.match(/^停止中（(.*)まで）$/);
+        if (suspended) {
+          const date = language === 'en' ? `until ${suspended[1]}` : language === 'ru' ? `до ${suspended[1]}` : `${suspended[1]}${translateValue('まで', language)}`;
+          return `${translateValue('停止中', language)} (${date})`;
+        }
+        const roleChanged = source.match(/^権限を「(.*?)」に変更しました。$/);
+        if (roleChanged) return `${translateValue('権限を変更', language)}: ${roleChanged[1]}`;
+        const passwordReset = source.match(/^「(.*?)」のパスワードをリセットしますか？$/);
+        if (passwordReset) return `${translateValue('パスワードをリセットしますか？', language)} (${passwordReset[1]})`;
+        const deleteConfirm = source.match(/^完全に削除する場合は対象ID「(.*?)」を入力してください。$/);
+        if (deleteConfirm) return `${translateValue('完全に削除する場合は対象ID', language)} "${deleteConfirm[1]}"`;
+        const revokeConfirm = source.match(/^「(.*?)」を無効化しますか？$/);
+        if (revokeConfirm) return `${translateValue('無効化しますか？', language)} (${revokeConfirm[1]})`;
+        const issued = source.match(/^コードを発行しました（(.*)）$/);
+        if (issued) return `${translateValue('コードを発行しました（', language)}${issued[1]})`;
+        const saved = source.match(/^登録しました（コンテンツID: (.*)）$/);
+        if (saved) return `${translateValue('登録しました（コンテンツID:', language)} ${saved[1]})`;
+        const created = source.match(/^アカウントを発行しました。ID: (.*)$/);
+        if (created) return `${translateValue('アカウントを発行しました。ID:', language)} ${created[1]}`;
+        const pointsSet = source.match(/^ポイントを (.*) pt に設定しました。$/);
+        if (pointsSet) return `${translateValue('成功: ポイントを', language)} ${pointsSet[1]} ${translateValue('pt', language)}`;
+        const prefix = source.match(/^(処理中|読み込み中)\.\.\.$/);
+        if (prefix) return `${translateValue(`${prefix[1]}…`, language)}`;
+        return source;
+      }
+
+      function localizeNode(node, language) {
+        const current = node.nodeValue;
+        const state = textState.get(node);
+        const source = state && current === state.last ? state.source : current;
+        const match = source.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        const replacement = `${match[1]}${translateValue(match[2], language)}${match[3]}`;
+        textState.set(node, { source, last: replacement });
+        if (replacement !== current) node.nodeValue = replacement;
+      }
+
+      function localizeAttributes(element, language) {
+        ['placeholder', 'title', 'aria-label'].forEach(name => {
+          if (!element.hasAttribute(name)) return;
+          let state = attrState.get(element);
+          if (!state) { state = {}; attrState.set(element, state); }
+          const current = element.getAttribute(name);
+          const source = state[name] && current === state[name].last ? state[name].source : current;
+          const replacement = translateValue(source, language);
+          state[name] = { source, last: replacement };
+          if (replacement !== current) element.setAttribute(name, replacement);
+        });
+      }
+
+      function localize(root, language) {
+        if (!root) return;
+        if (root.nodeType === Node.TEXT_NODE) { localizeNode(root, language); return; }
+        if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return;
+        const elements = [];
+        if (root.nodeType === Node.ELEMENT_NODE) elements.push(root);
+        if (root.querySelectorAll) elements.push(...root.querySelectorAll('*'));
+        elements.forEach(element => localizeAttributes(element, language));
+        if (root.nodeType === Node.ELEMENT_NODE && ['SCRIPT', 'STYLE', 'SVG'].includes(root.tagName)) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        while (walker.nextNode()) {
+          const parent = walker.currentNode.parentElement;
+          if (parent && !['SCRIPT', 'STYLE', 'SVG'].includes(parent.tagName)) nodes.push(walker.currentNode);
+        }
+        nodes.forEach(node => localizeNode(node, language));
+      }
+
+      function setLanguage(language) {
+        if (!languages[language]) language = 'ja';
+        document.documentElement.lang = languages[language].html;
+        localStorage.setItem('admin-language', language);
+        languageSelect.value = language;
+        localize(document.body, language);
+        document.title = translateValue('kiryu11 X|S — 管理コンソール', language);
+      }
+
+      const initialLanguage = localStorage.getItem('admin-language') || 'ja';
+      languageSelect.addEventListener('change', event => setLanguage(event.target.value));
+      setLanguage(initialLanguage);
+      const observer = new MutationObserver(records => {
+        const language = languageSelect.value;
+        records.forEach(record => {
+          if (record.type === 'characterData') localizeNode(record.target, language);
+          record.addedNodes?.forEach(node => localize(node, language));
+          if (record.type === 'attributes') localizeAttributes(record.target, language);
+        });
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
+      window.addEventListener('storage', event => { if (event.key === 'admin-language' && event.newValue) setLanguage(event.newValue); });
+    })();
   </script>
 </body>
 </html>
