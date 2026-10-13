@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta name="referrer" content="no-referrer">
     <title>Video Content | kiryu11 X</title>
     <link rel="icon" type="image/svg+xml" href="./kiryu11.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com/">
     <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./_.k__yu.10__Developers_files/all.min.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         @font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
         @font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff'); font-weight: 500; font-style: normal; }
@@ -55,7 +56,7 @@
             box-shadow: 0 20px 50px rgba(0,0,0,0.3); display: none;
             position: relative; z-index: 10;
         }
-        iframe { width: 100%; height: 100%; border: none; }
+        video { width: 100%; height: 100%; border: none; object-fit: contain; background: #000; }
         
         .btn-back {
             margin-top: 30px; padding: 12px 40px; background: var(--modal-text-main); color: var(--bg-color);
@@ -128,7 +129,7 @@
     </div>
 
     <div class="video-container" id="videoContainer">
-        <iframe id="youtubePlayer" src="" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+        <video id="videoPlayer" controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture playsinline preload="metadata"></video>
     </div>
 
     <a href="index.html" class="btn-back" id="btnCloseMain" style="display:none;" data-translate="btn_close">閉じる</a>
@@ -137,7 +138,7 @@
     <div id="errorModal" class="modal-overlay">
         <div class="modal-sheet">
             <h2 class="error-title-color">
-                <i data-lucide="triangle-alert"></i> 
+                <span aria-hidden="true">⚠</span> 
                 <span data-translate="error_title_prefix">エラー</span> 
                 <span id="errorCodeText" style="margin-left:auto; font-size:18px; opacity:0.7;">5001</span>
             </h2>
@@ -322,7 +323,6 @@
             }
         }
         document.addEventListener('DOMContentLoaded', async () => {
-            lucide.createIcons();
 
             // Setup Language
             const userLang = localStorage.getItem('user_lang') || 'ja';
@@ -336,7 +336,7 @@
             // Elements
             const loadingBox = document.getElementById('loadingBox');
             const videoContainer = document.getElementById('videoContainer');
-            const youtubePlayer = document.getElementById('youtubePlayer');
+            const videoPlayer = document.getElementById('videoPlayer');
             const btnCloseMain = document.getElementById('btnCloseMain');
             
             // Modal Elements
@@ -362,72 +362,43 @@
                 errorModal.classList.add('active');
             };
 
-            // Parameters & Token
+            // The page accepts only an owned content code and an optional masked target index.
+            // Raw source URLs are never accepted from query parameters.
             const urlParams = new URLSearchParams(window.location.search);
-            const code = urlParams.get('code');
-            const target = urlParams.get('target') || "";
-            // --- 1. 未ログインチェック ---
-            if (!token) {
-                showError("5001", t.err_login_required, t.err_login_sub, "Access.html?auth=required", t.btn_login);
-                return;
-            }
-
-            // --- 2. パラメータ不足チェック ---
+            const code = urlParams.get('code') || '';
+            const target = urlParams.get('target') || '';
             if (!code) {
                 showError("5002", t.err_invalid_access, t.err_invalid_sub);
                 return;
             }
-
-            // --- 3. API通信 ---
-            try {
-                const response = await fetch('api/proxy', {
-                    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'get_video_url', code: code, target: target })
-                });
-
-                const data = await response.json();
-
-                if (data.success && data.embedUrl) {
-                    // --- 成功時 ---
-                    loadingBox.style.display = 'none';
-                    videoContainer.style.display = 'block';
-                    btnCloseMain.style.display = 'inline-block';
-                    youtubePlayer.src = data.embedUrl;
-                } else {
-                    // --- APIエラー時 ---
-                    if (data.message && data.message.includes("Unauthorized")) {
-                        showError("5003", t.err_session_expired, t.err_session_sub, "Access.html?auth=required", t.btn_login);
-                    } else {
-                        // ★ 2. ここを修正: APIからのメッセージを検知して、多言語辞書のテキストに差し替える
-                        const apiMsg = data.message || "";
-                        let specificCode = "5004";
-                        let displayMsg = t.err_load_failed;
-
-                        if (apiMsg.includes('履歴が存在しません')) {
-                            displayMsg = t.err_no_history;
-                            specificCode = "3000"; // 履歴なし
-                        } else if (apiMsg.includes('所有していません')) {
-                            displayMsg = t.err_not_owned;
-                            specificCode = "3011"; // 未所有
-                        } else if (apiMsg.includes('期限切れ')) {
-                            displayMsg = t.err_expired;
-                            specificCode = "3002"; // 期限切れ
-                        } else if (apiMsg.includes('解禁されていません')) {
-                            displayMsg = t.err_not_released;
-                            specificCode = "3003"; // 解禁前
-                        } else if (apiMsg.includes('URLが設定されていません')) {
-                            displayMsg = t.err_no_url;
-                            specificCode = "5005"; // URL未設定
-                        }
-                        
-                        // ★ ここを修正： t.err_support_sub を使う
-                        showError(specificCode, displayMsg, t.err_support_sub);
-                    }
-                }
-            } catch (error) {
-                // ついでにここ（通信エラー時）も多言語対応させたい場合は、辞書に追加して差し替えることができます。
-                showError("5000", t.err_network, "インターネット接続を確認して再度お試しください。");
+            if (target && !/^__MASKED_URL__:\d+$/.test(target)) {
+                showError("5002", t.err_invalid_access, t.err_invalid_sub);
+                return;
             }
+
+            const streamUrl = new URL('api/proxy', window.location.href);
+            streamUrl.searchParams.set('type', 'stream_video');
+            streamUrl.searchParams.set('code', code);
+            if (target) streamUrl.searchParams.set('target', target);
+
+            videoPlayer.controlsList = 'nodownload noplaybackrate noremoteplayback';
+            videoPlayer.disablePictureInPicture = true;
+            videoPlayer.addEventListener('contextmenu', event => event.preventDefault());
+            videoPlayer.addEventListener('loadedmetadata', () => {
+                loadingBox.style.display = 'none';
+                videoContainer.style.display = 'block';
+                btnCloseMain.style.display = 'inline-block';
+            }, { once: true });
+            videoPlayer.addEventListener('error', () => {
+                videoPlayer.removeAttribute('src');
+                videoPlayer.load();
+                showError("5004", t.err_load_failed, t.err_support_sub);
+            }, { once: true });
+
+            // The API streams the file only after rechecking the session, ownership,
+            // release/expiry window, target index, and video file type.
+            videoPlayer.src = streamUrl.toString();
+            videoPlayer.load();
         });
 
         // Background Particles
