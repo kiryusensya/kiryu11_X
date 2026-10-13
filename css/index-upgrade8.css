@@ -159,3 +159,42 @@ html.upgrade8-page:lang(ko){--font-stack:'Upgrade8 Latin','Noto Sans KR',sans-se
 .upgrade8-page .upgrade8-help-section{scroll-margin-top:12px}
 @media(max-width:768px){.upgrade8-page .upgrade8-support-modal{padding:8px}.upgrade8-page .upgrade8-support-modal-panel,.upgrade8-page .upgrade8-help-center{max-height:94vh;border-radius:22px}.upgrade8-page .upgrade8-help-center{padding:60px 14px 20px}}
 @media(prefers-reduced-motion:reduce){.upgrade8-page .upgrade8-support-modal,.upgrade8-page .upgrade8-support-modal-panel,.upgrade8-page .upgrade8-support-close{transition:none}}
+
+
+/* Upgrade 8.0 usability fixes */
+.upgrade8-page[data-theme="light"] .upgrade8-language #langTrigger {
+  background: rgba(255,255,255,.96)!important;
+  border-color: rgba(25,100,190,.32)!important;
+  color: #164b87!important;
+  box-shadow: 0 8px 24px rgba(32,86,153,.16);
+}
+.upgrade8-page[data-theme="light"] .upgrade8-language #langTrigger:hover {
+  background: #fff!important;
+  border-color: rgba(0,112,224,.62)!important;
+}
+.upgrade8-page[data-theme="light"] .upgrade8-language #langTrigger svg { color: #1769bd!important }
+.upgrade8-page[data-theme="light"] .upgrade8-language .lang-list {
+  background: rgba(255,255,255,.99)!important;
+  border-color: rgba(35,99,171,.22)!important;
+  box-shadow: 0 18px 44px rgba(32,75,130,.2);
+}
+.upgrade8-page[data-theme="light"] .upgrade8-language .lang-list li { color: #203b5d!important }
+.upgrade8-page[data-theme="light"] .upgrade8-language .lang-list li:hover,
+.upgrade8-page[data-theme="light"] .upgrade8-language .lang-list li.active {
+  background: rgba(0,125,255,.12)!important;
+  color: #075bb0!important;
+}
+@media(max-width:768px) {
+  .upgrade8-page .mobile-store-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important }
+  .upgrade8-page .mobile-store-card { min-height:0;padding:8px!important;border-radius:18px!important }
+  .upgrade8-page .mobile-store-thumb { aspect-ratio:4/3!important;border-radius:13px!important }
+  .upgrade8-page .mobile-store-title { min-height:54px;padding:10px 3px 4px;font-size:14px!important }
+  .upgrade8-page .mobile-store-price { margin:2px 3px 10px;font-size:11px!important }
+  .upgrade8-page .mobile-store-btn { min-height:38px!important;padding:8px 6px!important;font-size:11px!important }
+}
+@media(max-width:360px) {
+  .upgrade8-page .mobile-store-grid { gap:8px!important }
+  .upgrade8-page .mobile-store-card { padding:6px!important }
+  .upgrade8-page .mobile-store-title { font-size:12px!important }
+  .upgrade8-page .mobile-store-btn { font-size:10px!important }
+}
