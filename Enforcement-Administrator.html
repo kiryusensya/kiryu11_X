@@ -7,9 +7,18 @@
   <title>kiryu11 X|S — 管理コンソール</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
+    /* --- FONT FACE DEFINITIONS --- */
+    @font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff'); font-weight: 500; font-style: normal; }
+    @font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+    @font-face { font-family: 'HarmonyOS Sans SC'; src: url('assets/fonts/HarmonyOS_SansSC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'HarmonyOS Sans SC'; src: url('assets/fonts/HarmonyOS_SansSC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+    @font-face { font-family: 'HarmonyOS Sans TC'; src: url('assets/fonts/HarmonyOS_SansTC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
+    @font-face { font-family: 'HarmonyOS Sans TC'; src: url('assets/fonts/HarmonyOS_SansTC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+
     :root {
       --ink: #f4f6ff;
       --muted: #a9b1c8;
@@ -30,8 +39,15 @@
       --danger: #fb7185;
       --danger-bg: rgba(251, 113, 133, .1);
       --shadow: 0 18px 58px rgba(0, 0, 0, .26);
-      --font: "DM Sans", "Noto Sans JP", system-ui, sans-serif;
+      --font: 'HarmonyOS Sans', 'Noto Sans JP', sans-serif;
     }
+
+    :root:lang(ja) { --font: 'HarmonyOS Sans', 'Noto Sans JP', sans-serif; }
+    :root:lang(en) { --font: 'HarmonyOS Sans', sans-serif; }
+    :root:lang(zh-CN) { --font: 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif; }
+    :root:lang(zh-TW) { --font: 'HarmonyOS Sans TC', 'Microsoft JhengHei', sans-serif; }
+    :root:lang(ko) { --font: 'HarmonyOS Sans', 'Noto Sans KR', sans-serif; }
+    :root:lang(ru) { --font: 'HarmonyOS Sans', sans-serif; }
 
     html[data-theme="light"] {
       --ink: #17213e;
@@ -964,9 +980,9 @@
         ['新しい個人識別子','New user ID','新用户 ID','新使用者 ID','새 사용자 ID','Новый ID пользователя'],
         ['初期パスワード','Temporary password','初始密码','初始密碼','초기 비밀번호','Временный пароль'],
         ['個人識別子','User ID','用户 ID','使用者 ID','사용자 ID','ID пользователя'],
-        ['アカウント権限（Tier）','Account tier','账户等级','帳戶等級','계정 등급','Уровень аккаунта'],
+        ['アカウント権限（Tier）', 'Account tier', '账户等级', '帳戶等級', '계정 등급', 'Уровень аккаунта'],
+        ['対象階層（Tier）', 'Target tier', '适用等级', '適用等級', '대상 등급', 'Целевой уровень'],
         ['アカウントを発行','Create account','创建账户','建立帳戶','계정 생성','Создать аккаунт'],
-        ['すべての項目を入力してください。','Please complete all fields.','请填写所有字段。','請填寫所有欄位。','모든 항목을 입력해 주세요.','Заполните все поля.'],
         ['ユーザーカードを選択し、確認のうえ仮パスワードを設定します。','Select a user card, confirm, and set a temporary password.','选择用户卡片并确认，然后设置临时密码。','選取使用者卡片並確認後，設定臨時密碼。','사용자 카드를 선택하고 확인 후 임시 비밀번호를 설정합니다.','Выберите карточку пользователя, подтвердите действие и задайте временный пароль.'],
         ['一覧から選んだユーザーのパスワードを安全に再設定します。','Safely reset the password for a user selected from the list.','安全地重置列表中所选用户的密码。','清單中選取的使用者可安全地重設密碼。','목록에서 선택한 사용자의 비밀번호를 안전하게 재설정합니다.','Безопасный сброс пароля пользователя, выбранного из списка.'],
         ['ユーザー一覧','User directory','用户列表','使用者清單','사용자 목록','Список пользователей'],
@@ -984,7 +1000,19 @@
         ['新規登録ではコンテンツIDを空欄にしてください。','Leave the content ID blank to create a new item.','新建时请将内容 ID 留空。','新增時請將內容 ID 留空。','새 항목은 콘텐츠 ID를 비워 두세요.','Для новой записи оставьте ID контента пустым.'],
         ['コンテンツID（上書き更新する場合のみ）','Content ID (only for updates)','内容 ID（仅更新时填写）','內容 ID（僅更新時填寫）','콘텐츠 ID (수정 시에만)','ID контента (только для обновления)'],
         ['空欄で新規作成','Leave blank to create new','留空以新建','留空以新增','비우면 새로 생성','Оставьте пустым для создания'],
-        ['対象階層（Tier）','Target tier','适用等级','適用等級','대상 등급','Целевой уровень'],
+        ['All supported', 'All supported', '全部支持', '全部支援', '모두 지원', 'Все поддерживаемые'],
+        ['show', 'Show', '显示', '顯示', '표시', 'Показать'],
+        ['hide', 'Hide', '隐藏', '隱藏', '숨기기', 'Скрыть'],
+        ['例: 1', 'e.g., 1', '例：1', '例：1', '예: 1', 'Например: 1'],
+        ['例: download', 'e.g., download', '例：download', '例：download', '예: download', 'Например: download'],
+        ['例: APP_KIRYU', 'e.g., APP_KIRYU', '例：APP_KIRYU', '例：APP_KIRYU', '예: APP_KIRYU', 'Например: APP_KIRYU'],
+        ['ID未設定', 'ID not set', '未设置 ID', '未設定 ID', 'ID 미설정', 'ID не задан'],
+        ['コード未設定', 'Code not set', '未设置代码', '未設定代碼', '코드 미설정', 'Код не задан'],
+        ['不明', 'Unknown', '未知', '未知', '알 수 없음', 'Неизвестно'],
+        ['対象ユーザーを特定できませんでした。', 'Could not identify the target user.', '无法识别目标用户。', '無法識別目標使用者。', '대상 사용자를 식별할 수 없습니다.', 'Не удалось определить целевого пользователя.'],
+        ['対象コードを特定できませんでした。', 'Could not identify the target code.', '无法识别目标代码。', '無法識別目標代碼。', '대상 코드를 식별할 수 없습니다.', 'Не удалось определить целевой код.'],
+        ['対象階層: ', 'Target tier: ', '适用等级：', '適用等級：', '대상 등급: ', 'Целевой уровень: '],
+        ['このコンテンツ', 'This content', '此内容', '此內容', '이 콘텐츠', 'Этот контент'],
         ['表示設定','Visibility','显示设置','顯示設定','표시 설정','Видимость'],
         ['価格（ポイント）','Price (points)','价格（积分）','價格（點數）','가격 (포인트)','Цена (баллы)'],
         ['解禁時間','Release time','解锁时间','解鎖時間','공개 시간','Время открытия'],
@@ -1023,7 +1051,6 @@
         ['コード詳細','Code details','代码详情','代碼詳細資料','코드 상세','Сведения о коде'],
         ['アクティベーションコード','Activation code','激活码','啟用碼','활성화 코드','Код активации'],
         ['タイトル','Title','标题','標題','제목','Название'],
-        ['対象階層','Target tier','适用等级','適用等級','대상 등급','Целевой уровень'],
         ['利用状態','Usage status','使用状态','使用狀態','이용 상태','Статус использования'],
         ['使用済み','Used','已使用','已使用','사용됨','Использован'],
         ['利用可能','Available','可用','可用','사용 가능','Доступен'],
@@ -1103,11 +1130,13 @@
         ['保存できませんでした。','Could not save.','无法保存。','無法儲存。','저장할 수 없습니다.','Не удалось сохранить.'],
         ['引き換えに失敗しました。','Redemption failed.','兑换失败。','兌換失敗。','교환에 실패했습니다.','Активация не удалась.'],
         ['アカウントを完全に削除しました。','Account permanently deleted.','账户已永久删除。','帳戶已永久刪除。','계정이 완전히 삭제되었습니다.','Аккаунт полностью удалён.'],
-        ['コードを無効化しますか？','Revoke this code?','要撤销此代码吗？','要撤銷此代碼嗎？','이 코드를 비활성화하시겠습니까?','Отозвать этот код?'],
+        ['削除に失敗しました。','Could not delete.','删除失败。','刪除失敗。','삭제하지 못했습니다.','Не удалось удалить.'],
+        ['無効化に失敗しました。','Could not revoke.','撤销失败。','撤銷失敗。','비활성화하지 못했습니다.','Не удалось отозвать.'],
+        ['無効化しますか？','Revoke this item?','要撤销此项目吗？','要撤銷此項目嗎？','이 항목을 비활성화하시겠습니까?','Отозвать этот элемент?'],
         ['コードを確認','Check code','检查代码','檢查代碼','코드 확인','Проверить код'],
         ['コードの状態','Code status','代码状态','代碼狀態','코드 상태','Статус кода'],
         ['コードをリセットしました。','Code has been reset.','代码已重置。','代碼已重設。','코드가 재설정되었습니다.','Код сброшен.'],
-        ['コードを未使用状態に戻しますか？','Reset this code to unused?','要将此代码重置为未使用吗？','要將此代碼重設為未使用嗎？','이 코드를 미사용으로 재설정하시겠습니까?','Сбросить этот код на «Не использован»?'],
+        ['コードを未使用状態に戻しますか？','Reset this code to unused?','要将此代码重置为未使用吗？','要將此代码重设为未使用嗎？','이 코드를 미사용으로 재설정하시겠습니까?','Сбросить этот код на «Не использован»?'],
         ['入力エラー','Input error','输入错误','輸入錯誤','입력 오류','Ошибка ввода'],
         ['権限の変更','Change role','更改权限','變更權限','권한 변경','Изменить роль'],
         ['削除の確認','Confirm deletion','确认删除','確認刪除','삭제 확인','Подтверждение удаления'],
@@ -1161,7 +1190,19 @@
         ['アカウントを完全に削除しました。','Account permanently deleted.','账户已永久删除。','帳戶已永久刪除。','계정이 완전히 삭제되었습니다.','Аккаунт полностью удалён.'],
         ['削除に失敗しました。','Could not delete.','删除失败。','刪除失敗。','삭제하지 못했습니다.','Не удалось удалить.'],
         ['無効化に失敗しました。','Could not revoke.','撤销失败。','撤銷失敗。','비활성화하지 못했습니다.','Не удалось отозвать.'],
-        ['無効化しますか？','Revoke this item?','要撤销此项目吗？','要撤銷此項目嗎？','이 항목을 비활성화하시겠습니까?','Отозвать этот элемент?']
+        ['無効化しますか？','Revoke this item?','要撤销此项目吗？','要撤銷此項目嗎？','이 항목을 비활성화하시겠습니까?','Отозвать этот элемент?'],
+        ['ACCOUNT CONTROL', 'ACCOUNT CONTROL', '账户管理', '帳戶管理', '계정 관리', 'УПРАВЛЕНИЕ АККАУНТОМ'],
+        ['PASSWORD RESET', 'PASSWORD RESET', '重置密码', '重設密碼', '비밀번호 재설정', 'СБРОС ПАРОЛЯ'],
+        ['USER DIRECTORY', 'USER DIRECTORY', '用户目录', '使用者目錄', '사용자 디렉토리', 'КАТАЛОГ ПОЛЬЗОВАТЕЛЕЙ'],
+        ['CONTENT CATALOG', 'CONTENT CATALOG', '内容目录', '內容目錄', '콘텐츠 카탈로그', 'КАТАЛОГ КОНТЕНТА'],
+        ['ISSUE REDEMPTION CODE', 'ISSUE REDEMPTION CODE', '发放兑换码', '發放兌換碼', '교환 코드 발급', 'ВЫПУСК КОДА АКТИВАЦИИ'],
+        ['CODE DIRECTORY', 'CODE DIRECTORY', '兑换码目录', '兌換碼目錄', '코드 디렉토리', 'КАТАЛОГ КОДОВ'],
+        ['CREATE ACCOUNT', 'CREATE ACCOUNT', '创建账户', '建立帳戶', '계정 생성', 'СОЗДАНИЕ АККАУНТА'],
+        ['Administrator console', 'Administrator console', '管理员控制台', '管理員主控台', '관리자 콘솔', 'Консоль администратора'],
+        ['Standard tier', 'Standard tier', '标准等级', '標準等級', '스탠더드 등급', 'Стандартный уровень'],
+        ['Professional tier', 'Professional tier', '专业等级', '專業等級', '프로페셔널 등급', 'Профессиональный уровень'],
+        ['Enforcement Administrator', 'Enforcement Administrator', '执法管理员', '執法管理員', '집행 관리자', 'Администратор исполнения'],
+        ['MANAGEMENT CONSOLE', 'MANAGEMENT CONSOLE', '管理控制台', '管理主控台', '관리 콘솔', 'ПАНЕЛЬ УПРАВЛЕНИЯ']
       ];
       const translations = Object.fromEntries(rows.map(([source, ...values]) => [source, values]));
       const textState = new WeakMap();
@@ -1201,11 +1242,15 @@
         const roleChanged = source.match(/^権限を「(.*?)」に変更しました。$/);
         if (roleChanged) return `${translateValue('権限を変更', language)}: ${roleChanged[1]}`;
         const passwordReset = source.match(/^「(.*?)」のパスワードをリセットしますか？$/);
-        if (passwordReset) return `${translateValue('パスワードをリセットしますか？', language)} (${passwordReset[1]})`;
+        if (passwordReset) return `${translateValue('パスワードをリセットしますか？', language)} (${translateValue(passwordReset[1], language)})`;
         const deleteConfirm = source.match(/^完全に削除する場合は対象ID「(.*?)」を入力してください。$/);
-        if (deleteConfirm) return `${translateValue('完全に削除する場合は対象ID', language)} "${deleteConfirm[1]}"`;
+        if (deleteConfirm) return `${translateValue('完全に削除する場合は対象ID', language)} "${translateValue(deleteConfirm[1], language)}"`;
         const revokeConfirm = source.match(/^「(.*?)」を無効化しますか？$/);
-        if (revokeConfirm) return `${translateValue('無効化しますか？', language)} (${revokeConfirm[1]})`;
+        if (revokeConfirm) return `${translateValue('無効化しますか？', language)} (${translateValue(revokeConfirm[1], language)})`;
+        const commError = source.match(/^通信エラー（(.*)）$/);
+        if (commError) return `${translateValue('通信エラー', language)} (${commError[1]})`;
+        const targetTierMatch = source.match(/^対象階層: (.*)$/);
+        if (targetTierMatch) return `${translateValue('対象階層: ', language)}${translateValue(targetTierMatch[1], language)}`;
         const issued = source.match(/^コードを発行しました（(.*)）$/);
         if (issued) return `${translateValue('コードを発行しました（', language)}${issued[1]})`;
         const saved = source.match(/^登録しました（コンテンツID: (.*)）$/);
