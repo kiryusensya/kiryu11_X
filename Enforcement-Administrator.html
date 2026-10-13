@@ -352,7 +352,7 @@
     .code-search svg { flex: 0 0 auto; width: 18px; height: 18px; }
     .code-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; }
     .code-search input::placeholder { color: var(--muted); opacity: .78; }
-    .content-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .content-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 15px; }
     .content-code-card { display: flex; min-width: 0; flex-direction: column; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--surface-raised) 78%, transparent); color: var(--ink); text-align: left; cursor: pointer; transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
     .content-code-card:hover, .content-code-card:focus-visible { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 62%, var(--line)); box-shadow: 0 16px 36px rgba(0,0,0,.2); outline: none; }
     .content-code-media { display: grid; width: 100%; aspect-ratio: 16 / 9; place-items: center; overflow: hidden; background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 24%, var(--surface)), color-mix(in srgb, var(--aqua) 11%, var(--surface))); color: var(--accent); font-size: 34px; }
@@ -377,7 +377,7 @@
     .main { min-width: 0; }
     .panel, .card, .form-grid, .management-layout, .code-workspace { min-width: 0; }
     @media (max-width: 880px) {
-      .content-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
       .code-workspace { grid-template-columns: 1fr; }
       .code-workspace .directory-card .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 360px; }
     }
@@ -1648,5 +1648,3 @@
   </script>
 </body>
 </html>
-
-
