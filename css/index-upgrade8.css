@@ -24,7 +24,7 @@
 .upgrade8-page .upgrade8-language .lang-list{position:absolute!important;left:auto!important;right:0!important;bottom:auto!important;top:calc(100% + 10px)!important;width:180px!important;margin:0!important;background:rgba(9,27,31,.96)!important;border:1px solid rgba(172,255,237,.2)!important;backdrop-filter:blur(24px);box-shadow:0 18px 55px rgba(0,0,0,.42)}
 .upgrade8-page[data-theme="light"] .upgrade8-language .lang-list{background:rgba(250,255,253,.97)!important}
 .upgrade8-page .upgrade8-language .lang-list li{color:var(--modal-text-main)!important}
-.upgrade8-page .account-dropdown{z-index:700!important;background:rgba(9,27,31,.96)!important;border:1px solid rgba(172,255,237,.19);backdrop-filter:blur(28px);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.upgrade8-page .account-dropdown{position:fixed!important;top:82px!important;right:clamp(20px,5vw,76px)!important;left:auto!important;z-index:700!important;background:rgba(9,27,31,.96)!important;border:1px solid rgba(172,255,237,.19);backdrop-filter:blur(28px);box-shadow:0 24px 70px rgba(0,0,0,.45)}
 .upgrade8-page[data-theme="light"] .account-dropdown{background:rgba(250,255,253,.97)!important}
 .upgrade8-page body .mobile-store-view{display:block!important;position:relative;z-index:2;width:min(1460px,100%);margin:0 auto;padding:clamp(120px,16vh,178px) clamp(20px,6.5vw,100px) 96px!important}
 .upgrade8-page .mobile-store-view::before{content:"KIRYU11  /  DIGITAL LIBRARY";display:block;margin:0 0 18px;color:#76d8bf;font-size:10px;font-weight:800;letter-spacing:.27em}
@@ -63,6 +63,7 @@
 .upgrade8-page body.account-is-banned:not(.account-page-active) .mobile-store-view{display:none!important}
 .upgrade8-page .mobile-store-view:empty::after{content:"";display:block}
 @media(max-width:768px){
+ .upgrade8-page .account-dropdown{top:68px!important;right:5%!important;width:min(90vw,420px)!important}
  .upgrade8-page .rgl-header{top:14px!important;right:16px!important;gap:7px!important}
  .upgrade8-page .rgl-header #brandHeaderActions{gap:7px}
  .upgrade8-page .theme-pill,.upgrade8-page .upgrade8-language #langTrigger{width:42px;min-width:42px;height:42px!important;padding:0 10px!important}
