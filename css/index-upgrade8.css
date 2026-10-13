@@ -142,3 +142,20 @@ html.upgrade8-page:lang(ko){--font-stack:'Upgrade8 Latin','Noto Sans KR',sans-se
  .upgrade8-page .upgrade8-error-controls button{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.upgrade8-page .upgrade8-help-card,.upgrade8-page .upgrade8-link-card,.upgrade8-page .upgrade8-help-nav a{transition:none}}
+
+/* Support is available on demand in a dedicated modal. */
+.upgrade8-page .upgrade8-support-modal[hidden]{display:none!important}
+.upgrade8-page .upgrade8-support-modal{position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;padding:clamp(10px,3vh,28px);background:rgba(3,10,20,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;transition:opacity .24s ease}
+.upgrade8-page[data-theme="light"] .upgrade8-support-modal{background:rgba(20,41,68,.42)}
+.upgrade8-page .upgrade8-support-modal.is-open{opacity:1}
+.upgrade8-page .upgrade8-support-modal-panel{position:relative;width:min(1100px,100%);max-height:92vh;overflow:hidden;border:1px solid rgba(130,178,255,.27);border-radius:30px;background:linear-gradient(145deg,rgba(19,39,66,.97),rgba(11,23,40,.98));box-shadow:0 36px 120px rgba(0,0,0,.54);transform:translateY(14px) scale(.985);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.upgrade8-page[data-theme="light"] .upgrade8-support-modal-panel{background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(237,244,255,.98));box-shadow:0 36px 100px rgba(36,78,143,.24)}
+.upgrade8-page .upgrade8-support-modal.is-open .upgrade8-support-modal-panel{transform:translateY(0) scale(1)}
+.upgrade8-page .upgrade8-help-center{width:100%;max-height:92vh;overflow:auto;overscroll-behavior:contain;padding:68px clamp(18px,4vw,44px) 30px;scrollbar-color:rgba(100,160,240,.45) transparent}
+.upgrade8-page .upgrade8-support-close{position:absolute;top:14px;right:16px;z-index:2;display:grid;width:42px;height:42px;place-items:center;border:1px solid rgba(135,180,247,.2);border-radius:50%;background:rgba(95,145,210,.13);color:var(--modal-text-main);font-size:28px;line-height:1;cursor:pointer;transition:transform .2s,background .2s}
+.upgrade8-page .upgrade8-support-close:hover{transform:rotate(90deg);background:rgba(60,132,241,.25)}
+.upgrade8-page .upgrade8-support-close:focus-visible{outline:3px solid #58a1ff;outline-offset:3px}
+.upgrade8-page .upgrade8-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.upgrade8-page .upgrade8-help-section{scroll-margin-top:12px}
+@media(max-width:768px){.upgrade8-page .upgrade8-support-modal{padding:8px}.upgrade8-page .upgrade8-support-modal-panel,.upgrade8-page .upgrade8-help-center{max-height:94vh;border-radius:22px}.upgrade8-page .upgrade8-help-center{padding:60px 14px 20px}}
+@media(prefers-reduced-motion:reduce){.upgrade8-page .upgrade8-support-modal,.upgrade8-page .upgrade8-support-modal-panel,.upgrade8-page .upgrade8-support-close{transition:none}}
