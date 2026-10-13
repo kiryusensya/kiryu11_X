@@ -1,6 +1,16 @@
 /* kiryu11 X 8.0 — standalone liquid interface skin.
    The source page markup and shared scripts remain intact. */
-:root.upgrade8-page{color-scheme:dark;--bg-color:#071318;--card-bg:rgba(17,40,44,.72);--card-border:rgba(168,255,235,.18);--modal-text-main:#effffb;--modal-text-sub:#9ebbb7;--primary:#55e2c3;--success-text-green:#55e2c3;--shadow-soft:0 24px 70px rgba(0,0,0,.34);--sidebar-width:0px;--font-stack:'DM Sans','Noto Sans JP','HarmonyOS Sans',sans-serif;background:#071318;color:#effffb}
+/* Use HarmonyOS Sans for Latin/digits and let the selected CJK font render its script. */
+@font-face{font-family:'Upgrade8 Latin';src:url('../assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff');font-weight:400;font-style:normal;unicode-range:U+0000-024F,U+0400-052F,U+1E00-1EFF}
+@font-face{font-family:'Upgrade8 Latin';src:url('../assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff');font-weight:500;font-style:normal;unicode-range:U+0000-024F,U+0400-052F,U+1E00-1EFF}
+@font-face{font-family:'Upgrade8 Latin';src:url('../assets/fonts/HarmonyOS_Sans_Bold.woff') format('woff');font-weight:700;font-style:normal;unicode-range:U+0000-024F,U+0400-052F,U+1E00-1EFF}
+html.upgrade8-page:lang(ja){--font-stack:'Upgrade8 Latin','Noto Sans JP',sans-serif}
+html.upgrade8-page:lang(en),html.upgrade8-page:lang(ru){--font-stack:'Upgrade8 Latin','HarmonyOS Sans',sans-serif}
+html.upgrade8-page:lang(zh){--font-stack:'Upgrade8 Latin','HarmonyOS Sans SC','Microsoft YaHei',sans-serif}
+html.upgrade8-page:lang(zh-TW){--font-stack:'Upgrade8 Latin','HarmonyOS Sans TC','Microsoft JhengHei',sans-serif}
+html.upgrade8-page:lang(ko){--font-stack:'Upgrade8 Latin','Noto Sans KR',sans-serif}
+
+:root.upgrade8-page{color-scheme:dark;--bg-color:#071318;--card-bg:rgba(17,40,44,.72);--card-border:rgba(168,255,235,.18);--modal-text-main:#effffb;--modal-text-sub:#9ebbb7;--primary:#55e2c3;--success-text-green:#55e2c3;--shadow-soft:0 24px 70px rgba(0,0,0,.34);--sidebar-width:0px;--font-stack:'Upgrade8 Latin','HarmonyOS Sans',sans-serif;background:#071318;color:#effffb}
 :root.upgrade8-page[data-theme="light"]{color-scheme:light;--bg-color:#eaf4f1;--card-bg:rgba(255,255,255,.68);--card-border:rgba(30,110,99,.2);--modal-text-main:#132c2a;--modal-text-sub:#587672;--primary:#078b76;--success-text-green:#078b76;--shadow-soft:0 24px 70px rgba(35,90,80,.12);background:#eaf4f1;color:#132c2a}
 .upgrade8-page *, .upgrade8-page *::before,.upgrade8-page *::after{box-sizing:border-box}
 .upgrade8-page body{display:block!important;height:auto!important;min-height:100vh;overflow:auto!important;background:radial-gradient(ellipse at 78% -8%,rgba(40,127,114,.29),transparent 45%),radial-gradient(ellipse at 4% 42%,rgba(19,98,112,.18),transparent 38%),linear-gradient(150deg,#071318,#0a191d 55%,#101d22)!important;color:var(--modal-text-main);font-family:var(--font-stack)}
@@ -14,6 +24,10 @@
 .upgrade8-page .mobile-nav-overlay{display:none!important}
 .upgrade8-page .rgl-header{position:absolute!important;inset:22px clamp(20px,5vw,76px) auto auto!important;width:auto!important;height:auto!important;padding:0!important;display:flex!important;align-items:center;justify-content:flex-end;gap:11px!important;z-index:500!important;background:transparent!important;pointer-events:auto!important}
 .upgrade8-page .rgl-header>*{pointer-events:auto!important}
+
+.upgrade8-page .upgrade8-support-tab{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 17px;border:1px solid rgba(172,255,237,.2);border-radius:999px;background:rgba(16,42,45,.5);color:var(--modal-text-main);font:700 13px var(--font-stack);text-decoration:none;white-space:nowrap;backdrop-filter:blur(22px);transition:transform .28s,border-color .28s,background .28s}
+.upgrade8-page .upgrade8-support-tab:hover{transform:translateY(-2px);border-color:rgba(109,255,221,.55);background:rgba(73,219,183,.13)}
+.upgrade8-page[data-theme="light"] .upgrade8-support-tab{background:rgba(255,255,255,.55)}
 .upgrade8-page #brandHeaderActions{display:flex!important;align-items:center;gap:11px}
 .upgrade8-page .theme-pill{width:46px;height:46px;border:1px solid rgba(172,255,237,.2)!important;background:rgba(16,42,45,.66)!important;color:#eafff9!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 12px 34px rgba(0,0,0,.2);transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
 .upgrade8-page[data-theme="light"] .theme-pill{background:rgba(255,255,255,.66)!important;color:#174840!important}
