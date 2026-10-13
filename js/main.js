@@ -77,6 +77,13 @@ async function safeFetch(bodyObj) {
   }
 }
 
+function openDedicatedVideo(itemCode, targetToken = '') {
+    const videoUrl = new URL('videos.html', window.location.href);
+    videoUrl.searchParams.set('code', itemCode);
+    if (targetToken) videoUrl.searchParams.set('target', targetToken);
+    window.open(videoUrl.toString(), '_blank', 'noopener,noreferrer');
+}
+
 const formatDisplayCode = (code) => {
   if (!code) return "";
   const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -780,7 +787,7 @@ function setupEventListeners() {
             // 解禁直後は一覧取得時の targetUrl が null のままなので、サーバー側で最新状態を再判定して取得する。
             const isYouTube = Boolean(targetUrl && (targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be')));
             if (isYouTube) {
-               window.open(`videos.html?code=${selectedHeroItem.code}&target=${encodeURIComponent(targetUrl)}`, '_blank');
+               window.open(targetUrl, '_blank', 'noopener,noreferrer');
             } else {
                 const token = "";
                 window.open(`/api/proxy?type=download&code=${selectedHeroItem.code}`, '_blank');
@@ -1397,22 +1404,21 @@ function openManageModal(item) {
                 btn: actionBtn, 
                 releaseDate: subReleaseDate, 
                 expireDate: subExpireDate,
-                url: sub.url, 
+                url: sub.url,
+                mediaType: sub.mediaType,
                 label: btnLabel 
             });
         } else {
             // 時間の縛りが一切ない（最初からずっとダウンロード可能）場合
             actionBtn.innerHTML = btnLabel;
             actionBtn.onclick = () => {
-                const isYouTube = sub.url && (sub.url.includes('youtube.com') || sub.url.includes('youtu.be'));
-                if (isYouTube) {
-                    // YouTube等の動画リンクはプロキシを通さず直接開く（または自前のプレイヤー画面を開く）
-                    window.open(sub.url, '_blank');
+                if (sub.mediaType === 'video') {
+                    openDedicatedVideo(item.code, sub.url);
+                } else if (sub.url && (sub.url.includes('youtube.com') || sub.url.includes('youtu.be'))) {
+                    window.open(sub.url, '_blank', 'noopener,noreferrer');
                 } else {
-                    // 通常のファイルはAPIプロキシを経由して安全にダウンロード
-                    const token = "";
                     const dlUrl = `/api/proxy?type=download&code=${item.code}&target=${encodeURIComponent(sub.url)}`;
-                    window.open(dlUrl, '_blank');
+                    window.open(dlUrl, '_blank', 'noopener,noreferrer');
                 }
             };
         }
@@ -1449,13 +1455,13 @@ function openManageModal(item) {
                     tData.btn.style.cursor = 'pointer';
                     tData.btn.innerHTML = tData.label; 
                     tData.btn.onclick = () => {
-                    const isYouTube = tData.url && (tData.url.includes('youtube.com') || tData.url.includes('youtu.be'));
-                    if (isYouTube) {
-                        window.open(`videos.html?code=${item.code}&target=${encodeURIComponent(tData.url)}`, '_blank');
+                    if (tData.mediaType === 'video') {
+                        openDedicatedVideo(item.code, tData.url);
+                    } else if (tData.url && (tData.url.includes('youtube.com') || tData.url.includes('youtu.be'))) {
+                        window.open(tData.url, '_blank', 'noopener,noreferrer');
                     } else {
-                        const token = "";
                         const dlUrl = `/api/proxy?type=download&code=${item.code}&target=${encodeURIComponent(tData.url)}`;
-                        window.open(dlUrl, '_blank');
+                        window.open(dlUrl, '_blank', 'noopener,noreferrer');
                     }
                 };
                 }else {
@@ -1495,13 +1501,13 @@ function openManageModal(item) {
                 tData.btn.style.cursor = 'pointer';
                 tData.btn.innerHTML = tData.label; 
                 tData.btn.onclick = () => {
-                        const isYouTube = tData.url && (tData.url.includes('youtube.com') || tData.url.includes('youtu.be'));
-                        if (isYouTube) {
-                            window.open(`videos.html?code=${item.code}&target=${encodeURIComponent(tData.url)}`, '_blank');
+                        if (tData.mediaType === 'video') {
+                            openDedicatedVideo(item.code, tData.url);
+                        } else if (tData.url && (tData.url.includes('youtube.com') || tData.url.includes('youtu.be'))) {
+                            window.open(tData.url, '_blank', 'noopener,noreferrer');
                         } else {
-                            const token = "";
                             const dlUrl = `/api/proxy?type=download&code=${item.code}&target=${encodeURIComponent(tData.url)}`;
-                            window.open(dlUrl, '_blank');
+                            window.open(dlUrl, '_blank', 'noopener,noreferrer');
                         }
                     };
             }
@@ -2348,7 +2354,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
                             // 解禁直後は一覧取得時の targetUrl が null のままなので、サーバー側で最新状態を再判定して取得する。
                             const isYouTube = Boolean(targetUrl && (targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be')));
                             if (isYouTube) {
-                                window.open(`videos.html?code=${item.code}&target=${encodeURIComponent(targetUrl)}`, '_blank');
+                                window.open(targetUrl, '_blank', 'noopener,noreferrer');
                             } else {
                                 const token = "";
                                 window.open(`/api/proxy?type=download&code=${item.code}`, '_blank');
