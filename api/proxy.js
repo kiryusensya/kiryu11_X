@@ -1,1017 +1,1181 @@
 import { createClient } from '@supabase/supabase-js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
-const requestCounts = new Map();
-const RATE_LIMIT_WINDOW = 60 * 1000;
-const MAX_REQUESTS = 100;
+/*
+ * Vercel serverless API proxy for the kiryu11 dashboard and client application.
+ * Required environment variables:
+ *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, JWT_SECRET
+ * Optional environment variables:
+ *   APP_TIER=enterprise|standard (defaults to enterprise, preserving the existing app)
+ *   APP_ORIGIN=https://your-app.example
+ *   CORS_ALLOWED_ORIGINS=https://a.example,https://b.example
+ *   COOKIE_SAME_SITE=Lax|None|Strict (None requires HTTPS)
+ *
+ * Existing Supabase tables/columns used by this file are retained.
+ */
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const JWT_SECRET = process.env.JWT_SECRET;
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !JWT_SECRET) {
+  throw new Error('FATAL ERROR: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, JWT_SECRET are required.');
+}
+if (JWT_SECRET.length < 32) console.warn('JWT_SECRET should be at least 32 characters for production security.');
 
-if (!supabaseUrl || !supabaseKey || !JWT_SECRET) {
-  throw new Error("FATAL ERROR: 必須の環境変数が設定されていません。");
+const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  global: { headers: { 'X-Client-Info': 'kiryu11-api-proxy' } }
+});
+
+const SESSION_COOKIE = 'user_session_token';
+const ADMIN_SESSION_COOKIE = 'admin_token';
+const ADMIN_UI_COOKIE = 'admin_logged_in';
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const MAX_BODY_BYTES = 1024 * 1024;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 100;
+const RATE_LIMIT_MAX_KEYS = 20_000;
+const requestCounts = new Map();
+let lastRateLimitSweep = Date.now();
+const APP_TIER = String(process.env.APP_TIER || 'enterprise').trim().toLowerCase() === 'standard'
+  ? 'standard'
+  : 'enterprise';
+const COOKIE_SAME_SITE = String(process.env.COOKIE_SAME_SITE || 'Lax').trim();
+const VALID_SAME_SITE = new Set(['Lax', 'Strict', 'None']);
+if (!VALID_SAME_SITE.has(COOKIE_SAME_SITE)) {
+  throw new Error('COOKIE_SAME_SITE must be Lax, Strict, or None.');
+}
+if (COOKIE_SAME_SITE === 'None' && !IS_PRODUCTION) {
+  throw new Error('COOKIE_SAME_SITE=None requires NODE_ENV=production (Secure cookies).');
 }
 
-const supabase = createClient(supabaseUrl, supabaseKey);
-
-// アカウント階層ポリシー
-const normalizeAccountTier = (value) => {
-  const v = String(value || '').trim().toLowerCase();
-  if (v === 'x' || v === 'enterprise') return 'enterprise';
-  return 'standard';
-};
-
-const getAccountTypeLabel = (tier, isAdmin = false) => {
-  if (isAdmin) return 'Enforcement Administrator';
-  return normalizeAccountTier(tier) === 'enterprise' ? 'X' : 'S';
-};
-
-const ALLOWED_ORIGINS = [
+const DEFAULT_ALLOWED_ORIGINS = [
   'https://kiryu11.vercel.app',
   'https://kiryu11-x.vercel.app',
   'http://localhost:3000'
 ];
+const ALLOWED_ORIGINS = new Set([
+  ...DEFAULT_ALLOWED_ORIGINS,
+  process.env.APP_ORIGIN,
+  ...(process.env.CORS_ALLOWED_ORIGINS || '').split(',')
+].map(value => String(value || '').trim().replace(/\/$/, '')).filter(Boolean));
 
-const SESSION_COOKIE = 'user_session_token';
-const ADMIN_SESSION_COOKIE = 'admin_token';
-const isProduction = process.env.NODE_ENV === 'production';
-const sessionCookie = (name, value, maxAge) =>
-  `${name}=${value}; HttpOnly; ${isProduction ? 'Secure; ' : ''}SameSite=Lax; Path=/; Max-Age=${maxAge}`;
-
-const parseCookies = (header = '') => Object.fromEntries(
-  header.split(';').map(part => {
-    const separator = part.indexOf('=');
-    return separator === -1
-      ? [part.trim(), '']
-      : [part.slice(0, separator).trim(), decodeURIComponent(part.slice(separator + 1).trim())];
-  }).filter(([name]) => name)
-);
-
-const isSafeDownloadUrl = (value) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && url.hostname !== 'localhost' &&
-      url.hostname !== '127.0.0.1' && url.hostname !== '[::1]';
-  } catch {
-    return false;
-  }
+const json = (res, status, payload) => res.status(status).json({
+  ...(payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : { data: payload }),
+  serverTime: Date.now()
+});
+const fail = (res, status, message, extra = {}) => json(res, status, { success: false, message, ...extra });
+const asString = (value, max = 500) => (typeof value === 'string' || typeof value === 'number')
+  ? String(value).trim().slice(0, max)
+  : '';
+const normalizeTier = value => {
+  const tier = asString(value, 40).toLowerCase();
+  if (['x', 'enterprise', 'professional'].includes(tier)) return 'enterprise';
+  if (['all', 'any'].includes(tier)) return 'all';
+  return 'standard';
 };
+const accountTypeLabel = (tier, isAdmin = false) => isAdmin
+  ? 'Enforcement Administrator'
+  : (normalizeTier(tier) === 'enterprise' ? 'X' : 'S');
+const isTruthy = value => value === true || ['true', '1', 'yes'].includes(String(value ?? '').trim().toLowerCase());
+const isFiniteDate = value => {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : null;
+};
+const languageSuffix = value => ({
+  ja: 'jp', jp: 'jp', en: 'en', zh: 'zh', 'zh-CN': 'zh', 'zh-TW': 'zh-TW', ko: 'ko', ru: 'ru'
+}[asString(value, 12)] || 'jp');
 
-export default async function handler(req, res) {
-  const origin = req.headers.origin || '';
-  if (ALLOWED_ORIGINS.includes(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
+function parseCookies(header = '') {
+  const result = {};
+  for (const part of String(header).split(';')) {
+    const index = part.indexOf('=');
+    if (index < 0) continue;
+    const name = part.slice(0, index).trim();
+    const raw = part.slice(index + 1).trim();
+    if (!name) continue;
+    try { result[name] = decodeURIComponent(raw); } catch { result[name] = raw; }
   }
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  return result;
+}
 
-  if (req.method === 'OPTIONS') return res.status(200).end();
+function makeCookie(name, value, maxAge, { httpOnly = true } = {}) {
+  const parts = [
+    `${name}=${encodeURIComponent(value)}`,
+    'Path=/',
+    `Max-Age=${Math.max(0, Math.floor(maxAge))}`,
+    `SameSite=${COOKIE_SAME_SITE}`
+  ];
+  if (IS_PRODUCTION) parts.push('Secure');
+  if (httpOnly) parts.push('HttpOnly');
+  return parts.join('; ');
+}
 
-  const originalJson = res.json;
-  res.json = function(body) {
-    if (body && typeof body === 'object' && !Array.isArray(body)) {
-      body.serverTime = Date.now();
+function clearSessionCookies(res) {
+  res.setHeader('Set-Cookie', [
+    makeCookie(SESSION_COOKIE, '', 0),
+    makeCookie(ADMIN_SESSION_COOKIE, '', 0),
+    makeCookie(ADMIN_UI_COOKIE, '', 0, { httpOnly: false })
+  ]);
+}
+
+function clientIp(req) {
+  const realIp = asString(req.headers['x-real-ip'], 100);
+  if (realIp) return realIp;
+  const forwarded = asString(req.headers['x-forwarded-for'], 500);
+  if (forwarded) return forwarded.split(',')[0].trim().slice(0, 100);
+  return asString(req.socket?.remoteAddress, 100) || 'unknown';
+}
+
+function checkRateLimit(key, now = Date.now()) {
+  if (now - lastRateLimitSweep > RATE_LIMIT_WINDOW_MS) {
+    for (const [candidate, value] of requestCounts) {
+      if (now - value.start > RATE_LIMIT_WINDOW_MS) requestCounts.delete(candidate);
     }
-    return originalJson.call(this, body);
-  };
+    lastRateLimitSweep = now;
+  }
+  let entry = requestCounts.get(key);
+  if (!entry || now - entry.start >= RATE_LIMIT_WINDOW_MS) {
+    if (requestCounts.size >= RATE_LIMIT_MAX_KEYS) {
+      const oldestKey = requestCounts.keys().next().value;
+      if (oldestKey !== undefined) requestCounts.delete(oldestKey);
+    }
+    entry = { count: 0, start: now };
+    requestCounts.set(key, entry);
+  }
+  entry.count += 1;
+  return { allowed: entry.count <= RATE_LIMIT_MAX, retryAfter: Math.max(1, Math.ceil((entry.start + RATE_LIMIT_WINDOW_MS - now) / 1000)) };
+}
+
+function getParams(req) {
+  if (req.method === 'GET') return req.query && typeof req.query === 'object' ? req.query : {};
+  if (req.method !== 'POST') return null;
+  if (typeof req.body === 'string') {
+    if (Buffer.byteLength(req.body, 'utf8') > MAX_BODY_BYTES) throw Object.assign(new Error('Request body is too large.'), { status: 413 });
+    try { return JSON.parse(req.body); } catch { throw Object.assign(new Error('Invalid JSON body.'), { status: 400 }); }
+  }
+  if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+    if (Buffer.byteLength(JSON.stringify(req.body), 'utf8') > MAX_BODY_BYTES) throw Object.assign(new Error('Request body is too large.'), { status: 413 });
+    return req.body;
+  }
+  if (req.body == null) return {};
+  throw Object.assign(new Error('A JSON object is required.'), { status: 400 });
+}
+
+function requestOriginAllowed(origin) {
+  if (!origin) return false;
+  try { return ALLOWED_ORIGINS.has(new URL(origin).origin.replace(/\/$/, '')); } catch { return false; }
+}
+
+function setCommonHeaders(req, res) {
+  const origin = asString(req.headers.origin, 500);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Max-Age', '600');
+  if (requestOriginAllowed(origin)) res.setHeader('Access-Control-Allow-Origin', new URL(origin).origin);
+  return { origin, allowed: !origin || requestOriginAllowed(origin) };
+}
+
+function isPrivateIp(address) {
+  if (isIP(address) === 4) {
+    const octets = address.split('.').map(Number);
+    const [a, b] = octets;
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 192 && b === 0) ||
+      (a === 198 && (b === 18 || b === 19 || b === 51)) ||
+      (a === 203 && b === 0) || a >= 224;
+  }
+  const normalized = address.toLowerCase().split('%')[0];
+  if (normalized === '::' || normalized === '::1' || normalized.startsWith('fc') || normalized.startsWith('fd') || normalized.startsWith('fe8') || normalized.startsWith('fe9') || normalized.startsWith('fea') || normalized.startsWith('feb')) return true;
+  if (normalized.startsWith('::ffff:')) return isPrivateIp(normalized.slice(7));
+  return false;
+}
+
+async function assertSafeHttpsUrl(value) {
+  let url;
+  try { url = new URL(value); } catch { throw new Error('Invalid URL.'); }
+  if (url.protocol !== 'https:' || url.username || url.password || !url.hostname || url.port && url.port !== '443') {
+    throw new Error('Only public HTTPS URLs are allowed.');
+  }
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+    throw new Error('Private network URLs are not allowed.');
+  }
+  const ipVersion = isIP(host);
+  if (ipVersion) {
+    if (isPrivateIp(host)) throw new Error('Private network URLs are not allowed.');
+    return url;
+  }
+  const records = await lookup(host, { all: true, verbatim: true });
+  if (!records.length || records.some(record => isPrivateIp(record.address))) {
+    throw new Error('URL host does not resolve to a public address.');
+  }
+  return url;
+}
+
+function actionUrlEntries(rawValue) {
+  if (!rawValue) return [];
+  const value = String(rawValue).trim();
+  if (!value) return [];
+  if (value.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.map((item, index) => ({
+        index,
+        url: typeof item === 'string' ? item : asString(item?.url, 4000),
+        metadata: typeof item === 'object' && item ? item : {}
+      })).filter(item => item.url) : [];
+    } catch { return []; }
+  }
+  return [{ index: 0, url: value, metadata: {} }];
+}
+
+function maskActionUrl(rawValue) {
+  const entries = actionUrlEntries(rawValue);
+  if (!entries.length) return null;
+  return JSON.stringify(entries.map(entry => {
+    let isYouTube = false;
+    try {
+      const url = new URL(entry.url);
+      isYouTube = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtu.be'].includes(url.hostname.toLowerCase());
+    } catch {}
+    return { ...entry.metadata, url: isYouTube ? entry.url : `__MASKED_URL__:${entry.index}` };
+  }));
+}
+
+function getYoutubeEmbedUrl(rawValue) {
+  try {
+    const url = new URL(rawValue);
+    const host = url.hostname.toLowerCase();
+    let videoId = '';
+    if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(host) && url.pathname === '/watch') videoId = url.searchParams.get('v') || '';
+    else if (['youtu.be', 'www.youtu.be'].includes(host)) videoId = url.pathname.split('/').filter(Boolean)[0] || '';
+    if (!/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) return null;
+    return `https://www.youtube.com/embed/${videoId}?rel=0`;
+  } catch { return null; }
+}
+
+async function writeAudit(adminId, actionType, target, details = {}) {
+  if (!adminId) return;
+  try {
+    await supabase.from('admin_audit_logs').insert([{
+      admin_id: adminId,
+      action_type: asString(actionType, 100),
+      target_user: target == null ? null : asString(target, 255),
+      details
+    }]);
+  } catch (error) {
+    console.error('Audit log write failed:', error?.message || error);
+  }
+}
+
+async function lookupUser(identifier, columns = '*') {
+  const key = asString(identifier, 255);
+  if (!key) return { data: null, error: null };
+  // UUID-looking IDs are accepted for compatibility; otherwise the dashboard uses email/user ID.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) {
+    const byId = await supabase.from('users').select(columns).eq('id', key).maybeSingle();
+    if (byId.data || byId.error) return byId;
+  }
+  return supabase.from('users').select(columns).eq('email', key).maybeSingle();
+}
+
+async function updateUserByIdentifier(identifier, patch, returning = 'id,email') {
+  const key = asString(identifier, 255);
+  if (!key) return { data: null, error: new Error('User identifier is required.') };
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) {
+    return supabase.from('users').update(patch).eq('id', key).select(returning).maybeSingle();
+  }
+  return supabase.from('users').update(patch).eq('email', key).select(returning).maybeSingle();
+}
+
+const CONTENT_FIELDS = new Set([
+  'target_tier', 'show/ hide', '価格', '解禁時間', '有効時間', 'アイコン', '重複',
+  'Action_url', 'Imag_Url', 'is_rare',
+  ...['ボタン', 'バンドル', 'メッセージ', 'タイトル', '詳細'].flatMap(field =>
+    ['jp', 'en', 'zh', 'zh-TW', 'ko', 'ru'].map(language => `${field}(${language})`))
+]);
+function sanitizeContentPayload(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  const clean = {};
+  for (const [key, value] of Object.entries(payload)) {
+    if (key === 'id') {
+      const id = Number(value);
+      if (!Number.isSafeInteger(id) || id < 1) return null;
+      clean.id = id;
+    } else if (CONTENT_FIELDS.has(key)) {
+      if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) clean[key] = value;
+    }
+  }
+  return clean;
+}
+
+async function sendDownload(res, startUrl) {
+  let current = startUrl;
+  for (let redirectCount = 0; redirectCount <= 4; redirectCount++) {
+    const safeUrl = await assertSafeHttpsUrl(current);
+    const response = await fetch(safeUrl, { redirect: 'manual', signal: AbortSignal.timeout(30_000) });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get('location');
+      if (!location || redirectCount === 4) return fail(res, 502, 'Too many or invalid download redirects.');
+      current = new URL(location, safeUrl).toString();
+      continue;
+    }
+    if (!response.ok) return fail(res, response.status, `File fetch failed (${response.status}).`);
+    const contentType = response.headers.get('content-type');
+    const disposition = response.headers.get('content-disposition');
+    if (contentType && /^[\w.+-]+\/[\w.+-]+(?:\s*;.*)?$/.test(contentType)) res.setHeader('Content-Type', contentType);
+    if (disposition && !/[\r\n]/.test(disposition)) res.setHeader('Content-Disposition', disposition);
+    else res.setHeader('Content-Disposition', 'attachment');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (!response.body) return res.status(200).end();
+    await pipeline(Readable.fromWeb(response.body), res);
+    return undefined;
+  }
+}
+
+async function getActionUrlForOwnedCode(userId, codeOrContentId, targetToken = '', preferYoutube = false) {
+  const { data: rows, error } = await supabase.from('histories')
+    .select('id, codes(id, content_id, アクティベーションコード, contents(Action_url, "有効時間", "解禁時間"))')
+    .eq('user_id', userId);
+  if (error) throw error;
+  const input = asString(codeOrContentId, 200);
+  const cleanedInput = input.replace(/[^a-z0-9]/gi, '').toUpperCase();
+  const row = (rows || []).find(history => {
+    const code = history.codes;
+    if (!code?.contents) return false;
+    return String(code.content_id) === input || String(code['アクティベーションコード'] || '').replace(/[^a-z0-9]/gi, '').toUpperCase() === cleanedInput;
+  });
+  if (!row?.codes?.contents) return null;
+  const content = row.codes.contents;
+  const now = Date.now();
+  if (content['有効時間'] && new Date(content['有効時間']).getTime() <= now) return null;
+  if (content['解禁時間'] && new Date(content['解禁時間']).getTime() > now) return null;
+  const entries = actionUrlEntries(content.Action_url);
+  if (!entries.length) return null;
+  if (preferYoutube) {
+    return entries.find(entry => getYoutubeEmbedUrl(entry.url))?.url || null;
+  }
+  let selected;
+  if (targetToken) {
+    const decoded = asString(targetToken, 200);
+    const match = decoded.match(/^__MASKED_URL__:(\d+)$/);
+    if (!match) return null;
+    selected = entries.find(entry => entry.index === Number(match[1]));
+  } else {
+    selected = entries[0];
+  }
+  return selected?.url || null;
+}
+
+async function claimUnusedCode(codeRow) {
+  let query = supabase.from('codes').update({ 'USED?': true }).eq('id', codeRow.id);
+  // Match the exact value read so both boolean and legacy text columns work.
+  query = codeRow['USED?'] == null ? query.is('USED?', null) : query.eq('USED?', codeRow['USED?']);
+  const { data, error } = await query.select('id').maybeSingle();
+  return { claimed: Boolean(data), error };
+}
+
+async function handleAdmin(type, params, res, authUserId) {
+  const badRequest = message => fail(res, 200, message);
+  const target = params.targetEmail || params.targetUser || params.userId || params.email;
+
+  if (type === 'admin_verify') return json(res, 200, { success: true });
+
+  if (type === 'admin_get_access_logs') {
+    const limit = Math.min(500, Math.max(1, Number.parseInt(params.limit, 10) || 100));
+    const { data, error } = await supabase.from('access_logs')
+      .select('id, created_at, ip_address, action_type, user_agent, target_code, user_id, app_tier')
+      .neq('action_type', 'admin_get_access_logs').order('created_at', { ascending: false }).limit(limit);
+    if (error) return fail(res, 200, 'ログの取得に失敗しました。');
+    const logs = (data || []).map(row => ({
+      id: row.id,
+      date: new Date(row.created_at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }),
+      ip: row.ip_address,
+      type: row.action_type,
+      code: row.target_code || '-',
+      email: row.user_id ? `ID: ${String(row.user_id).slice(0, 8)}...` : '未ログイン (GUEST)',
+      userAgent: row.user_agent,
+      appTier: row.app_tier || '不明'
+    }));
+    return json(res, 200, { success: true, logs });
+  }
+
+  if (['admin_list_users', 'admin_get_users'].includes(type)) {
+    const { data, error } = await supabase.from('users')
+      .select('id, email, points, app_tier, is_admin, banned_until')
+      .order('email', { ascending: true }).limit(1000);
+    if (error) return fail(res, 200, 'ユーザー一覧の取得に失敗しました。');
+    const users = (data || []).map(user => ({
+      id: user.id,
+      userId: user.email,
+      email: user.email,
+      points: Number(user.points) || 0,
+      tier: normalizeTier(user.app_tier),
+      accountType: accountTypeLabel(user.app_tier, user.is_admin === true),
+      isAdmin: user.is_admin === true,
+      bannedUntil: user.banned_until || null
+    }));
+    return json(res, 200, { success: true, users });
+  }
+
+  if (['admin_list_codes', 'admin_get_codes', 'admin_list_redemption_codes'].includes(type)) {
+    const limit = Math.min(1000, Math.max(1, Number.parseInt(params.limit, 10) || 500));
+    const { data, error } = await supabase.from('codes').select('*, contents(*)')
+      .order('id', { ascending: false }).limit(limit);
+    if (error) return fail(res, 200, 'コード一覧の取得に失敗しました。');
+    const codes = (data || []).map(row => {
+      const content = row.contents || {};
+      return {
+        id: row.id,
+        contentId: row.content_id,
+        code: row['アクティベーションコード'],
+        activationCode: row['アクティベーションコード'],
+        title: content['タイトル(jp)'] || content['タイトル(en)'] || `Content ${row.content_id ?? ''}`.trim(),
+        targetTier: row.target_tier || content.target_tier || 'all',
+        isUsed: isTruthy(row['USED?']),
+        isActive: isTruthy(row['有効/無効']),
+        type: row.Types || 'ONCE',
+        pointPpp: Number(row['Point PPP']) || 0,
+        createdAt: row.created_at || null
+      };
+    });
+    return json(res, 200, { success: true, codes });
+  }
+
+  if (type === 'admin_create_user') {
+    const email = asString(params.email || params.userId || params.targetEmail, 255);
+    const password = typeof params.password === 'string' ? params.password : params.newPassword;
+    const rawTier = params.target_tier ?? params.targetTier ?? params.tier ?? 'standard';
+    const requestedTier = asString(rawTier, 64).toLowerCase();
+    if (!email || !password) return badRequest('ユーザーIDとパスワードは必須です。');
+    if (password.length < 8 || password.length > 256) return badRequest('パスワードは8〜256文字で入力してください。');
+    if (['admin', 'administrator', 'enforcement administrator'].includes(requestedTier)) return fail(res, 403, '管理者権限はこの操作では付与できません。');
+    if (!['standard', 's', 'enterprise', 'x', 'professional'].includes(requestedTier)) return badRequest('アカウント種別が不正です。');
+    const appTier = normalizeTier(rawTier);
+    const { data: existing, error: checkError } = await supabase.from('users').select('id').eq('email', email).maybeSingle();
+    if (checkError) return fail(res, 500, 'ユーザーの確認に失敗しました。');
+    if (existing) return badRequest('そのIDは既に存在します。');
+    const passwordHash = await bcrypt.hash(password, 12);
+    const { data: created, error } = await supabase.from('users').insert([{
+      email, password: passwordHash, points: 0, needs_password_change: true, app_tier: appTier
+    }]).select('id').single();
+    if (error) return fail(res, 200, 'ユーザーを作成できませんでした。');
+    await writeAudit(authUserId, 'CREATE_USER', email, { tier: appTier });
+    return json(res, 200, { success: true, userId: created.id, email, message: 'OK' });
+  }
+
+  if (type === 'admin_reset_password') {
+    const newPassword = typeof params.newPassword === 'string' ? params.newPassword : '';
+    if (!target || !newPassword) return badRequest('対象ユーザーと新しいパスワードは必須です。');
+    if (newPassword.length < 8 || newPassword.length > 256) return badRequest('パスワードは8〜256文字で入力してください。');
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const { data, error } = await updateUserByIdentifier(target, { password: passwordHash, needs_password_change: true }, 'id,email');
+    if (error) return fail(res, 200, 'パスワードを更新できませんでした。');
+    if (!data) return badRequest('対象ユーザーが見つかりません。');
+    await writeAudit(authUserId, 'RESET_PASSWORD', target, {});
+    return json(res, 200, { success: true });
+  }
+
+  if (type === 'admin_ban_user') {
+    const banType = asString(params.banType, 20);
+    if (!target || !['temporary', 'permanent', 'none'].includes(banType)) return badRequest('対象ユーザーまたは停止種別が不正です。');
+    let targetDate = null;
+    if (banType === 'temporary') {
+      const raw = asString(params.banUntil, 64);
+      if (!raw) return badRequest('停止期限を指定してください。');
+      // datetime-local has no zone. The product's existing administrative UI is Japan-time based.
+      const normalized = /(?:Z|[+-]\d\d:\d\d)$/i.test(raw) ? raw : `${raw}+09:00`;
+      const date = isFiniteDate(normalized);
+      if (!date || date <= new Date()) return badRequest('未来の有効な停止期限を指定してください。');
+      targetDate = date.toISOString();
+    } else if (banType === 'permanent') {
+      targetDate = '2099-12-31T23:59:59.000Z';
+    }
+    const { data: targetUser, error: lookupError } = await lookupUser(target, 'id,is_admin');
+    if (lookupError) return fail(res, 500, '対象ユーザーを確認できませんでした。');
+    if (!targetUser) return badRequest('対象ユーザーが見つかりません。');
+    if (targetUser.is_admin) return fail(res, 403, '管理者アカウントは停止できません。');
+    const { error } = await updateUserByIdentifier(target, { banned_until: targetDate }, 'id');
+    if (error) return fail(res, 200, 'アクセス制限を更新できませんでした。');
+    await writeAudit(authUserId, 'BAN_USER', target, { banType, targetDate });
+    return json(res, 200, { success: true, bannedUntil: targetDate });
+  }
+
+  if (type === 'admin_search') {
+    if (!target) return badRequest('対象ユーザーを指定してください。');
+    const { data: user, error } = await lookupUser(target, 'id,email,points,app_tier,is_admin,banned_until');
+    if (error || !user) return badRequest('ユーザーが見つかりません。');
+    const { data: histories, error: historyError } = await supabase.from('histories')
+      .select('created_at, codes(*, contents(*))').eq('user_id', user.id)
+      .order('created_at', { ascending: false }).limit(500);
+    if (historyError) return fail(res, 500, '購入・引き換え履歴を取得できませんでした。');
+    const suffix = languageSuffix(params.lang);
+    const history = (histories || []).map(item => {
+      const code = item.codes || {};
+      const content = code.contents || {};
+      return {
+        title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '不明なコンテンツ',
+        code: code['アクティベーションコード'] || '-',
+        date: item.created_at ? new Date(item.created_at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) : ''
+      };
+    });
+    return json(res, 200, {
+      success: true, userId: user.email, email: user.email, points: Number(user.points) || 0,
+      tier: normalizeTier(user.app_tier), accountType: accountTypeLabel(user.app_tier, user.is_admin === true),
+      isAdmin: user.is_admin === true, bannedUntil: user.banned_until || null, history
+    });
+  }
+
+  if (type === 'admin_set_points') {
+    const amount = Number(params.amount);
+    if (!target || !Number.isSafeInteger(amount) || amount < 0 || amount > 2_000_000_000) return badRequest('対象ユーザーと0以上の有効なポイント数を指定してください。');
+    const { data, error } = await updateUserByIdentifier(target, { points: amount }, 'id,email');
+    if (error) return fail(res, 200, 'ポイントを更新できませんでした。');
+    if (!data) return badRequest('対象ユーザーが見つかりません。');
+    await writeAudit(authUserId, 'SET_POINTS', target, { amount });
+    return json(res, 200, { success: true, points: amount });
+  }
+
+  if (type === 'admin_set_tier') {
+    const rawTier = asString(params.targetTier ?? params.target_tier ?? params.tier, 64).toLowerCase();
+    if (!target || !rawTier) return badRequest('必要なパラメータが不足しています。');
+    if (['admin', 'administrator', 'enforcement administrator'].includes(rawTier)) return fail(res, 403, '管理者権限はこの操作では付与できません。');
+    if (!['standard', 's', 'enterprise', 'x', 'professional'].includes(rawTier)) return badRequest('アカウント種別が不正です。');
+    const tier = normalizeTier(rawTier);
+    const { data: targetUser, error: lookupError } = await lookupUser(target, 'id,is_admin');
+    if (lookupError) return fail(res, 500, '対象ユーザーを確認できませんでした。');
+    if (!targetUser) return badRequest('ユーザーが見つかりません。');
+    if (targetUser.is_admin) return fail(res, 403, '管理者アカウントの種別は変更できません。');
+    const { data, error } = await updateUserByIdentifier(target, { app_tier: tier }, 'id,email');
+    if (error) return fail(res, 200, 'アカウント種別を更新できませんでした。');
+    if (!data) return badRequest('ユーザーが見つかりません。');
+    await writeAudit(authUserId, 'SET_TIER', target, { newTier: tier });
+    return json(res, 200, { success: true, tier, message: `アカウント種別を ${accountTypeLabel(tier)} に変更しました。` });
+  }
+
+  if (type === 'admin_delete_user') {
+    if (!target || typeof params.adminPassword !== 'string' || !params.adminPassword) return badRequest('対象ユーザーと管理者パスワードが必要です。');
+    const { data: admin, error: adminError } = await supabase.from('users').select('password,is_admin').eq('id', authUserId).maybeSingle();
+    if (adminError || !admin || admin.is_admin !== true || !(await bcrypt.compare(params.adminPassword, admin.password))) {
+      return fail(res, 403, '管理者パスワードが正しくありません。');
+    }
+    const { data: user, error: lookupError } = await lookupUser(target, 'id,email,is_admin');
+    if (lookupError) return fail(res, 500, '対象ユーザーを確認できませんでした。');
+    if (!user) return badRequest('ユーザーが見つかりません。');
+    if (user.id === authUserId || user.is_admin) return fail(res, 403, '管理者アカウントは削除できません。');
+    // Remove dependent histories first for schemas without ON DELETE CASCADE.
+    const { error: historyDeleteError } = await supabase.from('histories').delete().eq('user_id', user.id);
+    if (historyDeleteError) return fail(res, 200, 'ユーザー履歴を削除できませんでした。');
+    const { error } = await supabase.from('users').delete().eq('id', user.id);
+    if (error) return fail(res, 200, 'ユーザーを削除できませんでした。');
+    await writeAudit(authUserId, 'DELETE_USER', user.email, {});
+    return json(res, 200, { success: true });
+  }
+
+  if (type === 'admin_revoke_content') {
+    const code = asString(params.code, 200);
+    if (!target || !code) return badRequest('対象ユーザーとコードが必要です。');
+    const { data: user, error: userError } = await lookupUser(target, 'id,email');
+    if (userError || !user) return badRequest('ユーザーが見つかりません。');
+    const { data: codeRow, error: codeError } = await supabase.from('codes').select('id').eq('アクティベーションコード', code).maybeSingle();
+    if (codeError) return fail(res, 500, 'コードを確認できませんでした。');
+    if (!codeRow) return badRequest('コードが見つかりません。');
+    const { error } = await supabase.from('histories').delete().eq('user_id', user.id).eq('code_id', codeRow.id);
+    if (error) return fail(res, 200, '引き換え履歴を削除できませんでした。');
+    await writeAudit(authUserId, 'REVOKE_CONTENT', user.email, { code });
+    return json(res, 200, { success: true });
+  }
+
+  if (type === 'admin_save_content') {
+    const payload = sanitizeContentPayload(params.payload);
+    if (!payload || Object.keys(payload).length === 0) return badRequest('有効なコンテンツデータがありません。');
+    let result;
+    if (payload.id) {
+      const id = payload.id;
+      const update = { ...payload };
+      delete update.id;
+      result = await supabase.from('contents').update(update).eq('id', id).select('id').maybeSingle();
+    } else {
+      result = await supabase.from('contents').insert([payload]).select('id').single();
+    }
+    if (result.error) return fail(res, 200, 'コンテンツを保存できませんでした。');
+    if (!result.data) return badRequest('対象コンテンツが見つかりません。');
+    await writeAudit(authUserId, 'SAVE_CONTENT', 'system', { contentId: result.data.id });
+    return json(res, 200, { success: true, contentId: result.data.id });
+  }
+
+  if (type === 'admin_create_code') {
+    const contentId = Number(params.contentId ?? params.content_id);
+    const code = asString(params.code || params.activationCode, 100).toUpperCase();
+    const codeType = asString(params.codeType || params.typeCode || 'ONCE', 20).toUpperCase();
+    const points = Number(params.pointPpp ?? params.pointPPP ?? 0);
+    const active = params.isActive === undefined ? true : isTruthy(params.isActive);
+    const requestedTier = asString(params.targetTier || params.target_tier || 'all', 32).toLowerCase();
+    if (!Number.isSafeInteger(contentId) || contentId < 1 || !code) return badRequest('有効なコンテンツIDとコードが必要です。');
+    if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(code) || code.length < 6 || code.length > 100) return badRequest('コードの形式が正しくありません。');
+    if (!['ONCE', 'MULTIPLE', 'MULTI', 'POINT'].includes(codeType)) return badRequest('コードタイプが不正です。');
+    if (!Number.isSafeInteger(points) || points < 0) return badRequest('付与ポイントは0以上の整数で指定してください。');
+    if (!['all', 'standard', 'enterprise', 's', 'x'].includes(requestedTier)) return badRequest('対象Tierが不正です。');
+    const { data: content, error: contentError } = await supabase.from('contents').select('id').eq('id', contentId).maybeSingle();
+    if (contentError || !content) return badRequest('対象コンテンツが見つかりません。');
+    const { error } = await supabase.from('codes').insert([{
+      content_id: contentId,
+      'アクティベーションコード': code,
+      Types: codeType === 'MULTI' ? 'MULTIPLE' : codeType,
+      'Point PPP': points,
+      '有効/無効': active,
+      'USED?': false,
+      target_tier: normalizeTier(requestedTier)
+    }]);
+    if (error) return fail(res, 200, 'コードを作成できませんでした。コードが既に存在しないか確認してください。');
+    await writeAudit(authUserId, 'CREATE_CODE', 'system', { code, contentId, codeType });
+    return json(res, 200, { success: true, code });
+  }
+
+  if (type === 'admin_check_code') {
+    const code = asString(params.code, 100).toUpperCase();
+    if (!code) return badRequest('コードを指定してください。');
+    const { data: codeData, error } = await supabase.from('codes').select('*, contents(*)')
+      .eq('アクティベーションコード', code).maybeSingle();
+    if (error || !codeData) return badRequest('コードが見つかりません。');
+    let usedTime = null;
+    let usedBy = null;
+    if (isTruthy(codeData['USED?'])) {
+      const { data: history } = await supabase.from('histories').select('created_at, users(email)')
+        .eq('code_id', codeData.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (history) {
+        usedTime = history.created_at || null;
+        usedBy = history.users?.email || null;
+      }
+    }
+    const content = codeData.contents || {};
+    return json(res, 200, {
+      success: true,
+      code: codeData['アクティベーションコード'],
+      title: content['タイトル(jp)'] || content['タイトル(en)'] || '',
+      isUsed: isTruthy(codeData['USED?']),
+      isActive: isTruthy(codeData['有効/無効']),
+      usedTime, usedBy,
+      targetTier: codeData.target_tier || content.target_tier || 'all'
+    });
+  }
+
+  if (type === 'admin_reset_code') {
+    const code = asString(params.code, 100).toUpperCase();
+    if (!code) return badRequest('コードを指定してください。');
+    const { data: codeData, error: lookupError } = await supabase.from('codes').select('id').eq('アクティベーションコード', code).maybeSingle();
+    if (lookupError) return fail(res, 500, 'コードを確認できませんでした。');
+    if (!codeData) return badRequest('コードが見つかりません。');
+    const { error: historyError } = await supabase.from('histories').delete().eq('code_id', codeData.id);
+    if (historyError) return fail(res, 200, 'コードの利用履歴を削除できませんでした。');
+    const { error } = await supabase.from('codes').update({ 'USED?': false }).eq('id', codeData.id);
+    if (error) return fail(res, 200, 'コードをリセットできませんでした。');
+    await writeAudit(authUserId, 'RESET_CODE', 'system', { code });
+    return json(res, 200, { success: true });
+  }
+
+  return fail(res, 404, 'Unknown admin action.');
+}
+
+async function handler(req, res) {
+  const cors = setCommonHeaders(req, res);
+  if (req.method === 'OPTIONS') {
+    if (!cors.allowed) return res.status(403).end();
+    return res.status(204).end();
+  }
+  if (!['GET', 'POST'].includes(req.method)) {
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    return fail(res, 405, 'Method not allowed.');
+  }
+  if (!cors.allowed) return fail(res, 403, 'Origin is not allowed.');
 
   try {
-    // レートリミット
-    const ip = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
-    const now = Date.now();
-    if (!requestCounts.has(ip)) {
-      requestCounts.set(ip, { count: 1, startTime: now });
-    } else {
-      const data = requestCounts.get(ip);
-      if (now - data.startTime > RATE_LIMIT_WINDOW) {
-        requestCounts.set(ip, { count: 1, startTime: now });
-      } else {
-        data.count++;
-        if (data.count > MAX_REQUESTS) {
-          return res.status(429).json({ success: false, message: "リクエストが多すぎます。しばらく待ってから再試行してください。" });
-        }
-      }
+    const params = getParams(req);
+    if (!params || typeof params !== 'object' || Array.isArray(params)) return fail(res, 400, 'A JSON object is required.');
+    const type = asString(params.type, 80);
+    if (!type) return fail(res, 400, 'Request type is required.');
+    if (req.method === 'GET' && type.startsWith('admin_') && !['admin_verify', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes', 'admin_get_access_logs', 'admin_check_code'].includes(type)) {
+      return fail(res, 405, 'Admin changes require POST.');
     }
 
-    // パラメータ取得
-    let params = {};
-    if (req.method === 'POST') {
-      if (typeof req.body === 'string') {
-        try { params = JSON.parse(req.body); } catch(e) { params = {}; }
-      } else {
-        params = req.body || {};
-      }
-    } else {
-      params = req.query || {};
+    const ip = clientIp(req);
+    const limit = checkRateLimit(ip);
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfter));
+      return fail(res, 429, 'リクエストが多すぎます。しばらく待ってから再試行してください。');
     }
-    
-    const type = params.type || ''; 
-    const lang = params.lang || 'ja';
-    const appTier = 'enterprise'; 
-
-    // JWT Token 検証
-    let authUserId = null;
-    let isAdmin = false;
-    let token = null;
 
     const cookies = parseCookies(req.headers.cookie);
-    token = cookies[ADMIN_SESSION_COOKIE] || cookies[SESSION_COOKIE] || null;
-    if (!token) {
-      const authHeader = req.headers.authorization;
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        token = authHeader.slice('Bearer '.length);
-      }
-    }
+    let token = cookies[ADMIN_SESSION_COOKIE] || cookies[SESSION_COOKIE] || '';
+    const authHeader = asString(req.headers.authorization, 5000);
+    if (!token && /^Bearer\s+/i.test(authHeader)) token = authHeader.replace(/^Bearer\s+/i, '').trim();
 
+    let authUserId = null;
+    let isAdmin = false;
+    let currentUser = null;
     if (token) {
       try {
-        const decoded = jwt.verify(token, JWT_SECRET);
-        const { data: revoked } = await supabase.from('revoked_tokens').select('id').eq('token', token).maybeSingle();
-        if (revoked) throw new Error("Token has been revoked");
-
-        authUserId = decoded.userId;
-        isAdmin = decoded.isAdmin || false;
-      } catch (e) {
-        token = null;
+        const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+        if (!decoded?.userId) throw new Error('Invalid token payload.');
+        const { data: revoked, error: revokedError } = await supabase.from('revoked_tokens').select('id').eq('token', token).maybeSingle();
+        if (revokedError) throw new Error('Session validation service unavailable.');
+        if (revoked) throw new Error('Token revoked.');
+        const { data: user, error: userError } = await supabase.from('users').select('id,is_admin,banned_until').eq('id', decoded.userId).maybeSingle();
+        if (userError) throw new Error('User session validation failed.');
+        if (!user) throw new Error('User no longer exists.');
+        currentUser = user;
+        authUserId = user.id;
+        // The database is authoritative; never trust a stale isAdmin claim in a JWT.
+        isAdmin = user.is_admin === true;
+      } catch (error) {
+        if (error?.message === 'Session validation service unavailable.' || error?.message === 'User session validation failed.') throw error;
+        token = '';
         authUserId = null;
+        currentUser = null;
         isAdmin = false;
       }
     }
 
-    // BAN 判定
-    let isBanned = false;
-    if (authUserId) {
-      const { data: banCheckUser } = await supabase.from('users').select('banned_until, is_admin').eq('id', authUserId).maybeSingle();
-      if (banCheckUser && banCheckUser.banned_until && !banCheckUser.is_admin) {
-        const bDate = new Date(banCheckUser.banned_until);
-        if (bDate > new Date()) {
-          isBanned = true;
-        }
-      }
+    const mutationTypes = new Set([
+      'register', 'change_password', 'user_logout', 'admin_logout', 'admin_create_user', 'admin_reset_password',
+      'admin_ban_user', 'admin_set_points', 'admin_set_tier', 'admin_delete_user', 'admin_revoke_content',
+      'admin_save_content', 'admin_create_code', 'admin_reset_code', 'purchase', 'redeem'
+    ]);
+    const cookieAuthenticated = Boolean(cookies[ADMIN_SESSION_COOKIE] || cookies[SESSION_COOKIE]);
+    if (cookieAuthenticated && mutationTypes.has(type)) {
+      const origin = asString(req.headers.origin, 500);
+      if (!origin || !requestOriginAllowed(origin)) return fail(res, 403, 'Request origin validation failed.');
     }
-    
+
+    const bannedUntil = currentUser?.banned_until ? new Date(currentUser.banned_until) : null;
+    const isBanned = Boolean(bannedUntil && bannedUntil > new Date() && !isAdmin);
     if (type === 'check_ban_status') {
-      if (!authUserId) return res.status(200).json({ success: false, isBanned: false, message: "Unauthorized" });
-      return res.status(200).json({ success: true, isBanned });
+      if (!authUserId) return json(res, 200, { success: false, isBanned: false, message: 'Unauthorized' });
+      return json(res, 200, { success: true, isBanned });
     }
+    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'get_available', 'get_history', 'get_account_details', 'download']);
+    if (isBanned && restrictedActions.has(type)) return fail(res, type === 'download' ? 403 : 200, 'アクセスが禁止されています。', { isBanned: true });
 
-    const restrictedActions = ['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'get_available', 'get_history'];
-    if (isBanned && restrictedActions.includes(type)) {
-      return res.status(200).json({ success: false, isBanned: true, message: "アクセスが禁止されています。" });
-    }
-    if (isBanned && type === 'download') {
-      return res.status(403).send("Forbidden: アクセスが禁止されています。");
-    }
-
-    // エラー検索
-    if (type === 'error_search') {
-      const { code } = params;
-      if (!code) return res.status(200).json({ success: false, message: "Code is required" });
-
-      const { data: errData, error } = await supabase.from('errors').select('*').eq('code', code).maybeSingle();
-      if (error || !errData) return res.status(200).json({ success: false, message: "Error code not found" });
-
-      const langColMap = { ja: 'ja', en: 'en', zh: 'zh', 'zh-TW': 'zh_TW', ko: 'ko', ru: 'ru' };
-      const colIdx = langColMap[lang] || 'ja';
-      const msg = errData[colIdx] || errData['ja'] || errData.message || "エラー詳細が見つかりません。";
-      return res.status(200).json({ success: true, code: errData.code, errorMessage: msg });
-    }
-
-    // ダウンロード処理
-    if (type === 'download') {
-      const { code, target } = params;
-      if (!authUserId) return res.status(401).send("Unauthorized: ログインが必要です。");
-
-      const { data: userHistories } = await supabase
-        .from('histories')
-        .select('id, codes(id, content_id, アクティベーションコード, target_tier, contents(Action_url, "有効時間", "解禁時間", target_tier))')
-        .eq('user_id', authUserId);
-
-      if (!userHistories || userHistories.length === 0) return res.status(403).send("Forbidden: 履歴が存在しません。");
-
-      const cleanTargetCode = String(code).replace(/[^A-Z0-9]/gi, "").toUpperCase();
-      const matchedHistory = userHistories.find(h => {
-        if (!h.codes) return false;
-        const dbContentId = String(h.codes.content_id);
-        const cleanDbCode = String(h.codes["アクティベーションコード"]).replace(/[^A-Z0-9]/gi, "").toUpperCase();
-        return dbContentId === String(code) || cleanDbCode === cleanTargetCode;
-      });
-
-      if (!matchedHistory || !matchedHistory.codes || !matchedHistory.codes.contents) {
-        return res.status(403).send("Forbidden: このコンテンツを所有していません。");
-      }
-
-      const content = matchedHistory.codes.contents;
-      const checkNow = new Date();
-      if (content["有効時間"] && checkNow > new Date(content["有効時間"])) return res.status(403).send("Forbidden: 有効期限が切れています。");
-      if (content["解禁時間"] && checkNow < new Date(content["解禁時間"])) return res.status(403).send("Forbidden: まだ解禁されていません。");
-
-      let downloadTargetUrl = content.Action_url;
-      if (target) {
-        let rawTarget;
-        try { rawTarget = decodeURIComponent(target); } catch { return res.status(400).send("Bad Request: invalid download target."); }
-        if (!rawTarget.startsWith('__MASKED_URL__:')) return res.status(400).send("Bad Request: untrusted download target.");
-        const idx = Number.parseInt(rawTarget.split(':')[1], 10);
-        const strUrl = String(content.Action_url).trim();
-        if (!Number.isInteger(idx) || idx < 0 || !strUrl.startsWith('[')) return res.status(400).send("Bad Request: invalid download target.");
-        try {
-          const arr = JSON.parse(strUrl);
-          if (arr[idx] && typeof arr[idx].url === 'string') downloadTargetUrl = arr[idx].url;
-        } catch { return res.status(400).send("Bad Request: invalid download target."); }
-      }
-      
-      if (!isSafeDownloadUrl(downloadTargetUrl)) return res.status(404).send("Not Found: ダウンロードURLが設定されていません。");
-
-      try {
-        const fetchResponse = await fetch(downloadTargetUrl);
-        if (!fetchResponse.ok) return res.status(fetchResponse.status).send(`Error fetching file: ${fetchResponse.statusText}`);
-
-        const contentType = fetchResponse.headers.get('content-type');
-        const contentDisposition = fetchResponse.headers.get('content-disposition');
-        if (contentType) res.setHeader('Content-Type', contentType);
-        if (contentDisposition) res.setHeader('Content-Disposition', contentDisposition);
-        else res.setHeader('Content-Disposition', 'attachment');
-
-        if (fetchResponse.body) {
-          return fetchResponse.body.pipeTo(new WritableStream({
-            write(chunk) { res.write(chunk); },
-            close() { res.end(); }
-          }));
-        } else {
-          const buffer = await fetchResponse.arrayBuffer();
-          return res.send(Buffer.from(buffer));
-        }
-      } catch (downloadError) {
-        return res.status(500).send("Internal Server Error: ファイルの取得に失敗しました。");
-      }
-    }
-
-    // アクセスログ記録
-    const userAgent = req.headers['user-agent'] || 'unknown';
-    const safeType = type || 'unknown';
-    const ignoredActions = ['get_history', 'get_available', 'error_search', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url'];
-    
-    let targetCode = null;
-    if (safeType === 'check' || safeType === 'redeem') targetCode = params.code || params.key || null;
-    if (safeType === 'get_birthday_card') targetCode = params.key || null;
-    
-    if (!ignoredActions.includes(safeType)) {
+    const userAgent = asString(req.headers['user-agent'], 500) || 'unknown';
+    const ignoredLogActions = new Set(['get_history', 'error_search', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
+    if (!ignoredLogActions.has(type)) {
+      const targetCode = ['check', 'redeem'].includes(type) ? asString(params.code || params.key, 120) :
+        type === 'get_birthday_card' ? asString(params.key, 120) : null;
       try {
         await supabase.from('access_logs').insert([{
-          ip_address: ip, action_type: safeType, user_id: authUserId || null,
-          user_agent: userAgent, target_code: targetCode, app_tier: appTier
+          ip_address: ip, action_type: type, user_id: authUserId,
+          user_agent: userAgent, target_code: targetCode, app_tier: APP_TIER
         }]);
-      } catch (logError) {}
+      } catch (error) { console.error('Access log write failed:', error?.message || error); }
     }
-    
-    const logAudit = async (actionType, targetUser, details) => {
-      try {
-        if (isAdmin && authUserId) {
-          await supabase.from('admin_audit_logs').insert([{
-            admin_id: authUserId, action_type: actionType, target_user: targetUser, details: details
-          }]);
-        }
-      } catch (e) {}
-    };
 
-    // 誕生日カード解除
+    if (type.startsWith('admin_')) {
+      if (!isAdmin || !authUserId) return fail(res, 401, '管理者権限がありません。');
+      return await handleAdmin(type, params, res, authUserId);
+    }
+
     if (type === 'get_birthday_card') {
-      const rawKey = String(params.key || '').trim();
-      if (!rawKey || rawKey.length > 32) return res.status(200).json({ success: false, message: "invalid_key" });
-
-      const { data: card, error: cardError } = await supabase.from('birthday_cards').select('*').eq('解除キー', rawKey).maybeSingle();
-      if (cardError || !card || card["有効"] === false) return res.status(200).json({ success: false, message: "invalid_key" });
-
-      const langMap = { ja: 'jp', en: 'en', zh: 'zh', 'zh-TW': 'zh-TW', ko: 'ko', ru: 'ru' };
-      const suffix = langMap[lang] || 'jp';
-      const message = card[`メッセージ(${suffix})`] || card["メッセージ(jp)"] || '';
-      return res.status(200).json({ success: true, name: card["宛先"] || null, message });
+      const key = asString(params.key, 32);
+      if (!key) return json(res, 200, { success: false, message: 'invalid_key' });
+      const { data: card, error } = await supabase.from('birthday_cards').select('*').eq('解除キー', key).maybeSingle();
+      if (error || !card || card['有効'] === false) return json(res, 200, { success: false, message: 'invalid_key' });
+      const suffix = languageSuffix(params.lang);
+      return json(res, 200, { success: true, name: card['宛先'] || null, message: card[`メッセージ(${suffix})`] || card['メッセージ(jp)'] || '' });
     }
 
-    // 認証関連
     if (type === 'register') {
-      const { email, password } = params;
-      if (!email || !password) return res.status(200).json({ success: false, message: "Missing credentials" });
-      const { data: existing } = await supabase.from('users').select('id').eq('email', email).maybeSingle();
-      if (existing) return res.status(200).json({ success: false, message: "Exists" });
-      
-      const hashedPassword = await bcrypt.hash(password, 10);
-      const { data: newUser, error } = await supabase.from('users').insert([{ email, password: hashedPassword, points: 0, app_tier: appTier }]).select().single();
-      if (error) throw error;
-      return res.status(200).json({ success: true, userId: newUser.id, message: "OK" });
+      const email = asString(params.email || params.userId, 255);
+      const password = typeof params.password === 'string' ? params.password : '';
+      if (!email || !password) return fail(res, 200, 'Missing credentials');
+      if (password.length < 8 || password.length > 256) return fail(res, 200, 'Password must be 8-256 characters.');
+      const { data: existing, error: checkError } = await supabase.from('users').select('id').eq('email', email).maybeSingle();
+      if (checkError) return fail(res, 500, 'Could not verify account.');
+      if (existing) return fail(res, 200, 'Exists');
+      const passwordHash = await bcrypt.hash(password, 12);
+      const { data: newUser, error } = await supabase.from('users').insert([{
+        email, password: passwordHash, points: 0, app_tier: APP_TIER
+      }]).select('id').single();
+      if (error) return fail(res, 200, 'Could not create account.');
+      return json(res, 200, { success: true, userId: newUser.id, message: 'OK' });
     }
 
     if (type === 'user_login') {
-      const { email, password } = params;
-      const { data: user } = await supabase.from('users').select('*').eq('email', email).maybeSingle();
-      
-      if (user && await bcrypt.compare(password, user.password)) {
-        const userTier = String(user.app_tier || 'standard').toLowerCase();
-        if (appTier === 'enterprise' && userTier !== 'enterprise') {
-          return res.status(200).json({ success: false, message: "Invalid" });
-        }
-        const isUserAdmin = user.is_admin === true;
-        if (user.needs_password_change && !isUserAdmin) {
-          return res.status(200).json({ success: true, requirePasswordChange: true, userId: user.id });
-        }
-        const tokenStr = jwt.sign({ userId: user.id, isAdmin: isUserAdmin }, JWT_SECRET, { expiresIn: '24h' });
-        const cookiesToSet = isUserAdmin
-          ? [sessionCookie(ADMIN_SESSION_COOKIE, tokenStr, 86400), `admin_logged_in=true; ${isProduction ? 'Secure; ' : ''}SameSite=Lax; Path=/; Max-Age=86400`]
-          : [sessionCookie(SESSION_COOKIE, tokenStr, 86400)];
-        res.setHeader('Set-Cookie', cookiesToSet);
-        return res.status(200).json({ success: true, isAdmin: isUserAdmin, userId: user.id });
+      const email = asString(params.email || params.userId, 255);
+      const password = typeof params.password === 'string' ? params.password : '';
+      if (!email || !password) return fail(res, 200, 'Invalid');
+      const { data: user, error } = await supabase.from('users').select('id,email,password,app_tier,is_admin,needs_password_change,banned_until').eq('email', email).maybeSingle();
+      if (error) return fail(res, 500, 'Login service unavailable.');
+      if (!user || !(await bcrypt.compare(password, user.password))) return fail(res, 200, 'Invalid');
+      const tier = normalizeTier(user.app_tier);
+      if (!user.is_admin && APP_TIER === 'enterprise' && tier !== 'enterprise') return fail(res, 200, 'Invalid');
+      if (user.banned_until && new Date(user.banned_until) > new Date() && !user.is_admin) return fail(res, 200, 'アクセスが禁止されています。', { isBanned: true });
+      if (user.needs_password_change && !user.is_admin) return json(res, 200, { success: true, requirePasswordChange: true, userId: user.id });
+      const tokenValue = jwt.sign({ userId: user.id }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '24h' });
+      const expiresIn = 24 * 60 * 60;
+      if (user.is_admin === true) {
+        res.setHeader('Set-Cookie', [
+          makeCookie(ADMIN_SESSION_COOKIE, tokenValue, expiresIn),
+          makeCookie(ADMIN_UI_COOKIE, 'true', expiresIn, { httpOnly: false }),
+          makeCookie(SESSION_COOKIE, '', 0)
+        ]);
+      } else {
+        res.setHeader('Set-Cookie', [
+          makeCookie(SESSION_COOKIE, tokenValue, expiresIn),
+          makeCookie(ADMIN_SESSION_COOKIE, '', 0),
+          makeCookie(ADMIN_UI_COOKIE, '', 0, { httpOnly: false })
+        ]);
       }
-      return res.status(200).json({ success: false, message: "Invalid" });
+      return json(res, 200, { success: true, isAdmin: user.is_admin === true, userId: user.id });
     }
 
     if (type === 'change_password') {
-      const { userId, oldPassword, newPassword } = params;
-      const targetUserId = authUserId || userId;
-
-      if (!targetUserId) return res.status(403).json({ success: false, message: "Forbidden: 認証されていません" });
-      if (!oldPassword || !newPassword) return res.status(200).json({ success: false, message: "Missing fields" });
-
-      const { data: user } = await supabase.from('users').select('*').eq('id', targetUserId).maybeSingle();
-      if (!user) return res.status(200).json({ success: false, message: "User not found" });
-
-      const isMatch = await bcrypt.compare(oldPassword, user.password);
-      if (!isMatch) return res.status(200).json({ success: false, message: "Invalid current password" });
-
-      const hashedNewPassword = await bcrypt.hash(newPassword, 10);
-      const { error } = await supabase.from('users').update({ password: hashedNewPassword, needs_password_change: false }).eq('id', targetUserId);
-      if (error) return res.status(200).json({ success: false, message: "Database update failed" });
-      return res.status(200).json({ success: true, message: "Password updated successfully" });
+      const userId = authUserId || asString(params.userId, 100);
+      const { oldPassword, newPassword } = params;
+      if (!userId) return fail(res, 401, 'Forbidden: 認証されていません。');
+      if (typeof oldPassword !== 'string' || typeof newPassword !== 'string') return fail(res, 200, 'Missing fields');
+      if (newPassword.length < 8 || newPassword.length > 256) return fail(res, 200, 'Password must be 8-256 characters.');
+      const { data: user, error } = await supabase.from('users').select('id,password,is_admin').eq('id', userId).maybeSingle();
+      if (error) return fail(res, 500, 'Password service unavailable.');
+      if (!user) return fail(res, 200, 'User not found');
+      if (!(await bcrypt.compare(oldPassword, user.password))) return fail(res, 200, 'Invalid current password');
+      const passwordHash = await bcrypt.hash(newPassword, 12);
+      const { error: updateError } = await supabase.from('users').update({ password: passwordHash, needs_password_change: false }).eq('id', userId);
+      if (updateError) return fail(res, 500, 'Database update failed');
+      return json(res, 200, { success: true, message: 'Password updated successfully' });
     }
 
-    if (type === 'user_logout') {
+    if (type === 'user_logout' || type === 'admin_logout') {
       if (token) {
-        try {
-          const decoded = jwt.decode(token);
-          if (decoded?.exp) {
-            await supabase.from('revoked_tokens').insert([{ token, expires_at: new Date(decoded.exp * 1000).toISOString() }]);
-          }
-        } catch {}
+        const decoded = jwt.decode(token);
+        if (decoded?.exp) {
+          try { await supabase.from('revoked_tokens').insert([{ token, expires_at: new Date(decoded.exp * 1000).toISOString() }]); }
+          catch (error) { console.error('Token revocation failed:', error?.message || error); }
+        }
       }
-      res.setHeader('Set-Cookie', sessionCookie(SESSION_COOKIE, '', 0));
-      return res.status(200).json({ success: true });
+      clearSessionCookies(res);
+      return json(res, 200, { success: true });
     }
 
-    if (type === 'admin_logout') {
-      if (token) {
-        try {
-          const decoded = jwt.decode(token);
-          if (decoded?.exp) {
-            await supabase.from('revoked_tokens').insert([{ token, expires_at: new Date(decoded.exp * 1000).toISOString() }]);
-          }
-        } catch (e) {}
-      }
-      res.setHeader('Set-Cookie', [
-        `admin_token=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`,
-        `admin_logged_in=; SameSite=Strict; Path=/; Max-Age=0`
-      ]);
-      return res.status(200).json({ success: true });
-    }
-
-    if (type === 'admin_verify') {
-      if (!isAdmin || !authUserId) return res.status(401).json({ success: false, message: "Unauthorized" });
-      const { data: adminUser } = await supabase.from('users').select('is_admin').eq('id', authUserId).maybeSingle();
-      if (!adminUser || !adminUser.is_admin) return res.status(401).json({ success: false, message: "管理者権限が取り消されています" });
-      return res.status(200).json({ success: true });
+    if (type === 'check_ban_status') {
+      if (!authUserId) return json(res, 200, { success: false, isBanned: false, message: 'Unauthorized' });
+      return json(res, 200, { success: true, isBanned });
     }
 
     if (type === 'get_account_details') {
-      if (!authUserId) return res.status(401).json({ success: false, message: 'Unauthorized' });
-      const { data: user, error: userError } = await supabase.from('users').select('id,email,points,app_tier,is_admin,banned_until').eq('id', authUserId).maybeSingle();
-      if (userError || !user) return res.status(404).json({ success: false, message: 'User not found' });
-      const { data: rows, error: historyError } = await supabase.from('histories').select('created_at,codes(アクティベーションコード,contents(*))').eq('user_id', authUserId).order('created_at', { ascending: false }).limit(50);
-      if (historyError) return res.status(500).json({ success: false, message: 'History fetch failed' });
-      const map = { ja: 'jp', en: 'en', zh: 'zh', 'zh-TW': 'zh-TW', ko: 'ko', ru: 'ru' }, suffix = map[lang] || 'jp';
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      const { data: user, error } = await supabase.from('users').select('id,email,points,app_tier,is_admin,banned_until').eq('id', authUserId).maybeSingle();
+      if (error || !user) return fail(res, 404, 'User not found');
+      const { data: rows, error: historyError } = await supabase.from('histories').select('created_at,codes(アクティベーションコード,contents(*))')
+        .eq('user_id', authUserId).order('created_at', { ascending: false }).limit(100);
+      if (historyError) return fail(res, 500, 'History fetch failed');
+      const suffix = languageSuffix(params.lang);
       const history = (rows || []).map(row => {
-        const code = row.codes || {}, c = code.contents || {};
-        return { title: c[`タイトル(${suffix})`] || c['タイトル(jp)'] || '', code: code['アクティベーションコード'] || '', icon: c['アイコン'] || 'package-check', date: row.created_at };
+        const code = row.codes || {}; const content = code.contents || {};
+        return { title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '', code: code['アクティベーションコード'] || '', icon: content['アイコン'] || 'package-check', date: row.created_at };
       });
-      const bannedUntil = user.banned_until || null;
-      const isBannedUser = Boolean(bannedUntil && new Date(bannedUntil) > new Date());
-      const isPermanent = Boolean(isBannedUser && new Date(bannedUntil).getUTCFullYear() >= 2099);
-      return res.status(200).json({ success: true, userId: user.id, email: user.email, points: user.points || 0, tier: getAccountTypeLabel(user.app_tier, user.is_admin === true), isAdmin: user.is_admin === true, isBanned: isBannedUser, bannedUntil, isPermanent, history });
+      const banDate = user.banned_until ? new Date(user.banned_until) : null;
+      const banned = Boolean(banDate && banDate > new Date() && !user.is_admin);
+      const permanent = Boolean(banned && banDate.getUTCFullYear() >= 2099);
+      return json(res, 200, {
+        success: true, userId: user.id, email: user.email, points: Number(user.points) || 0,
+        tier: accountTypeLabel(user.app_tier, user.is_admin === true), isAdmin: user.is_admin === true,
+        isBanned: banned, bannedUntil: user.banned_until || null, isPermanent: permanent, history
+      });
     }
 
-    // ==========================================
-    // 管理者専用機能（admin_*）
-    // ==========================================
-    if (type.startsWith('admin_')) {
-      if (!isAdmin) return res.status(401).json({ success: false, message: "管理者権限がありません" });
-      
-      if (type === 'admin_get_access_logs') {
-        const limit = params.limit || 100;
-        const { data: logs, error } = await supabase.from('access_logs')
-          .select(`id, created_at, ip_address, action_type, user_agent, target_code, user_id, app_tier`)
-          .neq('action_type', 'admin_get_access_logs')
-          .order('created_at', { ascending: false })
-          .limit(limit);
+    if (type === 'error_search') {
+      const code = asString(params.code, 100);
+      if (!code) return fail(res, 200, 'Code is required');
+      const { data, error } = await supabase.from('errors').select('*').eq('code', code).maybeSingle();
+      if (error || !data) return fail(res, 200, 'Error code not found');
+      const suffix = languageSuffix(params.lang);
+      const column = suffix === 'zh-TW' ? 'zh_TW' : suffix;
+      const errorMessage = data[column] || data.ja || data.message || 'エラー詳細が見つかりません。';
+      return json(res, 200, { success: true, code: data.code, errorMessage });
+    }
 
-        if (error) return res.status(200).json({ success: false, message: "ログの取得に失敗しました", error: error.message });
-
-        const formattedLogs = (logs || []).map(log => ({
-          id: log.id,
-          date: new Date(log.created_at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }),
-          ip: log.ip_address,
-          type: log.action_type,
-          code: log.target_code || '-',
-          email: log.user_id ? `ID: ${log.user_id.substring(0, 8)}...` : '未ログイン (GUEST)',
-          userAgent: log.user_agent,
-          appTier: log.app_tier || '不明'
-        }));
-        return res.status(200).json({ success: true, logs: formattedLogs });
-      }
-      
-      // ユーザー一覧取得（カード一覧描画用）
-      if (type === 'admin_list_users' || type === 'admin_get_users') {
-        const { data: users, error } = await supabase.from('users')
-          .select('id, email, points, app_tier, is_admin, banned_until')
-          .order('email', { ascending: true });
-        if (error) return res.status(200).json({ success: false, message: "ユーザー一覧の取得に失敗しました", error: error.message });
-        const userList = (users || []).map(u => ({
-          id: u.id,
-          userId: u.email,
-          email: u.email,
-          points: u.points || 0,
-          tier: normalizeAccountTier(u.app_tier),
-          accountType: getAccountTypeLabel(u.app_tier, u.is_admin === true),
-          isAdmin: u.is_admin === true,
-          bannedUntil: u.banned_until || null
-        }));
-        return res.status(200).json({ success: true, users: userList });
-      }
-
-      // コード一覧取得（★カード一覧描画用に新設・拡張）
-      if (type === 'admin_list_codes' || type === 'admin_get_codes') {
-        const { data: codeRows, error } = await supabase.from('codes')
-          .select('id, content_id, アクティベーションコード, Types, Point PPP, 有効/無効, USED?, target_tier, contents(id, "タイトル(jp)", target_tier)')
-          .order('id', { ascending: false });
-
-        if (error) return res.status(200).json({ success: false, message: "コード一覧の取得に失敗しました", error: error.message });
-
-        const codeList = (codeRows || []).map(c => {
-          const isUsed = c['USED?'] === true || String(c['USED?']).trim().toUpperCase() === 'TRUE';
-          const isActive = c['有効/無効'] === true || String(c['有効/無効']).trim().toUpperCase() === 'TRUE';
-          const status = isUsed ? 'USED' : (!isActive ? 'INACTIVE' : 'AVAILABLE');
-
-          return {
-            id: c.id,
-            code: c['アクティベーションコード'],
-            activationCode: c['アクティベーションコード'],
-            contentId: c.content_id,
-            title: c.contents?.['タイトル(jp)'] || `コンテンツ ID: ${c.content_id || '-'}`,
-            contentTitle: c.contents?.['タイトル(jp)'] || `コンテンツ ID: ${c.content_id || '-'}`,
-            codeType: c.Types || 'ONCE',
-            pointPpp: c['Point PPP'] || 0,
-            isActive,
-            isUsed,
-            status,
-            targetTier: c.target_tier || c.contents?.target_tier || 'all'
-          };
-        });
-
-        return res.status(200).json({ success: true, codes: codeList });
-      }
-
-      if (type === 'admin_create_user') {
-        const { email, password, target_tier } = params;
-        const requestedTier = String(target_tier || 'S').trim().toLowerCase();
-        if (requestedTier === 'enforcement administrator' || requestedTier === 'administrator' || requestedTier === 'admin') {
-          return res.status(403).json({ success: false, message: "Enforcement Administrator は管理者のみ指定できます" });
-        } 
-        const tierToAssign = target_tier || 'standard';
-        if (!email || !password) return res.status(200).json({ success: false, message: "Missing credentials" });
-        const { data: existing } = await supabase.from('users').select('id').eq('email', email).maybeSingle();
-        if (existing) return res.status(200).json({ success: false, message: "そのIDは既に存在します" });
-        
-        const hashedPassword = await bcrypt.hash(password, 10);
-        const { error } = await supabase.from('users').insert([{ email, password: hashedPassword, points: 0, needs_password_change: true, app_tier: tierToAssign }]);
-        if (error) return res.status(200).json({ success: false, message: error.message });
-        await logAudit('CREATE_USER', email, { tier: tierToAssign });
-        return res.status(200).json({ success: true, message: "OK" });
-      }
-
-      if (type === 'admin_reset_password') {
-        const { targetEmail, newPassword } = params;
-        if (!targetEmail || !newPassword) return res.status(200).json({ success: false, message: "Missing credentials" });
-        const hashedPassword = await bcrypt.hash(newPassword, 10);
-        const { error } = await supabase.from('users').update({ password: hashedPassword, needs_password_change: true }).eq('email', targetEmail);
-        if (error) return res.status(200).json({ success: false, message: error.message });
-        await logAudit('RESET_PASSWORD', targetEmail, {});
-        return res.status(200).json({ success: true });
-      }
-
-      if (type === 'admin_ban_user') {
-        const { targetEmail, banType, banUntil } = params;
-        if (!targetEmail || !banType) return res.status(200).json({ success: false, message: "Missing parameters" });
-
-        let targetDate = null;
-        if (banType === 'temporary' && banUntil) {
-          targetDate = new Date(banUntil + '+09:00').toISOString();
-        } else if (banType === 'permanent') {
-          targetDate = '2099-12-31T23:59:59.000Z';
-        }
-
-        const { error } = await supabase.from('users').update({ banned_until: targetDate }).eq('email', targetEmail);
-        if (error) return res.status(200).json({ success: false, message: error.message });
-
-        await logAudit('BAN_USER', targetEmail, { banType, targetDate });
-        return res.status(200).json({ success: true, message: "アカウントのアクセス制限を適用しました" });
-      }
-
-      if (type === 'admin_search') {
-        const { targetEmail } = params;
-        const { data: user, error } = await supabase.from('users').select('id, email, points, app_tier, is_admin, banned_until').eq('email', targetEmail).maybeSingle();
-        if (error || !user) return res.status(200).json({ success: false, message: "ユーザーが見つかりません" });
-
-        const { data: histories } = await supabase.from('histories')
-          .select('created_at, codes(*, contents(*))')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false });
-
-        const historyList = (histories || []).map(h => {
-          const codeData = h.codes || {};
-          const contentData = codeData.contents || {};
-          return {
-            title: contentData['タイトル(jp)'] || '不明なコンテンツ',
-            code: codeData['アクティベーションコード'] || '-',
-            date: new Date(h.created_at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
-          };
-        });
-
-        return res.status(200).json({ 
-          success: true, 
-          userId: user.email, 
-          points: user.points, 
-          tier: getAccountTypeLabel(user.app_tier, user.is_admin === true),
-          isAdmin: user.is_admin === true, 
-          bannedUntil: user.banned_until,
-          history: historyList 
-        });
-      }
-
-      if (type === 'admin_set_points') {
-        const { targetEmail, amount } = params;
-        const { error } = await supabase.from('users').update({ points: amount }).eq('email', targetEmail);
-        if (error) return res.status(200).json({ success: false, message: error.message });
-        await logAudit('SET_POINTS', targetEmail, { amount });
-        return res.status(200).json({ success: true });
-      }
-
-      if (type === 'admin_set_tier') {
-        const { targetEmail, targetTier } = params;
-        if (!targetEmail || !targetTier) return res.status(200).json({ success: false, message: "必要なパラメータが不足しています" });
-        const requestedTier = String(targetTier).trim().toLowerCase();
-        if (requestedTier === 'enforcement administrator' || requestedTier === 'administrator' || requestedTier === 'admin') {
-          return res.status(403).json({ success: false, message: "Enforcement Administrator は管理者フラグ専用です" });
-        }
-        const safeTier = normalizeAccountTier(targetTier);
-        const { data: targetUser } = await supabase.from('users').select('is_admin').eq('email', targetEmail).maybeSingle();
-        if (targetUser?.is_admin) return res.status(403).json({ success: false, message: "管理者のアカウント種別は変更できません" });
-        const { error } = await supabase.from('users').update({ app_tier: safeTier }).eq('email', targetEmail);
-        if (error) return res.status(200).json({ success: false, message: error.message });
-        await logAudit('SET_TIER', targetEmail, { newTier: safeTier });
-        return res.status(200).json({ success: true, message: `アカウント種別を ${getAccountTypeLabel(safeTier, false)} に変更しました` });
-      }
-
-      if (type === 'admin_delete_user') {
-        const { targetEmail, adminPassword } = params;
-        if (!adminPassword) return res.status(200).json({ success: false, message: "再認証のため管理者パスワードが必要です" });
-        const { data: adminUser } = await supabase.from('users').select('password').eq('id', authUserId).maybeSingle();
-        if (!adminUser || !(await bcrypt.compare(adminPassword, adminUser.password))) {
-          return res.status(200).json({ success: false, message: "管理者パスワードが間違っています。操作は取り消されました" });
-        }
-
-        const { data: user } = await supabase.from('users').select('id').eq('email', targetEmail).maybeSingle();
-        if (!user) return res.status(200).json({ success: false, message: "ユーザーが見つかりません" });
-        const { error } = await supabase.from('users').delete().eq('email', targetEmail);
-        if (error) return res.status(200).json({ success: false, message: error.message });
-        await logAudit('DELETE_USER', targetEmail, {});
-        return res.status(200).json({ success: true });
-      }
-
-      if (type === 'admin_revoke_content') {
-        const { targetEmail, code } = params;
-        const { data: user } = await supabase.from('users').select('id').eq('email', targetEmail).maybeSingle();
-        if (!user) return res.status(200).json({ success: false, message: "ユーザーが見つかりません" });
-
-        const { data: codeData } = await supabase.from('codes').select('id').eq('アクティベーションコード', code).maybeSingle();
-        if (codeData) {
-          const { error } = await supabase.from('histories').delete().eq('user_id', user.id).eq('code_id', codeData.id);
-          if (error) return res.status(200).json({ success: false, message: error.message });
-        }
-        await logAudit('REVOKE_CONTENT', targetEmail, { code });
-        return res.status(200).json({ success: true });
-      }
-
-      if (type === 'admin_save_content') {
-        const { payload } = params;
-        if (!payload) return res.status(200).json({ success: false, message: "データがありません" });
-        
-        let result;
-        if (payload.id) {
-          result = await supabase.from('contents').update(payload).eq('id', payload.id).select().single();
-        } else {
-          result = await supabase.from('contents').insert([payload]).select().single();
-        }
-        if (result.error) return res.status(200).json({ success: false, message: result.error.message });
-        await logAudit('SAVE_CONTENT', 'system', { contentId: result.data.id });
-        return res.status(200).json({ success: true, contentId: result.data.id });
-      }
-
-      if (type === 'admin_create_code') {
-        const { contentId, code, codeType, pointPpp, isActive, targetTier } = params;
-        const { error } = await supabase.from('codes').insert([{
-          content_id: contentId,
-          'アクティベーションコード': code,
-          Types: codeType,
-          'Point PPP': pointPpp,
-          '有効/無効': isActive,
-          'USED?': false,
-          target_tier: targetTier
-        }]);
-        if (error) return res.status(200).json({ success: false, message: error.message });
-        await logAudit('CREATE_CODE', 'system', { code });
-        return res.status(200).json({ success: true });
-      }
-
-      if (type === 'admin_check_code') {
-        const { code } = params;
-        const { data: codeData, error } = await supabase.from('codes').select('*, contents("タイトル(jp)", target_tier)').eq('アクティベーションコード', code).maybeSingle();
-        if (error || !codeData) return res.status(200).json({ success: false, message: "コードが見つかりません" });
-
-        let usedTime = null;
-        let usedBy = null;
-        const isUsed = codeData['USED?'] === true || String(codeData['USED?']).trim().toUpperCase() === 'TRUE';
-
-        if (isUsed) {
-          const { data: hist } = await supabase.from('histories').select('created_at, users(email)').eq('code_id', codeData.id).maybeSingle();
-          if (hist) {
-            usedTime = hist.created_at;
-            usedBy = hist.users?.email;
-          }
-        }
-        
-        const tTier = codeData.target_tier || codeData.contents?.target_tier || 'all';
-
-        return res.status(200).json({
-          success: true,
-          code: codeData['アクティベーションコード'],
-          title: codeData.contents?.['タイトル(jp)'],
-          isUsed,
-          usedTime,
-          usedBy,
-          targetTier: tTier
-        });
-      }
-
-      if (type === 'admin_reset_code') {
-        const { code } = params;
-        const { data: codeData } = await supabase.from('codes').select('id').eq('アクティベーションコード', code).maybeSingle();
-        if (!codeData) return res.status(200).json({ success: false, message: "コードが見つかりません" });
-
-        await supabase.from('histories').delete().eq('code_id', codeData.id);
-        const { error } = await supabase.from('codes').update({ 'USED?': false }).eq('id', codeData.id);
-        
-        if (error) return res.status(200).json({ success: false, message: error.message });
-        await logAudit('RESET_CODE', 'system', { code });
-        return res.status(200).json({ success: true });
+    if (type === 'download') {
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      const code = params.code || params.key;
+      const target = asString(params.target, 200);
+      const actionUrl = await getActionUrlForOwnedCode(authUserId, code, target);
+      if (!actionUrl) return fail(res, 403, 'Forbidden: このコンテンツを所有していないか、利用期限外です。');
+      try { return await sendDownload(res, actionUrl); }
+      catch (error) {
+        console.error('Download rejected:', error?.message || error);
+        return fail(res, 400, '安全なダウンロード先を確認できませんでした。');
       }
     }
 
-    // 動画視聴用URL
     if (type === 'get_video_url') {
-      const { code, target } = params;
-      if (!authUserId) return res.status(401).json({ success: false, message: "Unauthorized" });
-
-      const { data: userHistories } = await supabase.from('histories')
-        .select('id, codes(id, content_id, アクティベーションコード, contents(Action_url, "有効時間", "解禁時間"))')
-        .eq('user_id', authUserId);
-
-      if (!userHistories || userHistories.length === 0) return res.status(403).json({ success: false, message: "Forbidden" });
-
-      const cleanTargetCode = String(code).replace(/[^A-Z0-9]/gi, "").toUpperCase();
-      const matchedHistory = userHistories.find(h => {
-        if (!h.codes) return false;
-        const dbContentId = String(h.codes.content_id);
-        const cleanDbCode = String(h.codes["アクティベーションコード"]).replace(/[^A-Z0-9]/gi, "").toUpperCase();
-        return dbContentId === String(code) || cleanDbCode === cleanTargetCode;
-      });
-
-      if (!matchedHistory || !matchedHistory.codes || !matchedHistory.codes.contents) return res.status(403).json({ success: false, message: "Forbidden" });
-
-      const content = matchedHistory.codes.contents;
-      const checkNow = new Date();
-      if (content["有効時間"] && checkNow > new Date(content["有効時間"])) return res.status(403).json({ success: false, message: "Expired" });
-      if (content["解禁時間"] && checkNow < new Date(content["解禁時間"])) return res.status(403).json({ success: false, message: "Locked" });
-
-      let videoUrl = content.Action_url;
-      if (target) {
-        videoUrl = decodeURIComponent(target);
-      } else {
-        try {
-          if (videoUrl && String(videoUrl).trim().startsWith('[')) {
-            const parsedArr = JSON.parse(videoUrl);
-            const ytItem = parsedArr.find(obj => obj.url && (obj.url.includes('youtube.com') || obj.url.includes('youtu.be')));
-            if (ytItem) videoUrl = ytItem.url;
-          }
-        } catch (e) {}
-      }
-
-      let embedUrl = "";
-      try {
-        const urlStr = String(videoUrl);
-        if (urlStr.includes('youtube.com/watch')) {
-          const videoId = new URL(urlStr).searchParams.get('v');
-          if (videoId) embedUrl = `https://www.youtube.com/embed/${videoId}?rel=0`;
-        } else if (urlStr.includes('youtu.be/')) {
-          const videoId = urlStr.split('youtu.be/')[1].split('?')[0];
-          if (videoId) embedUrl = `https://www.youtube.com/embed/${videoId}?rel=0`;
-        }
-      } catch (e) {}
-
-      if (!embedUrl) return res.status(400).json({ success: false, message: "Invalid YouTube URL" });
-      return res.status(200).json({ success: true, embedUrl: embedUrl });
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      const actionUrl = await getActionUrlForOwnedCode(authUserId, params.code, '', true);
+      if (!actionUrl) return fail(res, 403, 'Forbidden');
+      const embedUrl = getYoutubeEmbedUrl(actionUrl);
+      if (!embedUrl) return fail(res, 400, 'Invalid YouTube URL');
+      return json(res, 200, { success: true, embedUrl });
     }
 
-    const maskActionUrl = (rawUrl) => {
-      if (!rawUrl) return null;
-      let strUrl = String(rawUrl).trim();
-      if (strUrl.startsWith('[')) {
-        try {
-          const arr = JSON.parse(strUrl);
-          const maskedArr = arr.map((item, index) => {
-            const isYouTube = item.url && (item.url.includes('youtube.com') || item.url.includes('youtu.be'));
-            return {
-              ...item,
-              url: isYouTube ? item.url : `__MASKED_URL__:${index}`
-            };
-          });
-          return JSON.stringify(maskedArr);
-        } catch (e) {
-          return `__MASKED_URL__:0`;
-        }
-      }
-      const isYouTube = strUrl.includes('youtube.com') || strUrl.includes('youtu.be');
-      if (isYouTube) return strUrl; 
-      return `__MASKED_URL__:0`;
-    };
-
-    // サポートリンク
     if (type === 'get_support_links') {
-      const { data: links, error } = await supabase
-        .from('support_links')
-        .select('*')
-        .eq('is_active', true)
-        .order('sort_order', { ascending: true });
-
-      if (error) return res.status(500).json({ success: false, message: "リンクの取得に失敗しました。" });
-      return res.status(200).json({ success: true, links: links || [] });
+      const { data, error } = await supabase.from('support_links').select('*').eq('is_active', true).order('sort_order', { ascending: true });
+      if (error) return fail(res, 500, 'リンクの取得に失敗しました。');
+      return json(res, 200, { success: true, links: data || [] });
     }
 
-    // Instagram 認証
     if (type === 'auth_instagram') {
-      const { username } = params;
-      if (!username) return res.status(200).json({ success: false, message: "ユーザー名を入力してください" });
-
-      const { data: blockedUser } = await supabase
-        .from('blocked_instagram_users')
-        .select('username, reason')
-        .ilike('username', username)
-        .maybeSingle();
-
-      if (blockedUser) {
-        await logAudit('INSTAGRAM_AUTH_BLOCKED', username, { status: 'blocked', reason: blockedUser.reason });
-        return res.status(403).json({ 
-          success: false, 
-          message: "このアカウントからのアクセスは制限されています。",
-          reason: blockedUser.reason || null
-        });
+      const username = asString(params.username, 100).replace(/^@/, '');
+      if (!username || !/^[a-zA-Z0-9._]{1,30}$/.test(username)) return fail(res, 200, 'ユーザー名を入力してください。');
+      const { data: blocked, error } = await supabase.from('blocked_instagram_users').select('username,reason').ilike('username', username).maybeSingle();
+      if (error) return fail(res, 500, '認証情報を確認できませんでした。');
+      if (blocked) {
+        if (isAdmin) await writeAudit(authUserId, 'INSTAGRAM_AUTH_BLOCKED', username, { status: 'blocked', reason: blocked.reason || null });
+        return fail(res, 403, 'このアカウントからのアクセスは制限されています。', { reason: blocked.reason || null });
       }
-
-      const redirectUrl = params.targetUrl || "https://ig.me/m/your_support_account";
-      await logAudit('INSTAGRAM_AUTH_SUCCESS', username, { status: 'passed' });
-      return res.status(200).json({ success: true, redirectUrl });
+      const suppliedTarget = asString(params.targetUrl, 1000);
+      let redirectUrl = 'https://ig.me/m/your_support_account';
+      if (suppliedTarget) {
+        try {
+          const candidate = new URL(suppliedTarget);
+          if (candidate.protocol === 'https:' && ['ig.me', 'www.instagram.com', 'instagram.com'].includes(candidate.hostname.toLowerCase())) redirectUrl = candidate.toString();
+        } catch {}
+      }
+      if (isAdmin) await writeAudit(authUserId, 'INSTAGRAM_AUTH_SUCCESS', username, { status: 'passed' });
+      return json(res, 200, { success: true, redirectUrl });
     }
 
     if (type === 'get_available') {
-      const targetId = (!params.userId || params.userId === "GUEST") ? null : authUserId; 
-      const { data: allContents } = await supabase.from('contents').select('*').order('id', { ascending: true });
-      let ownedContentIds = new Set(); 
-      let ownedGroupIds = new Set();
-
+      // Existing client contract: only expose ownership when the client explicitly identifies an authenticated user.
+      const targetId = !params.userId || params.userId === 'GUEST' ? null : authUserId;
+      const { data: allContents, error } = await supabase.from('contents').select('*').order('id', { ascending: true }).limit(2000);
+      if (error) return fail(res, 500, 'コンテンツを取得できませんでした。');
+      const ownedIds = new Set(); const ownedGroupIds = new Set();
       if (targetId) {
-        const { data: history } = await supabase.from('histories').select('codes(content_id)').eq('user_id', targetId);
-        if (history) {
-          const contentIds = history.map(h => h.codes?.content_id).filter(Boolean);
-          ownedContentIds = new Set(contentIds);
-          if (contentIds.length > 0) {
-            const { data: ownedContents } = await supabase.from('contents').select('重複').in('id', contentIds);
-            if (ownedContents) ownedGroupIds = new Set(ownedContents.map(c => c["重複"]).filter(Boolean));
-          }
+        const { data: histories, error: historyError } = await supabase.from('histories').select('codes(content_id)').eq('user_id', targetId);
+        if (historyError) return fail(res, 500, '購入履歴を取得できませんでした。');
+        const contentIds = (histories || []).map(row => row.codes?.content_id).filter(value => value != null);
+        contentIds.forEach(id => ownedIds.add(String(id)));
+        if (contentIds.length) {
+          const { data: groups, error: groupError } = await supabase.from('contents').select('id,重複').in('id', contentIds);
+          if (groupError) return fail(res, 500, '購入履歴を取得できませんでした。');
+          (groups || []).map(item => item['重複']).filter(Boolean).forEach(group => ownedGroupIds.add(String(group)));
         }
       }
-
-      const lMap = { ja: 'jp', en: 'en', zh: 'zh', 'zh-TW': 'zh-TW', ko: 'ko', ru: 'ru' };
-      const suffix = lMap[lang] || 'jp';
-
-      const filteredContents = (allContents || []).filter(c => {
-        const isShow = String(c["show/ hide"] || "").trim().toLowerCase() === 'show';
-        if (!isShow) return false;
-        if (c["有効時間"] && new Date(c["有効時間"]).getTime() <= Date.now()) return false;
-        return true;
+      const suffix = languageSuffix(params.lang); const now = Date.now();
+      const visibleContents = (allContents || []).filter(content => {
+        const visible = String(content['show/ hide'] || '').trim().toLowerCase() === 'show';
+        const expiry = content['有効時間'] ? new Date(content['有効時間']).getTime() : null;
+        return visible && (!expiry || !Number.isFinite(expiry) || expiry > now);
       });
-
-      const items = filteredContents.map(content => {
-        const isOwned = ownedContentIds.has(content.id) || (content["重複"] && ownedGroupIds.has(content["重複"]));
-        const now = Date.now();
-        const releaseTime = content["解禁時間"] ? new Date(content["解禁時間"]).getTime() : null;
-        const isLocked = releaseTime && releaseTime > now;
-        const safeUrl = (isOwned && !isLocked) ? maskActionUrl(content.Action_url) : null;
-
+      const items = visibleContents.map(content => {
+        const groupId = content['重複'] == null ? '' : String(content['重複']);
+        const isOwned = ownedIds.has(String(content.id)) || Boolean(groupId && ownedGroupIds.has(groupId));
+        const release = content['解禁時間'] ? new Date(content['解禁時間']).getTime() : null;
+        const locked = Number.isFinite(release) && release > now;
         return {
           code: content.id,
-          title: content[`タイトル(${suffix})`] || content["タイトル(jp)"],
-          message: content[`メッセージ(${suffix})`] || content["メッセージ(jp)"], 
-          extraInfo: content[`詳細(${suffix})`] || content["詳細(jp)"],
-          imageUrl: content.Imag_Url, 
-          url: safeUrl,
-          releaseDateIso: content["解禁時間"], expireDateIso: content["有効時間"], icon: content.アイコン || 'download',
-          groupId: content["重複"], buttonLabel: content[`ボタン(${suffix})`] || content["ボタン(jp)"], price: content["価格"] || 0, isOwned
+          title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
+          message: content[`メッセージ(${suffix})`] || content['メッセージ(jp)'] || '',
+          extraInfo: content[`詳細(${suffix})`] || content['詳細(jp)'] || '',
+          imageUrl: content.Imag_Url || null,
+          url: isOwned && !locked ? maskActionUrl(content.Action_url) : null,
+          releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null,
+          icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
+          buttonLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
+          price: Number(content['価格']) || 0, isOwned
         };
       });
-      return res.status(200).json({ success: true, items });
+      return json(res, 200, { success: true, items });
     }
 
     if (type === 'get_history') {
-      if (!authUserId) return res.status(401).json({ success: false, message: "Unauthorized" });
-      const { data: user } = await supabase.from('users').select('points').eq('id', authUserId).maybeSingle();
-      if (!user) return res.status(200).json({ success: false, message: "User not found" });
-      
-      const { data: histories } = await supabase.from('histories').select(`created_at, codes (*, contents(*))`).eq('user_id', authUserId).order('created_at', { ascending: false });
-      
-      const lMap = { ja: 'jp', en: 'en', zh: 'zh', 'zh-TW': 'zh-TW', ko: 'ko', ru: 'ru' };
-      const suffix = lMap[lang] || 'jp';
-
-      const historyData = (histories || []).map(h => {
-        const codeRec = h.codes;
-        if (!codeRec) return null;
-        const c = codeRec.contents; 
-        if (!c) return null;
-
-        const now = Date.now();
-        const releaseTime = c["解禁時間"] ? new Date(c["解禁時間"]).getTime() : null;
-        const expireTime = c["有効時間"] ? new Date(c["有効時間"]).getTime() : null;
-        const isLocked = releaseTime && releaseTime > now;
-        const isExpired = expireTime && expireTime <= now;
-        const safeUrl = (isLocked || isExpired) ? null : maskActionUrl(c.Action_url);
-
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      const { data: user, error: userError } = await supabase.from('users').select('points').eq('id', authUserId).maybeSingle();
+      if (userError || !user) return fail(res, 404, 'User not found');
+      const { data: histories, error } = await supabase.from('histories').select('created_at,codes(*,contents(*))')
+        .eq('user_id', authUserId).order('created_at', { ascending: false }).limit(500);
+      if (error) return fail(res, 500, 'History fetch failed');
+      const suffix = languageSuffix(params.lang); const now = Date.now();
+      const history = (histories || []).map(item => {
+        const code = item.codes; const content = code?.contents;
+        if (!code || !content) return null;
+        const release = content['解禁時間'] ? new Date(content['解禁時間']).getTime() : null;
+        const expiry = content['有効時間'] ? new Date(content['有効時間']).getTime() : null;
+        const locked = Number.isFinite(release) && release > now;
+        const expired = Number.isFinite(expiry) && expiry <= now;
         return {
-          code: codeRec["アクティベーションコード"], date: h.created_at, title: c[`タイトル(${suffix})`] || c["タイトル(jp)"],
-          message: c[`メッセージ(${suffix})`] || c["メッセージ(jp)"], 
-          url: safeUrl,
-          imageUrl: c.Imag_Url,
-          icon: c.アイコン || 'download', releaseDateIso: c["解禁時間"], expireDateIso: c["有効時間"], extraInfo: c[`詳細(${suffix})`] || c["詳細(jp)"],
-          groupId: c["重複"], buttonLabel: c[`ボタン(${suffix})`] || c["ボタン(jp)"], price: c["価格"] || 0
+          code: code['アクティベーションコード'], date: item.created_at,
+          title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
+          message: content[`メッセージ(${suffix})`] || content['メッセージ(jp)'] || '',
+          url: locked || expired ? null : maskActionUrl(content.Action_url),
+          imageUrl: content.Imag_Url || null, icon: content['アイコン'] || 'download',
+          releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null,
+          extraInfo: content[`詳細(${suffix})`] || content['詳細(jp)'] || '',
+          groupId: content['重複'] || null, buttonLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
+          price: Number(content['価格']) || 0
         };
       }).filter(Boolean);
-      return res.status(200).json({ success: true, points: user?.points || 0, history: historyData });
+      return json(res, 200, { success: true, points: Number(user.points) || 0, history });
     }
 
     if (type === 'purchase') {
-      const contentId = params.code; 
-      if (!authUserId) return res.status(401).json({ success: false, message: "Unauthorized" });
-      
-      const { data: contentMaster } = await supabase.from('contents').select('*').eq('id', contentId).maybeSingle();
-      if (!contentMaster) return res.status(200).json({ success: false, message: "Item not found" });
-      
-      const { data: user } = await supabase.from('users').select('points').eq('id', authUserId).maybeSingle();
-      const { data: existingHist } = await supabase.from('histories').select('codes(content_id)').eq('user_id', authUserId);
-      
-      let alreadyOwned = false;
-      if (existingHist) alreadyOwned = existingHist.some(h => h.codes && String(h.codes.content_id) === String(contentId));
-      if (alreadyOwned) return res.status(200).json({ success: false, message: "Already owned" });
-
-      const price = contentMaster["価格"] || 0;
-      if (user.points < price) return res.status(200).json({ success: false, message: "Not enough points" });
-
-      const systemCode = `STORE-BUY-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-      const { data: newCode, error: codeErr } = await supabase.from('codes').insert([{
-        content_id: contentId,
-        "アクティベーションコード": systemCode,
-        "USED?": true,
-        "有効/無効": true
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      const contentId = Number(params.code || params.contentId);
+      if (!Number.isSafeInteger(contentId) || contentId < 1) return fail(res, 200, 'Item not found');
+      const { data: content, error: contentError } = await supabase.from('contents').select('*').eq('id', contentId).maybeSingle();
+      if (contentError || !content) return fail(res, 200, 'Item not found');
+      if (String(content['show/ hide'] || '').toLowerCase() !== 'show') return fail(res, 200, 'Item not available');
+      const price = Number(content['価格']) || 0;
+      if (!Number.isSafeInteger(price) || price < 0) return fail(res, 200, 'Invalid price');
+      const { data: user, error: userError } = await supabase.from('users').select('points,app_tier').eq('id', authUserId).maybeSingle();
+      if (userError || !user) return fail(res, 401, 'Unauthorized');
+      const { data: existing, error: historyError } = await supabase.from('histories').select('codes(content_id,contents(重複))').eq('user_id', authUserId);
+      if (historyError) return fail(res, 500, 'Could not check existing purchases.');
+      if ((existing || []).some(row => row.codes && (
+        String(row.codes.content_id) === String(contentId) ||
+        Boolean(content['重複'] && row.codes.contents?.['重複'] === content['重複'])
+      ))) return fail(res, 200, 'Already owned');
+      if (Number(user.points) < price) return fail(res, 200, 'Not enough points');
+      // Optimistic balance update prevents concurrent requests from spending the same points twice.
+      const nextPoints = Number(user.points) - price;
+      const { data: debited, error: debitError } = await supabase.from('users').update({ points: nextPoints })
+        .eq('id', authUserId).eq('points', Number(user.points)).select('id').maybeSingle();
+      if (debitError || !debited) return fail(res, 409, '残高が更新されました。残高を再読み込みして再試行してください。');
+      const systemCode = `STORE-BUY-${Date.now()}-${randomUUID().slice(0, 8)}`;
+      const { data: newCode, error: codeError } = await supabase.from('codes').insert([{
+        content_id: contentId, 'アクティベーションコード': systemCode,
+        'USED?': true, '有効/無効': true, Types: 'ONCE', target_tier: user.app_tier || APP_TIER
       }]).select('id').single();
-
-      if (codeErr || !newCode) return res.status(200).json({ success: false, message: "システムエラーにより購入に失敗しました" });
-      
-      await supabase.from('users').update({ points: user.points - price }).eq('id', authUserId);
-      await supabase.from('histories').insert([{ user_id: authUserId, code_id: newCode.id }]);
-      return res.status(200).json({ success: true, remainingPoints: user.points - price });
+      if (codeError || !newCode) {
+        await supabase.from('users').update({ points: user.points }).eq('id', authUserId).eq('points', nextPoints);
+        return fail(res, 500, 'システムエラーにより購入に失敗しました。');
+      }
+      const { error: insertHistoryError } = await supabase.from('histories').insert([{ user_id: authUserId, code_id: newCode.id }]);
+      if (insertHistoryError) {
+        await supabase.from('codes').delete().eq('id', newCode.id);
+        await supabase.from('users').update({ points: user.points }).eq('id', authUserId).eq('points', nextPoints);
+        return fail(res, 500, '購入履歴を保存できませんでした。');
+      }
+      return json(res, 200, { success: true, remainingPoints: nextPoints });
     }
 
     if (type === 'check' || type === 'redeem') {
-      const key = params.code || params.key; 
-      const mode = params.mode || type;
-      const targetId = authUserId; 
-
-      const safeCode = (key || "").replace(/[^A-Z0-9\-]/gi, "").toUpperCase();
-      const { data: master, error } = await supabase.from('codes').select('*, contents(*)').eq('アクティベーションコード', safeCode).maybeSingle();
-
-      if (error || !master || !master.contents) return res.status(200).json({ success: false, message: "Invalid code" });
-
+      const inputCode = asString(params.code || params.key, 120).toUpperCase();
+      const mode = asString(params.mode || type, 20).toLowerCase();
+      if (!inputCode || !['check', 'redeem'].includes(mode)) return fail(res, 200, 'Invalid code');
+      const safeCode = inputCode.replace(/[^A-Z0-9-]/g, '');
+      const { data: master, error } = await supabase.from('codes').select('*,contents(*)').eq('アクティベーションコード', safeCode).maybeSingle();
+      if (error || !master?.contents) return fail(res, 200, 'Invalid code');
       const content = master.contents;
-      const isActive = master["有効/無効"] === true || String(master["有効/無効"]).trim().toUpperCase() === 'TRUE';
-      if (!isActive) return res.status(200).json({ success: false, message: "Invalid code" });
-
-      const checkNow = new Date();
-      if (content["有効時間"] && checkNow > new Date(content["有効時間"])) return res.status(200).json({ success: false, message: "Invalid code" });
-
-      const codeType = (master.Types || "").trim().toUpperCase();
-      const isOnce = (codeType === 'ONCE' || codeType === '');
-      const rawUsed = master["USED?"];
-      const isCodeUsed = rawUsed === true || String(rawUsed).trim().toUpperCase() === 'TRUE';
-
-      if ((isOnce || codeType === 'POINT') && isCodeUsed) {
-        return res.status(200).json({ success: false, message: "This code has already been used." });
-      }
-      
-      const lMap = { ja: 'jp', en: 'en', zh: 'zh', 'zh-TW': 'zh-TW', ko: 'ko', ru: 'ru' };
-      const suffix = lMap[lang] || 'jp';
-
-      const txt = {
-        btnLabel: content[`ボタン(${suffix})`] || content["ボタン(jp)"], bundle: content[`バンドル(${suffix})`] || content["バンドル(jp)"],
-        message: content[`メッセージ(${suffix})`] || content["メッセージ(jp)"], title: content[`タイトル(${suffix})`] || content["タイトル(jp)"],
-        desc: content[`詳細(${suffix})`] || content["詳細(jp)"]
+      if (!isTruthy(master['有効/無効'])) return fail(res, 200, 'Invalid code');
+      const now = new Date();
+      const expiry = content['有効時間'] ? new Date(content['有効時間']) : null;
+      if (expiry && expiry <= now) return fail(res, 200, 'Invalid code');
+      const codeType = asString(master.Types || 'ONCE', 20).toUpperCase();
+      const isOnce = codeType === 'ONCE';
+      const alreadyUsed = isTruthy(master['USED?']);
+      if ((isOnce || codeType === 'POINT') && alreadyUsed) return fail(res, 200, 'This code has already been used.');
+      const suffix = languageSuffix(params.lang);
+      const translated = {
+        btnLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
+        bundle: content[`バンドル(${suffix})`] || content['バンドル(jp)'] || '',
+        message: content[`メッセージ(${suffix})`] || content['メッセージ(jp)'] || '',
+        title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
+        desc: content[`詳細(${suffix})`] || content['詳細(jp)'] || ''
       };
-
       if (mode === 'check') {
-        return res.status(200).json({
-          success: true, bundleLabel: txt.bundle, message: txt.message, detailedTitle: txt.title, detailedDesc: txt.desc,
-          buttonLabel: txt.btnLabel, imageUrl: content.Imag_Url, icon: content.アイコン || 'download', groupId: content["重複"],
-          isRare: content.is_rare || false
+        return json(res, 200, {
+          success: true, bundleLabel: translated.bundle, message: translated.message,
+          detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel,
+          imageUrl: content.Imag_Url || null, icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
+          isRare: Boolean(content.is_rare)
         });
       }
-
       if (codeType === 'POINT') {
-        if (!targetId) return res.status(200).json({ success: false, message: "Login required" });
-        const { data: user } = await supabase.from('users').select('points').eq('id', targetId).maybeSingle();
-        if (user) {
-          await supabase.from('codes').update({ "USED?": true }).eq('id', master.id);
-          await supabase.from('users').update({ points: user.points + (master["Point PPP"] || 0) }).eq('id', targetId);
+        if (!authUserId) return fail(res, 401, 'Login required');
+        const pointsToAdd = Number(master['Point PPP']) || 0;
+        if (!Number.isSafeInteger(pointsToAdd) || pointsToAdd < 0) return fail(res, 500, 'Invalid point code configuration.');
+        const { claimed, error: claimError } = await claimUnusedCode(master);
+        if (claimError || !claimed) return fail(res, 200, 'This code has already been used.');
+        const { data: user, error: userError } = await supabase.from('users').select('points').eq('id', authUserId).maybeSingle();
+        if (userError || !user) {
+          await supabase.from('codes').update({ 'USED?': false }).eq('id', master.id);
+          return fail(res, 500, 'Unable to apply points.');
         }
-        return res.status(200).json({ success: true, isPointMode: true, addedPoints: master["Point PPP"] || 0, message: `${master["Point PPP"] || 0} pt`, title: txt.title || "ポイントチャージ完了" });
+        let currentPoints = Number(user.points) || 0;
+        let newPoints = currentPoints;
+        let applied = false;
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          newPoints = currentPoints + pointsToAdd;
+          const { data: updated, error: pointsError } = await supabase.from('users').update({ points: newPoints })
+            .eq('id', authUserId).eq('points', currentPoints).select('id').maybeSingle();
+          if (pointsError) break;
+          if (updated) { applied = true; break; }
+          const { data: refreshed, error: refreshError } = await supabase.from('users').select('points').eq('id', authUserId).maybeSingle();
+          if (refreshError || !refreshed) break;
+          currentPoints = Number(refreshed.points) || 0;
+        }
+        if (!applied) {
+          await supabase.from('codes').update({ 'USED?': false }).eq('id', master.id);
+          return fail(res, 409, '残高の更新が競合しました。再試行してください。');
+        }
+        return json(res, 200, { success: true, isPointMode: true, addedPoints: pointsToAdd, remainingPoints: newPoints, message: `${pointsToAdd} pt`, title: translated.title || 'ポイントチャージ完了' });
       }
 
-      if (codeType !== 'POINT') {
-        let isOwned = false;
-        if (targetId) {
-          const { data: existingHist } = await supabase.from('histories').select('codes(content_id, contents("重複"))').eq('user_id', targetId);
-          if (existingHist) {
-            isOwned = existingHist.some(h => {
-              if (!h.codes) return false;
-              return h.codes.content_id === content.id || (content["重複"] && h.codes.contents && h.codes.contents["重複"] === content["重複"]);
-            });
-          }
-        }
-        if (isOwned) return res.status(200).json({ success: false, isAlreadyOwned: true, message: "Already owned" });
-
-        const isRelease = !content["解禁時間"] || (checkNow >= new Date(content["解禁時間"]));
-        const retUrl = isRelease ? maskActionUrl(content.Action_url) : null;
-
-        if (isOnce) {
-          await supabase.from('codes').update({ "USED?": true }).eq('id', master.id);
-        }
-
-        if (targetId) {
-          const { count } = await supabase.from('histories').select('id', { count: 'exact', head: true }).eq('code_id', master.id);
-          if (count === 0) {
-            await supabase.from('histories').insert([{ user_id: targetId, code_id: master.id }]);
-          } else if (isOnce) {
-            return res.status(200).json({ success: false, message: "This code has already been used." });
-          }
-        }
-
-        return res.status(200).json({
-          success: true, actionUrl: retUrl, bundleLabel: txt.bundle, message: txt.message,         
-          detailedTitle: txt.title, detailedDesc: txt.desc, buttonLabel: txt.btnLabel,
-          imageUrl: content.Imag_Url, isReleaseDateReached: isRelease, releaseDateIso: content["解禁時間"],
-          expireDateIso: content["有効時間"], btnIcon: content.アイコン || 'download', groupId: content["重複"],
-          isRare: content.is_rare || false
+      if (authUserId) {
+        const { data: existingHistory, error: ownedError } = await supabase.from('histories')
+          .select('codes(content_id,contents(重複))').eq('user_id', authUserId);
+        if (ownedError) return fail(res, 500, 'Could not check ownership.');
+        const owned = (existingHistory || []).some(row => {
+          const ownedCode = row.codes;
+          return ownedCode && (String(ownedCode.content_id) === String(content.id) ||
+            Boolean(content['重複'] && ownedCode.contents?.['重複'] === content['重複']));
         });
+        if (owned) return fail(res, 200, 'Already owned', { isAlreadyOwned: true });
       }
-    }
-    
-    return res.status(200).json({ success: false, message: "Invalid request" });
 
+      const release = content['解禁時間'] ? new Date(content['解禁時間']) : null;
+      const isReleased = !release || release <= now;
+      const actionUrl = isReleased ? maskActionUrl(content.Action_url) : null;
+      if (isOnce) {
+        const { claimed, error: claimError } = await claimUnusedCode(master);
+        if (claimError || !claimed) return fail(res, 200, 'This code has already been used.');
+      }
+      if (authUserId) {
+        const { error: historyError } = await supabase.from('histories').insert([{ user_id: authUserId, code_id: master.id }]);
+        if (historyError) {
+          if (isOnce) await supabase.from('codes').update({ 'USED?': false }).eq('id', master.id);
+          return fail(res, 500, 'Could not save redemption history.');
+        }
+      }
+      return json(res, 200, {
+        success: true, actionUrl, bundleLabel: translated.bundle, message: translated.message,
+        detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel,
+        imageUrl: content.Imag_Url || null, isReleaseDateReached: isReleased,
+        releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null,
+        btnIcon: content['アイコン'] || 'download', groupId: content['重複'] || null,
+        isRare: Boolean(content.is_rare)
+      });
+    }
+
+    return fail(res, 404, 'Invalid request');
   } catch (error) {
-    console.error("Critical API Error:", error);
-    return res.status(500).json({ success: false, message: "Internal Server Error" });
+    console.error('API request failed:', error?.message || error);
+    const status = Number(error?.status) || (error?.message?.includes('service unavailable') ? 503 : 500);
+    return fail(res, status, status === 413 ? 'Request body is too large.' : status === 400 ? 'Invalid request.' : 'Internal Server Error');
   }
 }
+
+export default handler;
