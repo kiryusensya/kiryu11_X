@@ -1,0 +1,79 @@
+/* kiryu11 X 8.0 — standalone liquid interface skin.
+   The source page markup and shared scripts remain intact. */
+:root.upgrade8-page{color-scheme:dark;--bg-color:#071318;--card-bg:rgba(17,40,44,.72);--card-border:rgba(168,255,235,.18);--modal-text-main:#effffb;--modal-text-sub:#9ebbb7;--primary:#55e2c3;--success-text-green:#55e2c3;--shadow-soft:0 24px 70px rgba(0,0,0,.34);--sidebar-width:0px;--font-stack:'DM Sans','Noto Sans JP','HarmonyOS Sans',sans-serif;background:#071318;color:#effffb}
+:root.upgrade8-page[data-theme="light"]{color-scheme:light;--bg-color:#eaf4f1;--card-bg:rgba(255,255,255,.68);--card-border:rgba(30,110,99,.2);--modal-text-main:#132c2a;--modal-text-sub:#587672;--primary:#078b76;--success-text-green:#078b76;--shadow-soft:0 24px 70px rgba(35,90,80,.12);background:#eaf4f1;color:#132c2a}
+.upgrade8-page *, .upgrade8-page *::before,.upgrade8-page *::after{box-sizing:border-box}
+.upgrade8-page body{display:block!important;height:auto!important;min-height:100vh;overflow:auto!important;background:radial-gradient(ellipse at 78% -8%,rgba(40,127,114,.29),transparent 45%),radial-gradient(ellipse at 4% 42%,rgba(19,98,112,.18),transparent 38%),linear-gradient(150deg,#071318,#0a191d 55%,#101d22)!important;color:var(--modal-text-main);font-family:var(--font-stack)}
+.upgrade8-page[data-theme="light"] body{background:radial-gradient(ellipse at 80% -10%,rgba(37,193,161,.2),transparent 45%),linear-gradient(150deg,#eaf4f1,#f4f9f7 55%,#e9f3f3)!important}
+.upgrade8-page #particleCanvas{opacity:.22!important;filter:blur(92px)!important}
+.upgrade8-page .rgl-wrapper{display:block!important;width:100%;height:auto!important;min-height:100vh;z-index:1}
+.upgrade8-page .rgl-sidebar{display:none!important}
+.upgrade8-page .rgl-main{display:block!important;width:100%;height:auto!important;min-height:100vh;overflow:visible!important;background:transparent!important}
+.upgrade8-page .rgl-bg-image{display:none!important}
+.upgrade8-page .rgl-hero{display:none!important}
+.upgrade8-page .mobile-nav-overlay{display:none!important}
+.upgrade8-page .rgl-header{position:absolute!important;inset:22px clamp(20px,5vw,76px) auto auto!important;width:auto!important;height:auto!important;padding:0!important;display:flex!important;align-items:center;justify-content:flex-end;gap:11px!important;z-index:500!important;background:transparent!important;pointer-events:auto!important}
+.upgrade8-page .rgl-header>*{pointer-events:auto!important}
+.upgrade8-page #brandHeaderActions{display:flex!important;align-items:center;gap:11px}
+.upgrade8-page .theme-pill{width:46px;height:46px;border:1px solid rgba(172,255,237,.2)!important;background:rgba(16,42,45,.66)!important;color:#eafff9!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 12px 34px rgba(0,0,0,.2);transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s}
+.upgrade8-page[data-theme="light"] .theme-pill{background:rgba(255,255,255,.66)!important;color:#174840!important}
+.upgrade8-page .theme-pill:hover{transform:translateY(-3px) rotate(7deg);border-color:rgba(109,255,221,.55)!important;box-shadow:0 14px 40px rgba(45,228,190,.16)}
+.upgrade8-page .upgrade8-language{position:relative}
+.upgrade8-page .upgrade8-language #langTrigger{width:auto!important;min-width:46px;height:46px!important;padding:0 13px!important;gap:9px;border:1px solid rgba(172,255,237,.2)!important;border-radius:999px!important;background:rgba(16,42,45,.66)!important;color:var(--modal-text-main)!important;backdrop-filter:blur(22px)}
+.upgrade8-page .upgrade8-language #langTrigger>span{gap:7px!important}
+.upgrade8-page .upgrade8-language .lang-list{position:absolute!important;left:auto!important;right:0!important;bottom:auto!important;top:calc(100% + 10px)!important;width:180px!important;margin:0!important;background:rgba(9,27,31,.96)!important;border:1px solid rgba(172,255,237,.2)!important;backdrop-filter:blur(24px);box-shadow:0 18px 55px rgba(0,0,0,.42)}
+.upgrade8-page[data-theme="light"] .upgrade8-language .lang-list{background:rgba(250,255,253,.97)!important}
+.upgrade8-page .upgrade8-language .lang-list li{color:var(--modal-text-main)!important}
+.upgrade8-page .account-dropdown{position:fixed!important;top:82px!important;right:clamp(20px,5vw,76px)!important;left:auto!important;z-index:700!important;background:rgba(9,27,31,.96)!important;border:1px solid rgba(172,255,237,.19);backdrop-filter:blur(28px);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.upgrade8-page[data-theme="light"] .account-dropdown{background:rgba(250,255,253,.97)!important}
+.upgrade8-page body .mobile-store-view{display:block!important;position:relative;z-index:2;width:min(1460px,100%);margin:0 auto;padding:clamp(120px,16vh,178px) clamp(20px,6.5vw,100px) 96px!important}
+.upgrade8-page .mobile-store-view::before{content:"KIRYU11  /  DIGITAL LIBRARY";display:block;margin:0 0 18px;color:#76d8bf;font-size:10px;font-weight:800;letter-spacing:.27em}
+.upgrade8-page[data-theme="light"] .mobile-store-view::before{color:#198f78}
+.upgrade8-page .mobile-store-header{display:flex!important;align-items:flex-end!important;justify-content:space-between!important;gap:22px;margin:0 0 36px!important}
+.upgrade8-page .mobile-store-header h2{margin:0!important;color:var(--modal-text-main)!important;font-size:clamp(38px,6vw,76px)!important;font-weight:700!important;line-height:.98;letter-spacing:-.065em}
+.upgrade8-page .mobile-store-redeem-btn{height:auto!important;min-height:46px;padding:12px 21px!important;border:1px solid rgba(131,255,222,.32)!important;border-radius:999px!important;background:rgba(73,219,183,.13)!important;color:var(--modal-text-main)!important;font-weight:700!important;white-space:nowrap;backdrop-filter:blur(18px);transition:transform .3s,background .3s,border-color .3s!important}
+.upgrade8-page .mobile-store-redeem-btn:hover{transform:translateY(-3px);background:rgba(73,219,183,.23)!important;border-color:rgba(131,255,222,.62)!important}
+.upgrade8-page .mobile-store-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr))!important;gap:clamp(16px,2vw,26px)!important;align-items:stretch}
+.upgrade8-page .mobile-store-card{--px:50%;--py:30%;position:relative!important;display:flex!important;min-width:0;min-height:390px;flex-direction:column;gap:0!important;padding:12px!important;overflow:hidden;border:1px solid rgba(176,255,236,.17)!important;border-radius:28px!important;background:linear-gradient(146deg,rgba(24,57,59,.88),rgba(10,28,33,.87))!important;box-shadow:0 24px 65px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.1)!important;backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);opacity:0;transform:translateY(22px) scale(.985);transition:transform .45s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s!important;isolation:isolate}
+.upgrade8-page[data-theme="light"] .mobile-store-card{background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(221,244,237,.85))!important;border-color:rgba(20,110,92,.18)!important;box-shadow:0 24px 65px rgba(37,89,78,.12),inset 0 1px #fff!important}
+.upgrade8-page .mobile-store-card.is-upgrade-visible{opacity:1;transform:translateY(0) scale(1)}
+.upgrade8-page .mobile-store-card::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(360px circle at var(--px) var(--py),rgba(94,255,218,.12),transparent 60%);opacity:0;transition:opacity .35s;pointer-events:none}
+.upgrade8-page .mobile-store-card:hover{transform:translateY(-8px) scale(1.012)!important;border-color:rgba(113,255,224,.48)!important;box-shadow:0 36px 82px rgba(0,0,0,.39),0 0 36px rgba(79,235,194,.11),inset 0 1px rgba(255,255,255,.17)!important}
+.upgrade8-page .mobile-store-card:hover::before{opacity:1}
+.upgrade8-page .mobile-store-thumb{display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/10!important;object-fit:cover!important;border-radius:19px!important;background:rgba(95,146,139,.17);transition:transform .65s cubic-bezier(.2,.8,.2,1),filter .4s}
+.upgrade8-page .mobile-store-card:hover .mobile-store-thumb{transform:scale(1.025);filter:saturate(1.08)}
+.upgrade8-page .mobile-store-title{display:flex;align-items:center;min-height:58px;padding:14px 5px 4px;color:var(--modal-text-main)!important;font-size:17px!important;font-weight:700!important;line-height:1.4;white-space:normal!important;overflow:visible!important}
+.upgrade8-page .mobile-store-title>span{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important}
+.upgrade8-page .mobile-store-price{display:flex;align-items:center;gap:7px;margin:2px 4px 15px;color:var(--modal-text-sub)!important;font-size:12px!important;font-weight:700}
+.upgrade8-page .mobile-store-price svg{width:14px;height:14px;color:#75dfc4}
+.upgrade8-page .mobile-store-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:5px;width:100%;min-height:43px!important;margin-top:auto;padding:10px 15px!important;border:1px solid rgba(102,243,207,.31)!important;border-radius:999px!important;background:rgba(71,213,179,.12)!important;color:#bcffec!important;font:700 13px var(--font-stack)!important;cursor:pointer;transition:transform .25s,background .25s,border-color .25s!important}
+.upgrade8-page .mobile-store-btn:hover{transform:translateY(-2px);background:rgba(71,213,179,.23)!important;border-color:rgba(102,243,207,.58)!important}
+.upgrade8-page .mobile-store-btn.is-owned-download{background:rgba(58,188,153,.16)!important;color:#bbffeb!important}
+.upgrade8-page[data-theme="light"] .mobile-store-btn{color:#126b59!important}
+.upgrade8-page .mobile-store-card img:not(.mobile-store-thumb){max-width:100%}
+.upgrade8-page .account-page-view{min-height:100vh;padding:122px clamp(20px,6vw,88px) 70px!important;background:transparent!important}
+.upgrade8-page .account-shell{max-width:1200px}
+.upgrade8-page .account-card{background:rgba(14,39,42,.72)!important;border:1px solid rgba(167,255,235,.15)!important;border-radius:24px!important;box-shadow:0 18px 52px rgba(0,0,0,.2);backdrop-filter:blur(24px)}
+.upgrade8-page[data-theme="light"] .account-card{background:rgba(255,255,255,.78)!important;border-color:rgba(30,110,99,.15)!important}
+.upgrade8-page .account-title,.upgrade8-page .account-section-head h2,.upgrade8-page .account-email{color:var(--modal-text-main)!important}
+.upgrade8-page .account-muted,.upgrade8-page .account-sub{color:var(--modal-text-sub)!important}
+.upgrade8-page .modal-sheet{background:rgba(10,29,33,.93)!important;border:1px solid rgba(171,255,237,.17)!important;color:var(--modal-text-main);box-shadow:0 34px 100px rgba(0,0,0,.52)!important}
+.upgrade8-page[data-theme="light"] .modal-sheet{background:rgba(248,255,252,.95)!important}
+.upgrade8-page body.account-page-active .mobile-store-view{display:none!important}
+.upgrade8-page body.account-is-banned:not(.account-page-active) .mobile-store-view{display:none!important}
+.upgrade8-page .mobile-store-view:empty::after{content:"";display:block}
+@media(max-width:768px){
+ .upgrade8-page .account-dropdown{top:68px!important;right:5%!important;width:min(90vw,420px)!important}
+ .upgrade8-page .rgl-header{top:14px!important;right:16px!important;gap:7px!important}
+ .upgrade8-page .rgl-header #brandHeaderActions{gap:7px}
+ .upgrade8-page .theme-pill,.upgrade8-page .upgrade8-language #langTrigger{width:42px;min-width:42px;height:42px!important;padding:0 10px!important}
+ .upgrade8-page .upgrade8-language #currentLangLabel{display:none}
+ .upgrade8-page body .mobile-store-view{padding:94px 19px 56px!important}
+ .upgrade8-page .mobile-store-header{align-items:flex-start!important;flex-direction:column;gap:18px;margin-bottom:26px!important}
+ .upgrade8-page .mobile-store-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr))!important;gap:15px!important}
+ .upgrade8-page .mobile-store-card{min-height:350px;padding:10px!important;border-radius:23px!important}
+ .upgrade8-page .mobile-store-thumb{border-radius:16px!important}
+ .upgrade8-page .account-page-view{padding:90px 18px 42px!important}
+}
+@media(max-width:440px){.upgrade8-page .mobile-store-grid{grid-template-columns:1fr!important}.upgrade8-page .mobile-store-card{min-height:0}.upgrade8-page .mobile-store-thumb{aspect-ratio:16/9!important}}
+@media(prefers-reduced-motion:reduce){.upgrade8-page *, .upgrade8-page *::before,.upgrade8-page *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
