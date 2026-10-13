@@ -611,9 +611,8 @@ async function handleAdmin(type, params, res, authUserId) {
     if (lookupError) return fail(res, 500, '対象ユーザーを確認できませんでした。');
     if (!targetUser) return badRequest('対象ユーザーが見つかりません。');
     if (targetUser.is_admin) return fail(res, 403, '管理者アカウントは停止できません。');
-    const { data: updatedUser, error } = await updateUserByIdentifier(target, { banned_until: targetDate }, 'id');
+    const { error } = await updateUserByIdentifier(target, { banned_until: targetDate }, 'id');
     if (error) return fail(res, 200, 'アクセス制限を更新できませんでした。');
-    if (!updatedUser) return badRequest('対象ユーザーが見つからないため、アクセス制限を更新できませんでした。');
     await writeAudit(authUserId, 'BAN_USER', target, { banType, targetDate });
     return json(res, 200, { success: true, bannedUntil: targetDate });
   }
