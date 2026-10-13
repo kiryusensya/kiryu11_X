@@ -16,7 +16,7 @@
     }
 
     const grid = document.getElementById("mobileStoreGrid");
-    if (!grid) return;
+    if (grid) {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const seen = new WeakSet();
     const reveal = (card) => {
@@ -62,6 +62,7 @@
         card.style.removeProperty("--py");
       });
     });
+    }
 
     const sectionText = {
       ja: { supportClose:"閉じる", supportTitle:"サポート", supportDesc:"エラーコードの検索やサポートリンクをご利用いただけます。", supportNav:"サポート", errorNav:"エラー検索", linksNav:"サポートリンク", errorCardTitle:"エラーコードを検索", errorCardDesc:"エラーコードの内容と対処方法を確認します。", linksCardTitle:"サポートリンク", linksCardDesc:"登録済みの連絡先とサポート窓口を表示します。", errorTitle:"エラーコード検索", errorDesc:"表示されたエラーコードを入力してください。", errorInputLabel:"エラーコード", errorPlaceholder:"例: 3001", searchButton:"検索", resultLabel:"検索結果", linksTitle:"サポートリンク", linksDesc:"登録済みのサポート窓口です。", loading:"読み込み中…", noLinks:"現在利用できるサポートリンクはありません。", loadError:"サポートリンクを読み込めませんでした。", enterCode:"エラーコードを入力してください。", searching:"検索中…", noError:"該当するエラーコードが見つかりません。", networkError:"通信に失敗しました。", open:"開く", instagramPrompt:"Instagramのユーザー名を入力してください。", instagramDenied:"このアカウントからのアクセスは制限されています。" },
@@ -128,6 +129,14 @@
         history.replaceState(null, "", location.pathname + location.search);
       }
     };
+    Object.values(supportModalEntries).forEach((modal) => {
+      const closeButton = modal?.querySelector("[data-support-close]");
+      closeButton?.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        closeSupportModal();
+      });
+    });
     document.addEventListener("click", event => {
       const closeButton = event.target.closest?.("[data-support-close]");
       if (!closeButton) return;
