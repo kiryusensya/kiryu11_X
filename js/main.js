@@ -776,8 +776,9 @@ function setupEventListeners() {
 
         if (isMulti) {
             openManageModal(selectedHeroItem); // 複数なら独立モーダルを開く
-        } else if (targetUrl) {
-            const isYouTube = targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be');
+        } else {
+            // 解禁直後は一覧取得時の targetUrl が null のままなので、サーバー側で最新状態を再判定して取得する。
+            const isYouTube = Boolean(targetUrl && (targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be')));
             if (isYouTube) {
                window.open(`videos.html?code=${selectedHeroItem.code}&target=${encodeURIComponent(targetUrl)}`, '_blank');
             } else {
@@ -2343,8 +2344,9 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
                         
                         if (isMulti) { 
                             openManageModal(item); 
-                        } else if (targetUrl) { 
-                            const isYouTube = targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be');
+                        } else { 
+                            // 解禁直後は一覧取得時の targetUrl が null のままなので、サーバー側で最新状態を再判定して取得する。
+                            const isYouTube = Boolean(targetUrl && (targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be')));
                             if (isYouTube) {
                                 window.open(`videos.html?code=${item.code}&target=${encodeURIComponent(targetUrl)}`, '_blank');
                             } else {
