@@ -294,6 +294,7 @@
       body.menu-open { overflow: hidden; }
       body.menu-open::before { content: ""; position: fixed; z-index: 19; inset: 0; background: rgba(5, 8, 18, .42); backdrop-filter: blur(2px); }
       .sidebar { inset: 0 auto 0 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: min(86vw, 320px); height: 100vh; padding: 18px 14px; border-right: 1px solid var(--line); border-bottom: 0; transform: translateX(-105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); box-shadow: 18px 0 56px rgba(0,0,0,.25); }
+      .sidebar { height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
       .sidebar.open { transform: translateX(0); }
       .sidebar::after { display: none; }
       .icon-button.mobile-menu { display: inline-flex; }
@@ -308,6 +309,7 @@
       .brand-copy small { display: block; }
       .sidebar-nav { display: grid; flex: 0 0 auto; align-items: stretch; justify-content: initial; gap: 5px; overflow: visible; }
       .sidebar-nav { width: 100%; margin-left: 0; }
+      .sidebar-nav { flex: 0 1 auto; min-height: 0; max-height: calc(100vh - 330px); max-height: calc(100dvh - 330px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
       .nav-item { width: 100%; min-width: 0; min-height: 48px; padding: 0 13px; gap: 11px; font-size: 13px; }
       .nav-item svg { width: 18px; height: 18px; }
       .nav-item:hover { transform: translateX(2px); }
@@ -1690,3 +1692,13 @@
   </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
