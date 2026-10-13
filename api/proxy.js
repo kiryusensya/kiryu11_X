@@ -315,9 +315,14 @@ async function updateUserByIdentifier(identifier, patch, returning = 'id,email')
 const CONTENT_FIELDS = new Set([
   'target_tier', 'show/ hide', '価格', '解禁時間', '有効時間', 'アイコン', '重複',
   'Action_url', 'Imag_Url', 'is_rare',
-  ...['ボタン', 'バンドル', 'メッセージ', 'タイトル', '詳細'].flatMap(field =>
+  ...['ボタン', 'ダウンロード', 'バンドル', 'メッセージ', 'タイトル', '詳細'].flatMap(field =>
     ['jp', 'en', 'zh', 'zh-TW', 'ko', 'ru'].map(language => `${field}(${language})`))
 ]);
+function getContentDownloadLabel(content, suffix) {
+  return asString(content?.[`ダウンロード(${suffix})`], 200) ||
+    asString(content?.['ダウンロード(jp)'], 200) || '';
+}
+
 function sanitizeContentPayload(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
   const clean = {};
@@ -1111,6 +1116,7 @@ async function handler(req, res) {
           releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null,
           icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
           buttonLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
+          downloadLabel: getContentDownloadLabel(content, suffix),
           price: Number(content['価格']) || 0, isOwned
         };
       });
@@ -1141,7 +1147,7 @@ async function handler(req, res) {
           releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null,
           extraInfo: content[`詳細(${suffix})`] || content['詳細(jp)'] || '',
           groupId: content['重複'] || null, buttonLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
-          price: Number(content['価格']) || 0
+          downloadLabel: getContentDownloadLabel(content, suffix), price: Number(content['価格']) || 0
         };
       }).filter(Boolean);
       return json(res, 200, { success: true, points: Number(user.points) || 0, history });
@@ -1207,6 +1213,7 @@ async function handler(req, res) {
       const suffix = languageSuffix(params.lang);
       const translated = {
         btnLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
+        downloadLabel: getContentDownloadLabel(content, suffix),
         bundle: content[`バンドル(${suffix})`] || content['バンドル(jp)'] || '',
         message: content[`メッセージ(${suffix})`] || content['メッセージ(jp)'] || '',
         title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
@@ -1216,6 +1223,7 @@ async function handler(req, res) {
         return json(res, 200, {
           success: true, bundleLabel: translated.bundle, message: translated.message,
           detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel,
+          downloadLabel: translated.downloadLabel,
           imageUrl: content.Imag_Url || null, icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
           isRare: Boolean(content.is_rare)
         });
@@ -1282,6 +1290,7 @@ async function handler(req, res) {
       return json(res, 200, {
         success: true, actionUrl, bundleLabel: translated.bundle, message: translated.message,
         detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel,
+        downloadLabel: translated.downloadLabel,
         imageUrl: content.Imag_Url || null, isReleaseDateReached: isReleased,
         releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null,
         btnIcon: content['アイコン'] || 'download', groupId: content['重複'] || null,
