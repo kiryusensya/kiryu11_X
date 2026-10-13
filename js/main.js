@@ -1382,7 +1382,7 @@ function openManageModal(item) {
             : '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
 
         // JSONに「buttonLabel」が指定されていれば優先。なければ自動判定（ダウンロード or 開く）
-        const defaultBtnLabel = isGame ? (t.btn_download || "ダウンロード") : (t.btn_open || "開く");
+        const defaultBtnLabel = isGame ? (item.downloadLabel || item.buttonLabel || t.btn_download || "ダウンロード") : (item.downloadLabel || item.buttonLabel || t.btn_open || "開く");
         const btnLabel = sub.buttonLabel ? getLocalizedText(sub.buttonLabel, defaultBtnLabel) : defaultBtnLabel;
 
         const infoDiv = document.createElement('div');
@@ -1634,7 +1634,7 @@ function showMobileItemDetail(item, isNewRedeem = false) {
                 }
             }
 
-            const btnLabel = item.buttonLabel || t.btn_download || "ダウンロード";
+            const btnLabel = escapeHTML(item.downloadLabel || item.buttonLabel || t.btn_download || "ダウンロード");
             const btnIcon = item.icon || "download";
             els.btnSuccessDownload.innerHTML = `<span>${btnLabel}</span> <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="${btnIcon}" aria-hidden="true" size="18" class="lucide lucide-${btnIcon}"></svg>`;
             
@@ -1716,7 +1716,8 @@ async function performAuth(code, mode = 'check') {
             detailedTitle: d.detailedTitle || "Unknown Title",
             detailedDesc: d.detailedDesc || "",
             imageUrl: d.imageUrl || "https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg",
-            buttonLabel: d.buttonLabel
+            buttonLabel: d.buttonLabel,
+            downloadLabel: d.downloadLabel
         };
         
         els.confirm.innerHTML = `<i data-lucide="check"></i>`;
@@ -1969,7 +1970,7 @@ function setHeroButtonState(state, forceUnlock = false) {
         } else {
             // 通常のダウンロード状態
             let iconName = selectedHeroItem.icon || 'download';
-            const displayLabel = selectedHeroItem.buttonLabel || t.btn_hero_download;
+            const displayLabel = escapeHTML(selectedHeroItem.downloadLabel || selectedHeroItem.buttonLabel || t.btn_hero_download);
             btn.style.background = ''; btn.style.color = ''; // リセット
             btn.innerHTML = `<span>${displayLabel}</span> <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="${iconName}" aria-hidden="true" size="20" class="lucide lucide-${iconName}"></svg>`;
             btn.classList.add('is-download');
@@ -2211,7 +2212,8 @@ async function saveUnlockedItemLocal(data, code) {
     releaseDateIso: data.releaseDateIso || null,
     expireDateIso: data.expireDateIso || null,
     groupId: data.groupId,
-    buttonLabel: data.Button_Label || null 
+    buttonLabel: data.Button_Label || null,
+    downloadLabel: data.downloadLabel || null
   };
   
   const idx = currentUser.history.findIndex(h => h.code === code);
@@ -2264,7 +2266,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
 
     if (treatAsOwned) {
         checkMarkHtml = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle; flex-shrink:0;"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-        btnHtml = `<button class="mobile-store-btn is-owned-download"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" style="margin-right: 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>${t.btn_download || "ダウンロード"}</button>`;
+        btnHtml = `<button class="mobile-store-btn is-owned-download"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" style="margin-right: 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>${escapeHTML(item.downloadLabel || item.buttonLabel || t.btn_download || "ダウンロード")}</button>`;
     } else {
         btnHtml = `<button class="mobile-store-btn">${item.price} pt</button>`;
     }
