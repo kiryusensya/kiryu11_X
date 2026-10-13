@@ -2,12 +2,12 @@
 (() => {
   "use strict";
   const labels = {
-    ja: { upgrade: "テーマ更新", classic: "旧UIに戻す" },
-    en: { upgrade: "Upgrade theme", classic: "Switch to classic" },
-    zh: { upgrade: "升级主题", classic: "返回旧版界面" },
-    "zh-TW": { upgrade: "升級主題", classic: "返回舊版介面" },
-    ko: { upgrade: "테마 업그레이드", classic: "기존 UI로 돌아가기" },
-    ru: { upgrade: "Обновить тему", classic: "Вернуться к старому интерфейсу" }
+    ja: { upgrade: "テーマ更新(ベータ)", classic: "クラシックに戻す" },
+    en: { upgrade: "Upgrade theme(Beta)", classic: "Switch to classic" },
+    zh: { upgrade: "升级主题(Beta)", classic: "返回旧版界面" },
+    "zh-TW": { upgrade: "升級主題(Beta)", classic: "返回舊版介面" },
+    ko: { upgrade: "테마 업그레이드(Beta)", classic: "기존 UI로 돌아가기" },
+    ru: { upgrade: "Обновить тему(Beta)", classic: "Вернуться к старому интерфейсу" }
   };
   function install() {
     const actions = document.querySelector(".account-page-view [data-ai='security']")?.closest(".account-card")?.querySelector(".account-actions");
