@@ -546,6 +546,7 @@ async function handleAdmin(type, params, res, authUserId) {
         code: row['アクティベーションコード'],
         activationCode: row['アクティベーションコード'],
         title: content['タイトル(jp)'] || content['タイトル(en)'] || `Content ${row.content_id ?? ''}`.trim(),
+        imageUrl: content['Imag_Url'] || content['Image_Url'] || content.image_url || '',
         targetTier: row.target_tier || content.target_tier || 'all',
         isUsed: isTruthy(row['USED?']),
         isActive: isTruthy(row['有効/無効']),
