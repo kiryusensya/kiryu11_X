@@ -106,6 +106,7 @@
     .brand-copy { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .brand-copy small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
     .icon-button.mobile-menu { display: none; }
+    .sidebar-close { display: none; }
     .sidebar-nav { display: flex; min-width: 0; flex: 0 1 auto; align-items: center; justify-content: flex-start; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
     .sidebar-nav::-webkit-scrollbar { display: none; }
     .nav-item { display: flex; align-items: center; gap: 8px; width: auto; min-width: max-content; min-height: 42px; padding: 0 11px; border: 1px solid transparent; border-radius: 13px; color: var(--muted); background: transparent; text-align: left; font-size: 12px; font-weight: 600; transition: color .22s ease, border-color .22s ease, background .22s ease, transform .22s ease; }
@@ -296,6 +297,11 @@
       .sidebar.open { transform: translateX(0); }
       .sidebar::after { display: none; }
       .icon-button.mobile-menu { display: inline-flex; }
+      .sidebar-close { display: inline-flex; flex: 0 0 auto; }
+      .brand-row { align-items: center; }
+      .footer-actions { display: grid; grid-template-columns: 39px minmax(0, 1fr); gap: 9px; }
+      .footer-actions .language-select { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+      .footer-actions #themeToggle { display: inline-flex; }
       .brand-row { flex: 0 0 auto; padding: 3px 10px 26px; }
       .brand-copy small { display: block; }
       .sidebar-nav { display: grid; flex: 0 0 auto; align-items: stretch; justify-content: initial; gap: 5px; overflow: visible; }
@@ -346,7 +352,7 @@
     .code-search svg { flex: 0 0 auto; width: 18px; height: 18px; }
     .code-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; }
     .code-search input::placeholder { color: var(--muted); opacity: .78; }
-    .content-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 15px; }
+    .content-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
     .content-code-card { display: flex; min-width: 0; flex-direction: column; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--surface-raised) 78%, transparent); color: var(--ink); text-align: left; cursor: pointer; transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
     .content-code-card:hover, .content-code-card:focus-visible { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 62%, var(--line)); box-shadow: 0 16px 36px rgba(0,0,0,.2); outline: none; }
     .content-code-media { display: grid; width: 100%; aspect-ratio: 16 / 9; place-items: center; overflow: hidden; background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 24%, var(--surface)), color-mix(in srgb, var(--aqua) 11%, var(--surface))); color: var(--accent); font-size: 34px; }
@@ -371,7 +377,7 @@
     .main { min-width: 0; }
     .panel, .card, .form-grid, .management-layout, .code-workspace { min-width: 0; }
     @media (max-width: 880px) {
-      .content-card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+      .content-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .code-workspace { grid-template-columns: 1fr; }
       .code-workspace .directory-card .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 360px; }
     }
@@ -387,7 +393,7 @@
       .code-workspace .directory-card .card-grid { grid-template-columns: 1fr; max-height: min(42vh, 340px); }
       .selected-content-heading img { width: 68px; height: 48px; }
     }
-    @media (max-width: 390px) { .content-card-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 390px) { .content-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
 </style>
 </head>
 <body>
@@ -397,6 +403,7 @@
     <aside class="sidebar" id="sidebar" aria-label="管理メニュー">
       <div class="brand-row">
         <div class="brand"><span class="brand-mark">K</span><span class="brand-copy">kiryu11 X|S<small>MANAGEMENT CONSOLE</small></span></div>
+        <button class="icon-button sidebar-close" id="sidebarCloseBtn" type="button" aria-label="サイドバーを閉じる" title="サイドバーを閉じる"><i data-lucide="x"></i></button>
       </div>
       <nav class="sidebar-nav" id="sidebarNav">
         <button class="nav-item active" type="button" data-tab="create"><i data-lucide="user-plus"></i><span>個人識別子発行</span></button>
@@ -663,6 +670,7 @@
 
     const sidebar = document.getElementById('sidebar');
     const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
     function closeMenu() {
       sidebar.classList.remove('open');
       document.body.classList.remove('menu-open');
@@ -670,6 +678,7 @@
       mobileMenuBtn.innerHTML = '<i data-lucide="menu"></i>';
       iconRefresh();
     }
+    sidebarCloseBtn.addEventListener('click', closeMenu);
     mobileMenuBtn.addEventListener('click', () => {
       const isOpen = sidebar.classList.toggle('open');
       document.body.classList.toggle('menu-open', isOpen);
@@ -1200,6 +1209,7 @@
         ko: { html: 'ko', name: '한국어' }, ru: { html: 'ru', name: 'Русский' }
       };
       const rows = [
+        ['サイドバーを閉じる','Close sidebar','关闭侧边栏','關閉側邊欄','사이드바 닫기','Закрыть боковую панель'],
         ['管理メニュー','Management menu','管理菜单','管理選單','관리 메뉴','Меню управления'],
         ['個人識別子発行','Create account','创建用户','建立使用者','계정 발급','Создать аккаунт'],
         ['パスワードリセット','Password reset','重置密码','重設密碼','비밀번호 재설정','Сброс пароля'],
@@ -1638,3 +1648,5 @@
   </script>
 </body>
 </html>
+
+
