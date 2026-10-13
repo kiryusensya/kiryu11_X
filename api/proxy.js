@@ -381,11 +381,28 @@ async function getActionUrlForOwnedCode(userId, codeOrContentId, targetToken = '
 }
 
 async function claimUnusedCode(codeRow) {
+  // Returns { claimed, error }. `error` is set ONLY for real database failures,
+  // so callers can tell "already used" apart from "could not check".
+  const isUnusedValue = value => value == null || !isTruthy(value);
+
+  // 1) Atomic claim: update only if the row still holds the exact value we read.
   let query = supabase.from('codes').update({ 'USED?': true }).eq('id', codeRow.id);
-  // Match the exact value read so both boolean and legacy text columns work.
   query = codeRow['USED?'] == null ? query.is('USED?', null) : query.eq('USED?', codeRow['USED?']);
-  const { data, error } = await query.select('id').maybeSingle();
-  return { claimed: Boolean(data), error };
+  const { data, error } = await query.select('id');
+  if (!error) return { claimed: Array.isArray(data) && data.length > 0, error: null };
+
+  // 2) The filter itself failed (e.g. column type mismatch). Do not report "used":
+  //    log the real reason and fall back to a re-read + conditional update.
+  console.error('claimUnusedCode atomic update failed:', error.message || error);
+  const { data: fresh, error: readError } = await supabase.from('codes').select('"USED?"').eq('id', codeRow.id).maybeSingle();
+  if (readError || !fresh) return { claimed: false, error: readError || new Error('code row not found') };
+  if (!isUnusedValue(fresh['USED?'])) return { claimed: false, error: null };
+  const { data: fallback, error: fallbackError } = await supabase.from('codes').update({ 'USED?': true }).eq('id', codeRow.id).select('id');
+  if (fallbackError) {
+    console.error('claimUnusedCode fallback failed:', fallbackError.message || fallbackError);
+    return { claimed: false, error: fallbackError };
+  }
+  return { claimed: Array.isArray(fallback) && fallback.length > 0, error: null };
 }
 
 async function handleAdmin(type, params, res, authUserId) {
@@ -1108,7 +1125,8 @@ async function handler(req, res) {
         const pointsToAdd = Number(master['Point PPP']) || 0;
         if (!Number.isSafeInteger(pointsToAdd) || pointsToAdd < 0) return fail(res, 500, 'Invalid point code configuration.');
         const { claimed, error: claimError } = await claimUnusedCode(master);
-        if (claimError || !claimed) return fail(res, 200, 'This code has already been used.');
+        if (claimError) return fail(res, 500, 'Could not verify code status. Please try again.');
+        if (!claimed) return fail(res, 200, 'This code has already been used.');
         const { data: user, error: userError } = await supabase.from('users').select('points').eq('id', authUserId).maybeSingle();
         if (userError || !user) {
           await supabase.from('codes').update({ 'USED?': false }).eq('id', master.id);
@@ -1151,7 +1169,8 @@ async function handler(req, res) {
       const actionUrl = isReleased ? maskActionUrl(content.Action_url) : null;
       if (isOnce) {
         const { claimed, error: claimError } = await claimUnusedCode(master);
-        if (claimError || !claimed) return fail(res, 200, 'This code has already been used.');
+        if (claimError) return fail(res, 500, 'Could not verify code status. Please try again.');
+        if (!claimed) return fail(res, 200, 'This code has already been used.');
       }
       if (authUserId) {
         const { error: historyError } = await supabase.from('histories').insert([{ user_id: authUserId, code_id: master.id }]);
