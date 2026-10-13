@@ -302,6 +302,8 @@
       .footer-actions { display: grid; grid-template-columns: 39px minmax(0, 1fr); gap: 9px; }
       .footer-actions .language-select { grid-column: 1 / -1; width: 100%; min-height: 44px; }
       .footer-actions #themeToggle { display: inline-flex; }
+      .footer-actions #btnLogout { grid-column: 1 / -1; width: 100%; min-height: 46px; justify-content: center; border-color: rgba(255, 91, 112, .72); color: #fff; background: linear-gradient(135deg, #b4233d, #f0445f); box-shadow: 0 0 0 1px rgba(251, 113, 133, .22), 0 0 18px rgba(251, 55, 83, .4), inset 0 1px rgba(255,255,255,.18); }
+      .footer-actions #btnLogout:hover { border-color: #ff9aaa; box-shadow: 0 0 0 2px rgba(251, 113, 133, .3), 0 0 24px rgba(251, 55, 83, .58), inset 0 1px rgba(255,255,255,.2); }
       .brand-row { flex: 0 0 auto; padding: 3px 10px 26px; }
       .brand-copy small { display: block; }
       .sidebar-nav { display: grid; flex: 0 0 auto; align-items: stretch; justify-content: initial; gap: 5px; overflow: visible; }
@@ -309,14 +311,14 @@
       .nav-item { width: 100%; min-width: 0; min-height: 48px; padding: 0 13px; gap: 11px; font-size: 13px; }
       .nav-item svg { width: 18px; height: 18px; }
       .nav-item:hover { transform: translateX(2px); }
-      .sidebar-footer { display: block; flex: 0 0 auto; margin-top: auto; padding: 18px 5px 2px; border-top: 1px solid var(--line); border-left: 0; }
-      .operator { display: flex; padding: 0 7px 15px; }
+      .sidebar-footer { display: block; flex: 0 0 auto; margin-top: auto; padding: 12px 5px 2px; border-top: 1px solid var(--line); border-left: 0; }
+      .operator { display: flex; padding: 0 7px 10px; }
       .main { width: 100%; margin: 0; padding: 0 15px 28px; }
       .topbar { min-height: 72px; margin-bottom: 16px; }
       .topbar-title { font-size: 18px; }
       .topbar-subtitle, .role-badge { display: none; }
       .topbar-actions { margin-left: auto; }
-      .metrics { gap: 10px; margin-bottom: 18px; }
+      .metrics { display: none; }
       .metric { min-height: 116px; padding: 15px; border-radius: 17px; }
       .metric-value { margin-top: 18px; font-size: 25px; }
       .metric-value.status { font-size: 16px; }
@@ -350,7 +352,7 @@
     .code-search { display: flex; align-items: center; gap: 11px; flex: 1; max-width: 620px; min-height: 48px; padding: 0 15px; border: 1px solid var(--line); border-radius: 15px; background: color-mix(in srgb, var(--surface-raised) 74%, transparent); color: var(--muted); }
     .code-search:focus-within { border-color: color-mix(in srgb, var(--accent) 65%, var(--line)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent); }
     .code-search svg { flex: 0 0 auto; width: 18px; height: 18px; }
-    .code-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; }
+    .code-search input { flex: 1 1 0; width: 0; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none; color: var(--ink); font: inherit; font-size: 14px; }
     .code-search input::placeholder { color: var(--muted); opacity: .78; }
     .content-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 15px; }
     .content-code-card { display: flex; min-width: 0; flex-direction: column; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--surface-raised) 78%, transparent); color: var(--ink); text-align: left; cursor: pointer; transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
@@ -1214,6 +1216,8 @@
         ['個人識別子発行','Create account','创建用户','建立使用者','계정 발급','Создать аккаунт'],
         ['パスワードリセット','Password reset','重置密码','重設密碼','비밀번호 재설정','Сброс пароля'],
         ['個人識別子管理','User management','用户管理','使用者管理','사용자 관리','Управление пользователями'],
+        ['コンテンツID:','Content ID:','内容 ID：','內容 ID：','콘텐츠 ID:','ID контента:'],
+        ['発行済みコードの状態と復旧操作','Issued code status and recovery actions','已发行兑换码的状态与恢复操作','已發行兌換碼的狀態與復原操作','발급된 코드 상태 및 복구 작업','Статус выпущенного кода и действия восстановления'],
         ['コンテンツ登録','Content catalog','内容管理','內容管理','콘텐츠 관리','Управление контентом'],
         ['コード発行','Issue code','生成兑换码','產生兌換碼','코드 발급','Выпуск кода'],
         ['コード管理','Code management','兑换码管理','兌換碼管理','코드 관리','Управление кодами'],
@@ -1247,6 +1251,8 @@
         ['一覧からユーザーを選択し、権限・ポイント・アクセス制限・履歴をまとめて管理します。','Select a user from the list to manage roles, points, access restrictions, and history.','从列表中选择用户，统一管理权限、积分、访问限制和记录。','從清單選取使用者，集中管理權限、點數、存取限制與紀錄。','목록에서 사용자를 선택해 권한, 포인트, 접근 제한, 기록을 관리합니다.','Выберите пользователя, чтобы управлять ролями, баллами, ограничениями доступа и историей.'],
         ['ユーザーを選択','Select a user','选择用户','選取使用者','사용자 선택','Выберите пользователя'],
         ['カードを選ぶと、アカウントの詳細と管理操作がここに表示されます。','Select a card to view account details and available actions here.','选择卡片后，账户详情和管理操作会显示在此处。','選取卡片後，帳戶詳細資料與管理操作會顯示於此。','카드를 선택하면 계정 정보와 관리 작업이 여기에 표시됩니다.','Выберите карточку, чтобы увидеть данные аккаунта и действия управления.'],
+        ['コンテンツID:','Content ID:','内容 ID：','內容 ID：','콘텐츠 ID:','ID контента:'],
+        ['発行済みコードの状態と復旧操作','Issued code status and recovery actions','已发行兑换码的状态与恢复操作','已發行兌換碼的狀態與復原操作','발급된 코드 상태 및 복구 작업','Статус выпущенного кода и действия восстановления'],
         ['コンテンツ登録','Content catalog','内容管理','內容管理','콘텐츠 관리','Управление контентом'],
         ['マスターデータを新規作成、または既存のコンテンツIDで上書き更新します。','Create master data or update an existing item by its content ID.','创建主数据，或按现有内容 ID 覆盖更新。','建立主資料，或依現有內容 ID 覆寫更新。','마스터 데이터를 만들거나 콘텐츠 ID로 기존 항목을 업데이트합니다.','Создайте мастер-данные или обновите запись по ID контента.'],
         ['マスターデータの登録と更新を行います。','Create and update master data.','创建和更新主数据。','建立與更新主資料。','마스터 데이터를 등록하고 업데이트합니다.','Создание и обновление мастер-данных.'],
@@ -1527,6 +1533,42 @@
       function translateValue(source, language) {
         const index = ['en', 'zh-CN', 'zh-TW', 'ko', 'ru'].indexOf(language);
         if (index < 0) return source;
+        const contentMeta = source.match(/^コンテンツID: (.+) · (\d+)件$/);
+        if (contentMeta) {
+          const id = contentMeta[1], count = Number(contentMeta[2]);
+          const templates = {
+            en: `Content ID: ${id} · ${count} ${count === 1 ? 'code' : 'codes'}`,
+            'zh-CN': `内容 ID：${id} · ${count} 项`,
+            'zh-TW': `內容 ID：${id} · ${count} 項`,
+            ko: `콘텐츠 ID: ${id} · ${count}건`,
+            ru: `ID контента: ${id} · ${count} шт.`
+          };
+          return templates[language];
+        }
+        const codeCount = source.match(/^(\d+)件のコード \/ (\d+)件のコンテンツ$/);
+        if (codeCount) {
+          const codeTotal = Number(codeCount[1]), contentTotal = Number(codeCount[2]);
+          const templates = {
+            en: `${codeTotal} ${codeTotal === 1 ? 'code' : 'codes'} / ${contentTotal} ${contentTotal === 1 ? 'content item' : 'content items'}`,
+            'zh-CN': `${codeTotal} 项代码 / ${contentTotal} 项内容`,
+            'zh-TW': `${codeTotal} 項代碼 / ${contentTotal} 項內容`,
+            ko: `코드 ${codeTotal}건 / 콘텐츠 ${contentTotal}건`,
+            ru: `Коды: ${codeTotal} шт. / Материалы: ${contentTotal} шт.`
+          };
+          return templates[language];
+        }
+        const contentCount = source.match(/^(\d+)件のコンテンツ$/);
+        if (contentCount) {
+          const count = Number(contentCount[1]);
+          const templates = {
+            en: `${count} ${count === 1 ? 'content item' : 'content items'}`,
+            'zh-CN': `${count} 项内容`,
+            'zh-TW': `${count} 項內容`,
+            ko: `콘텐츠 ${count}건`,
+            ru: `Материалы: ${count} шт.`
+          };
+          return templates[language];
+        }
         const exact = translations[source];
         if (exact) return exact[index] || source;
         const count = source.match(/^(\d+)件$/);
