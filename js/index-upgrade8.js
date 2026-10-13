@@ -91,7 +91,6 @@
       error: document.getElementById("upgrade8ErrorModal"),
       "support-link": document.getElementById("upgrade8LinksModal")
     };
-    const supportCloseButtons = document.querySelectorAll("[data-support-close]");
     let activeSupportModal = null;
     let previousBodyOverflow = "";
     const hideSupportModal = (modal) => {
@@ -129,7 +128,13 @@
         history.replaceState(null, "", location.pathname + location.search);
       }
     };
-    supportCloseButtons.forEach(button => button.addEventListener("click", closeSupportModal));
+    document.addEventListener("click", event => {
+      const closeButton = event.target.closest?.("[data-support-close]");
+      if (!closeButton) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeSupportModal();
+    }, true);
     Object.values(supportModalEntries).forEach(modal => modal?.addEventListener("click", event => {
       if (event.target === modal) closeSupportModal();
     }));
