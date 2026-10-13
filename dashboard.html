@@ -1,866 +1,973 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Console | kiryu11 X|S</title>
-
-<script>
-  function checkCookie(name) {
-      const value = `; ${document.cookie}`;
-      const parts = value.split(`; ${name}=`);
-      return parts.length === 2;
-  }
-  if (!checkCookie('admin_logged_in')) window.location.replace('signin.html');
-  setInterval(() => {
-      if (!checkCookie('admin_logged_in')) window.location.replace('signin.html');
-  }, 3000);
-
-  let inactivityTimer;
-  const INACTIVITY_LIMIT = 20 * 60 * 1000;
-  
-  async function performAutoLogout() {
-      document.cookie = "admin_logged_in=; path=/; max-age=0;";
-      await customAlert("20分間操作がなかったため、セキュリティ保護のため自動的にログアウトしました。");
-      window.location.replace('signin.html');
-  }
-  function resetInactivityTimer() {
-      clearTimeout(inactivityTimer);
-      inactivityTimer = setTimeout(performAutoLogout, INACTIVITY_LIMIT);
-  }
-  window.addEventListener('mousemove', resetInactivityTimer);
-  window.addEventListener('mousedown', resetInactivityTimer);
-  window.addEventListener('keypress', resetInactivityTimer);
-  window.addEventListener('touchstart', resetInactivityTimer);
-  window.addEventListener('scroll', resetInactivityTimer);
-  resetInactivityTimer();
-</script>
-
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lucide@latest"></script>
-<style>
-  :root {
-    color-scheme: dark;
-    --primary: #007DFF;
-    --primary-hover: #005bb5;
-    --bg-color: #0d1117; 
-    --card-bg: rgba(22, 27, 34, 0.7);
-    --surface: #161b22;
-    --surface-2: #21262d;
-    --card-border: rgba(255, 255, 255, 0.08); 
-    --text-main: #FFFFFF; 
-    --text-sub: #8b949e;
-    --sidebar: rgba(13, 17, 23, 0.85);
-    --danger: #ff5252; 
-    --success: #2ea043;
-    --shadow: 0 8px 32px rgba(0,0,0,0.2);
-    --font-stack: 'Noto Sans JP', sans-serif;
-  }
-  html[data-theme="light"] { 
-    color-scheme: light; 
-    --bg-color: #f6f8fa; 
-    --card-bg: rgba(255, 255, 255, 0.85); 
-    --surface: #ffffff; 
-    --surface-2: #f3f4f6; 
-    --sidebar: rgba(255, 255, 255, 0.9);
-    --card-border: rgba(0, 0, 0, 0.1); 
-    --text-main: #1f2328; 
-    --text-sub: #656d76; 
-    --shadow: 0 8px 32px rgba(31,35,40,0.08);
-  }
-  
-  body { 
-    font-family: var(--font-stack); 
-    background-color: var(--bg-color); 
-    color: var(--text-main); 
-    margin: 0; 
-    padding: 0; 
-    min-height: 100vh; 
-    display: flex; 
-    flex-direction: column; /* トップバー方式のため縦並び */
-    overflow-x: hidden; 
-  }
-  * { box-sizing: border-box; }
-
-  /* Liquid Animation Background */
-  .liquid-bg {
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    background: linear-gradient(-45deg, var(--primary), #00d9ff, #8a4dff, #ff3b30);
-    background-size: 400% 400%;
-    animation: liquidGradient 18s ease infinite;
-    opacity: 0.06;
-  }
-  .liquid-blob {
-    position: fixed;
-    top: 50%; left: 50%;
-    width: 60vw; height: 60vw;
-    background: radial-gradient(circle, var(--primary) 0%, transparent 60%);
-    transform: translate(-50%, -50%);
-    z-index: -1;
-    opacity: 0.1;
-    animation: blobFloat 25s infinite alternate ease-in-out;
-  }
-  @keyframes liquidGradient {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-  }
-  @keyframes blobFloat {
-    0% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; transform: translate(-50%, -50%) rotate(0deg) scale(1); }
-    50% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: translate(-45%, -55%) rotate(180deg) scale(1.2); }
-    100% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; transform: translate(-55%, -45%) rotate(360deg) scale(1); }
-  }
-
-  /* 上部トップバー (旧サイドバー) */
-  .sidebar { 
-    width: 100%; 
-    height: 70px;
-    background: var(--sidebar); 
-    backdrop-filter: blur(20px); 
-    border-bottom: 1px solid var(--card-border); 
-    display: flex; 
-    flex-direction: row; 
-    align-items: center;
-    padding: 0 24px; 
-    flex-shrink: 0; 
-    z-index: 100; 
-    position: sticky;
-    top: 0;
-  }
-  .sidebar-header { display: flex; align-items: center; margin-right: 24px; }
-  .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; letter-spacing: 0.5px; white-space: nowrap; }
-  .mobile-menu-toggle { display: none; background: transparent; border: none; color: var(--text-main); cursor: pointer; padding: 8px; margin-left: auto; }
-
-  .sidebar-nav { display: flex; flex-direction: row; flex: 1; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-  .sidebar-nav::-webkit-scrollbar { display: none; }
-  .nav-item { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; color: var(--text-sub); font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.2s; border: 1px solid transparent; white-space: nowrap; }
-  .nav-item:hover { background: var(--surface-2); color: var(--text-main); }
-  .nav-item.active { background: rgba(0, 125, 255, 0.1); color: var(--primary); border: 1px solid rgba(0, 125, 255, 0.2); }
-
-  .sidebar-footer { display: flex; align-items: center; gap: 16px; margin-left: auto; padding-left: 16px; border-left: 1px solid var(--card-border); }
-  .theme-switch-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-  .theme-switch-row span.theme-label { display: none; } /* PCではアイコンのみでスッキリさせる */
-  .theme-switch-input { display: none; }
-  .theme-switch-track { width: 44px; height: 24px; background: var(--surface-2); border: 1px solid var(--card-border); border-radius: 12px; position: relative; transition: 0.3s; }
-  .theme-switch-knob { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: var(--text-main); border-radius: 50%; transition: 0.3s; }
-  .theme-switch-input:checked + .theme-switch-track .theme-switch-knob { transform: translateX(20px); background: var(--primary); }
-  
-  .logout-btn-top { height: 36px; padding: 0 16px; font-size: 13px; border-radius: 18px; }
-
-  .main-content { width: 100%; max-width: 1400px; margin: 0 auto; flex: 1; padding: 40px 24px; overflow-y: auto; overflow-x: hidden; }
-  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
-  .header h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
-  .role-chip { font-size: 12px; font-weight: 600; color: var(--primary); background: rgba(0, 125, 255, 0.1); border: 1px solid rgba(0, 125, 255, 0.2); padding: 6px 14px; border-radius: 20px; }
-
-  .panel { display: none; animation: slideFade 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-  .panel.active { display: block; }
-  @keyframes slideFade { from { opacity: 0; transform: translateY(15px); filter: blur(4px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
-
-  .dashboard-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
-  .metric-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow); backdrop-filter: blur(10px); display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
-  .metric-top { display: flex; justify-content: space-between; align-items: center; color: var(--text-sub); font-size: 13px; font-weight: 600; margin-bottom: 12px; }
-  .metric-card strong { font-size: 32px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
-  .metric-card small { font-size: 11px; color: var(--text-sub); }
-
-  .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 32px; box-shadow: var(--shadow); backdrop-filter: blur(10px); margin-bottom: 24px; max-width: 700px; }
-  .card.wide { max-width: 100%; }
-  .card h2 { margin: 0 0 24px 0; font-size: 18px; font-weight: 700; border-bottom: 1px solid var(--card-border); padding-bottom: 12px; }
-
-  .section-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; padding: 20px; background: var(--card-bg); border-radius: 20px; border: 1px solid var(--card-border); box-shadow: var(--shadow); backdrop-filter: blur(10px); }
-  .section-head h2 { margin: 0 0 8px 0; font-size: 20px; font-weight: 800; }
-  .section-head p { margin: 0; color: var(--text-sub); font-size: 13px; }
-  .icon-btn { width: 42px; height: 42px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--card-border); color: var(--text-main); cursor: pointer; display: grid; place-items: center; transition: 0.2s; }
-  .icon-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-  .form-group { margin-bottom: 24px; text-align: left; }
-  label { display: block; font-size: 13px; font-weight: 700; color: var(--text-sub); margin-bottom: 8px; }
-  input, select, textarea { width: 100%; height: 48px; background: var(--surface-2); border: 1px solid var(--card-border); border-radius: 12px; color: var(--text-main); padding: 0 16px; font-size: 14px; font-family: inherit; outline: none; transition: 0.2s; }
-  select { appearance: none; cursor: pointer; }
-  input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,125,255,0.15); }
-  .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-
-  button { height: 48px; border-radius: 24px; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.2s; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; }
-  .btn-primary { background: var(--primary); color: #fff; width: 100%; box-shadow: 0 4px 14px rgba(0,125,255,0.3); }
-  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
-  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-  .btn-danger { background: rgba(255, 82, 82, 0.1); color: var(--danger); border: 1px solid rgba(255, 82, 82, 0.3); width: 100%; }
-  .btn-danger:hover { background: var(--danger); color: #fff; }
-
-  .msg { margin-top: 16px; font-size: 14px; font-weight: 700; text-align: center; min-height: 20px; }
-
-  /* ユーザー・コード管理: カードレイアウト */
-  .management-layout { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-  .user-pane { max-height: calc(100vh - 200px); display: flex; flex-direction: column; padding: 20px; }
-  .detail-pane { min-height: 400px; padding: 32px; }
-  
-  .user-list-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--card-border); margin-bottom: 16px; }
-  .user-count { font-size: 12px; color: var(--text-sub); font-weight: 600; background: var(--surface-2); padding: 4px 10px; border-radius: 12px; }
-  
-  .user-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; overflow-y: auto; max-height: 100%; padding-right: 4px; }
-  .user-card { background: var(--surface); border: 1px solid var(--card-border); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); box-shadow: 0 4px 12px rgba(0,0,0,0.05); color: var(--text-main); position: relative; overflow: hidden; }
-  .user-card:hover, .user-card.selected { border-color: var(--primary); box-shadow: 0 8px 24px rgba(0, 125, 255, 0.2); transform: translateY(-4px); background: var(--surface-2); }
-  .user-card.selected::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: var(--primary); }
-  .user-card .user-avatar { width: 48px; height: 48px; border-radius: 50%; background: rgba(0, 125, 255, 0.1); color: var(--primary); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
-  .user-card .user-id { font-size: 15px; font-weight: 700; margin-bottom: 6px; word-break: break-all; line-height: 1.2; }
-  .user-card .user-meta { font-size: 12px; color: var(--text-sub); margin-bottom: 12px; }
-  .user-card .tier-pill { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; background: rgba(0, 125, 255, 0.1); color: var(--primary); }
-  .user-card .tier-pill.x { background: rgba(255, 149, 0, 0.1); color: #FF9500; }
-  
-  .empty-state { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text-sub); text-align: center; grid-column: 1 / -1; }
-  .empty-state svg { width: 48px; height: 48px; opacity: 0.5; margin-bottom: 8px; }
-
-  /* 独自モーダル */
-  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center; backdrop-filter: blur(8px); animation: fadeIn 0.2s; }
-  .modal-box { background: var(--card-bg); border: 1px solid var(--card-border); padding: 32px; border-radius: 24px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 24px 48px rgba(0,0,0,0.3); }
-  .modal-box h3 { margin: 0 0 16px 0; font-size: 20px; }
-  .modal-box p { color: var(--text-sub); font-size: 14px; margin-bottom: 24px; line-height: 1.6; word-break: break-all; }
-  #customModalInput { margin-bottom: 24px; text-align: center; display: none; }
-  .modal-actions { display: flex; gap: 12px; justify-content: center; }
-  .modal-actions button { flex: 1; }
-
-  @media (max-width: 900px) { .management-layout { grid-template-columns: 1fr; } .user-pane { max-height: none; } }
-  @media (max-width: 768px) {
-    .sidebar { padding: 0 16px; }
-    .sidebar-header { margin-right: 0; }
-    .mobile-menu-toggle { display: block; }
-    .sidebar-nav { 
-      position: absolute; top: 70px; left: 0; width: 100%; 
-      flex-direction: column; background: var(--sidebar); backdrop-filter: blur(20px); 
-      padding: 20px; border-bottom: 1px solid var(--card-border); 
-      transform: translateY(-150%); opacity: 0; transition: 0.3s; z-index: 99; 
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>kiryu11 X|S — 管理コンソール</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --ink: #f4f6ff;
+      --muted: #a9b1c8;
+      --faint: #737c98;
+      --page: #0b1020;
+      --page-deep: #070a14;
+      --surface: rgba(22, 29, 53, .72);
+      --surface-solid: #171e36;
+      --surface-raised: rgba(34, 43, 74, .78);
+      --line: rgba(214, 225, 255, .13);
+      --line-strong: rgba(214, 225, 255, .22);
+      --accent: #8d7dff;
+      --accent-strong: #7564fb;
+      --aqua: #4ee5d2;
+      --blue: #69a9ff;
+      --success: #49d99a;
+      --warning: #f3b861;
+      --danger: #fb7185;
+      --danger-bg: rgba(251, 113, 133, .1);
+      --shadow: 0 18px 58px rgba(0, 0, 0, .26);
+      --font: "DM Sans", "Noto Sans JP", system-ui, sans-serif;
     }
-    .sidebar-nav.open { transform: translateY(0); opacity: 1; }
-    .sidebar-footer { 
-      flex-direction: column; align-items: stretch; border-left: none; 
-      border-top: 1px solid var(--card-border); padding-left: 0; padding-top: 20px; margin-left: 0; margin-top: 10px; 
+
+    html[data-theme="light"] {
+      --ink: #17213e;
+      --muted: #63708d;
+      --faint: #8b96ac;
+      --page: #f2f5fc;
+      --page-deep: #edf1fa;
+      --surface: rgba(255, 255, 255, .74);
+      --surface-solid: #ffffff;
+      --surface-raised: rgba(248, 250, 255, .93);
+      --line: rgba(63, 77, 118, .12);
+      --line-strong: rgba(63, 77, 118, .2);
+      --accent: #6658e8;
+      --accent-strong: #5545d4;
+      --aqua: #1ba99b;
+      --blue: #377ee6;
+      --success: #159b67;
+      --warning: #c98319;
+      --danger: #dd3655;
+      --danger-bg: rgba(221, 54, 85, .08);
+      --shadow: 0 18px 58px rgba(42, 57, 94, .12);
     }
-    .theme-switch-row span.theme-label { display: block; font-size: 14px; }
-    .logout-btn-top { height: 48px; border-radius: 24px; }
-    .main-content { padding: 20px 16px; }
-    .grid-form { grid-template-columns: 1fr; gap: 16px; }
-    .user-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
-  }
-</style>
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--page-deep); }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--ink);
+      background: var(--page);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    a { color: inherit; }
+    svg { stroke-width: 1.9; }
+
+    /* リキッド・モーフィング背景 */
+    .liquid-background { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; background: var(--page); }
+    .liquid-background::after {
+      content: ""; position: absolute; inset: 0; opacity: .22;
+      background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px);
+      background-size: 56px 56px; mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+    .blob {
+      position: absolute; width: 42vw; height: 42vw; min-width: 360px; min-height: 360px;
+      border-radius: 43% 57% 62% 38% / 46% 42% 58% 54%;
+      filter: blur(28px); opacity: .38; will-change: transform, border-radius;
+      animation: fluid-drift 22s ease-in-out infinite alternate;
+    }
+    .blob.one { top: -16vw; right: -8vw; background: radial-gradient(circle at 35% 35%, #a696ff 0, #6754d7 35%, transparent 70%); }
+    .blob.two { bottom: -20vw; left: -10vw; background: radial-gradient(circle at 55% 45%, #30d8c1 0, #286dce 43%, transparent 70%); animation-delay: -7s; animation-duration: 25s; }
+    .blob.three { width: 32vw; height: 32vw; min-width: 290px; min-height: 290px; top: 35%; left: 38%; opacity: .22; background: radial-gradient(circle, #ff9fc6 0, #7d6bff 41%, transparent 72%); animation-delay: -12s; animation-duration: 28s; }
+    
+    @keyframes fluid-drift {
+      0% { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1); border-radius: 43% 57% 62% 38% / 46% 42% 58% 54%; }
+      33% { transform: translate3d(4%, 6%, 0) rotate(14deg) scale(1.08); border-radius: 58% 42% 39% 61% / 51% 64% 36% 49%; }
+      66% { transform: translate3d(-4%, 8%, 0) rotate(-18deg) scale(0.95); border-radius: 36% 64% 57% 43% / 61% 38% 62% 39%; }
+      100% { transform: translate3d(2%, -4%, 0) rotate(22deg) scale(1.12); border-radius: 64% 36% 45% 55% / 40% 58% 42% 60%; }
+    }
+
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 0 auto; z-index: 20; display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+      gap: 12px; width: 100%; height: 78px; padding: 9px clamp(14px, 2.8vw, 40px);
+      background: color-mix(in srgb, var(--page-deep) 78%, transparent); border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(24px) saturate(135%);
+    }
+    .brand-row { flex: 0 0 auto; display: flex; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); font-weight: 800; letter-spacing: -.015em; }
+    .brand-mark { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border: 1px solid rgba(196, 190, 255, .45); border-radius: 12px; color: white; background: linear-gradient(135deg, var(--accent), #b797ff); box-shadow: 0 9px 22px rgba(116, 94, 246, .28); font-size: 13px; }
+    .brand-copy { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .brand-copy small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
+    .sidebar-nav { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .sidebar-nav::-webkit-scrollbar { display: none; }
+    .nav-item {
+      display: flex; align-items: center; gap: 8px; width: auto; min-width: max-content; min-height: 42px; padding: 0 12px;
+      border: 1px solid transparent; border-radius: 13px; color: var(--muted); background: transparent; text-align: left;
+      font-size: 12px; font-weight: 600; transition: color .22s ease, border-color .22s ease, background .22s ease, transform .22s ease;
+    }
+    .nav-item svg { width: 18px; height: 18px; color: var(--faint); transition: color .22s ease; }
+    .nav-item:hover { color: var(--ink); background: rgba(158, 175, 234, .08); transform: translateY(-1px); }
+    .nav-item:hover svg { color: var(--aqua); }
+    .nav-item.active {
+      color: white; border-color: rgba(180, 169, 255, .24);
+      background: linear-gradient(115deg, rgba(130, 111, 255, .34), rgba(86, 211, 218, .12));
+      box-shadow: inset 0 1px rgba(255,255,255,.1), 0 8px 24px rgba(42, 31, 118, .18);
+    }
+    .nav-item.active svg { color: #d9d5ff; }
+    html[data-theme="light"] .nav-item.active { color: #fff; }
+    .sidebar-footer { display: flex; align-items: center; flex: 0 0 auto; margin: 0; padding-left: 12px; border-left: 1px solid var(--line); }
+    .operator { display: none; }
+    .footer-actions { display: flex; gap: 7px; }
+
+    .main { width: 100%; margin: 0; padding: 102px clamp(18px, 3.2vw, 52px) 44px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 92px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+    .topbar-title { margin: 0; font-size: clamp(19px, 1.8vw, 25px); font-weight: 700; letter-spacing: -.03em; }
+    .topbar-subtitle { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .topbar-actions { display: flex; align-items: center; gap: 9px; }
+    .role-badge { display: flex; align-items: center; gap: 7px; min-height: 35px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: color-mix(in srgb, var(--surface) 74%, transparent); font-size: 11px; font-weight: 600; }
+    .role-badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--aqua); box-shadow: 0 0 0 3px color-mix(in srgb, var(--aqua) 12%, transparent); }
+
+    .icon-button, .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; transition: transform .2s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease; }
+    .icon-button:hover:not(:disabled), .button:hover:not(:disabled) { transform: translateY(-1px); }
+    .icon-button:focus-visible, .button:focus-visible, .nav-item:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+    .icon-button { width: 39px; height: 39px; border-color: var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); backdrop-filter: blur(12px); }
+    .icon-button:hover { border-color: var(--line-strong); background: var(--surface-raised); }
+    .icon-button svg { width: 17px; height: 17px; }
+    .button { min-height: 44px; padding: 0 16px; border-radius: 13px; font-size: 13px; font-weight: 700; }
+    .button-primary { border-color: rgba(185, 176, 255, .3); color: white; background: linear-gradient(135deg, var(--accent-strong), #a878ff); box-shadow: 0 10px 24px rgba(104, 84, 235, .25); }
+    .button-primary:hover { box-shadow: 0 13px 29px rgba(104, 84, 235, .36); }
+    .button-secondary { border-color: var(--line); color: var(--ink); background: var(--surface-raised); }
+    .button-secondary:hover { border-color: var(--line-strong); }
+    .button-success { border-color: color-mix(in srgb, var(--success) 40%, transparent); color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--success) 86%, #0c8f62), #1bb483); }
+    .button-danger { border-color: color-mix(in srgb, var(--danger) 48%, transparent); color: #fff; background: linear-gradient(135deg, #df4763, var(--danger)); }
+    .button.small { min-height: 36px; padding: 0 12px; border-radius: 11px; font-size: 12px; }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .metric { position: relative; min-height: 137px; overflow: hidden; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); backdrop-filter: blur(18px) saturate(125%); }
+    .metric::after { content: ""; position: absolute; right: -40px; bottom: -55px; width: 130px; height: 130px; border-radius: 45% 55% 58% 42% / 56% 43% 57% 44%; opacity: .38; background: radial-gradient(circle at 35% 35%, rgba(172, 153, 255, .75), transparent 65%); animation: mini-fluid 10s ease-in-out infinite alternate; }
+    .metric.aqua::after { background: radial-gradient(circle at 35% 35%, rgba(76, 229, 210, .65), transparent 65%); }
+    .metric.blue::after { background: radial-gradient(circle at 35% 35%, rgba(105, 169, 255, .68), transparent 65%); }
+    .metric-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .025em; }
+    .metric-top svg { width: 17px; height: 17px; color: var(--aqua); }
+    .metric-value { position: relative; z-index: 1; display: block; margin-top: 23px; color: var(--ink); font-size: 30px; font-weight: 700; letter-spacing: -.055em; line-height: 1; }
+    .metric-value.status { color: var(--success); font-size: 20px; letter-spacing: .02em; }
+    .metric small { position: relative; z-index: 1; display: block; margin-top: 7px; color: var(--faint); font-size: 10px; }
+    @keyframes mini-fluid { from { transform: rotate(-8deg) scale(.9); border-radius: 45% 55% 58% 42% / 56% 43% 57% 44%; } to { transform: rotate(25deg) scale(1.13); border-radius: 59% 41% 39% 61% / 40% 60% 40% 60%; } }
+
+    .panel { display: none; animation: panel-in .38s cubic-bezier(.2, .8, .2, 1); }
+    .panel.active { display: block; }
+    @keyframes panel-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 4px 0 15px; }
+    .section-kicker { margin: 0 0 5px; color: var(--aqua); font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+    .section-head h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.025em; }
+    .section-head p { max-width: 690px; margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    .card { border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); backdrop-filter: blur(20px) saturate(125%); }
+    .form-card { width: min(100%, 780px); padding: clamp(20px, 3vw, 30px); }
+    .form-card.wide { width: 100%; }
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+    .card-header h3 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+    .card-header p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+    .form-field { min-width: 0; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { display: block; margin: 0 0 8px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .045em; }
+    input, select, textarea { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; outline: 0; color: var(--ink); background: color-mix(in srgb, var(--surface-solid) 74%, transparent); box-shadow: inset 0 1px rgba(255,255,255,.025); transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+    textarea { min-height: 96px; padding: 12px 13px; resize: vertical; }
+    input::placeholder, textarea::placeholder { color: var(--faint); opacity: .8; }
+    select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 20px, calc(100% - 12px) 20px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+    select option { color: #17213e; background: #fff; }
+    input:focus, select:focus, textarea:focus { border-color: color-mix(in srgb, var(--accent) 64%, transparent); background: color-mix(in srgb, var(--surface-solid) 88%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent); }
+    .form-actions { display: flex; align-items: center; gap: 12px; margin-top: 23px; }
+    .form-actions .button-primary { min-width: 176px; }
+    .message { min-height: 20px; margin: 14px 0 0; color: var(--muted); font-size: 12px; font-weight: 600; }
+
+    /* カード・ディレクトリ共通レイアウト */
+    .management-layout, .code-workspace { display: grid; grid-template-columns: minmax(320px, .95fr) minmax(460px, 1.35fr); gap: 18px; align-items: start; }
+    .directory-card, .detail-card { padding: 18px; }
+    .directory-card { position: sticky; top: 96px; }
+    .directory-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px 14px; }
+    .directory-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+    .directory-label svg { width: 16px; height: 16px; color: var(--aqua); }
+    .count-pill { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: color-mix(in srgb, var(--surface-raised) 72%, transparent); font-size: 11px; font-weight: 700; }
+    
+    .card-grid { display: grid; grid-template-columns: 1fr; gap: 10px; max-height: calc(100vh - 250px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent; }
+    .reset-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); max-height: none; overflow-y: visible; }
+
+    /* ユーザーカード & コードカード（リキッド・ハイライト） */
+    .user-card, .code-card {
+      position: relative; display: flex; width: 100%; min-height: 100px; padding: 15px; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 18px; color: var(--ink);
+      background: color-mix(in srgb, var(--surface-raised) 70%, transparent); text-align: left;
+      transition: transform .22s ease, border-color .22s ease, background .22s ease, box-shadow .22s ease;
+    }
+    .user-card:hover, .code-card:hover {
+      transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+      background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, .2);
+    }
+    .user-card.selected, .code-card.selected {
+      border-color: color-mix(in srgb, var(--accent) 80%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--surface-raised)), color-mix(in srgb, var(--aqua) 9%, var(--surface-raised)));
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+    .user-card::after, .code-card::after {
+      content: ""; position: absolute; right: -25px; bottom: -35px; width: 90px; height: 90px;
+      border-radius: 55% 45% 36% 64% / 55% 48% 52% 45%; opacity: .18; background: var(--accent);
+      transition: transform .4s ease, opacity .4s ease; pointer-events: none;
+    }
+    .code-card::after { background: var(--blue); }
+    .user-card:hover::after, .code-card:hover::after { transform: scale(1.35) rotate(25deg); opacity: .32; }
+    
+    .user-card-content, .code-card-content { position: relative; z-index: 1; display: flex; min-width: 0; flex: 1; gap: 12px; align-items: center; }
+    .avatar { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 1px solid color-mix(in srgb, var(--aqua) 28%, transparent); border-radius: 14px; color: var(--aqua); background: color-mix(in srgb, var(--aqua) 11%, transparent); }
+    .avatar svg { width: 19px; height: 19px; }
+    .code-card .avatar { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 32%, transparent); background: color-mix(in srgb, var(--blue) 12%, transparent); }
+    
+    .card-copy { display: block; min-width: 0; flex: 1; }
+    .card-name { display: block; overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+    .card-meta { display: block; margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .card-footer { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-end; margin-left: 8px; flex-shrink: 0; }
+    
+    .tier-pill, .status-pill { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border: 1px solid transparent; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .03em; }
+    .tier-pill { color: #d8d2ff; border-color: rgba(159, 143, 255, .25); background: rgba(141, 125, 255, .15); }
+    .tier-pill.x { color: #ffdaa1; border-color: rgba(243, 184, 97, .25); background: rgba(243, 184, 97, .13); }
+    .status-pill.available { color: color-mix(in srgb, var(--success) 90%, white); border-color: color-mix(in srgb, var(--success) 30%, transparent); background: color-mix(in srgb, var(--success) 12%, transparent); }
+    .status-pill.used, .status-pill.inactive { color: color-mix(in srgb, var(--danger) 90%, white); border-color: color-mix(in srgb, var(--danger) 30%, transparent); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+    
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; gap: 8px; padding: 24px; border: 1px dashed var(--line-strong); border-radius: 16px; color: var(--muted); text-align: center; font-size: 12px; }
+    .empty-state svg { width: 30px; height: 30px; color: var(--faint); }
+    .empty-state strong { color: var(--ink); font-size: 13px; }
+
+    /* 詳細カード・セクション */
+    .profile-empty, .code-detail { min-height: 480px; }
+    .detail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .detail-identity { display: flex; align-items: center; min-width: 0; gap: 12px; }
+    .detail-identity .avatar { width: 46px; height: 46px; flex-basis: 46px; border-radius: 15px; }
+    .detail-title { min-width: 0; }
+    .detail-title h3 { margin: 0; overflow: hidden; font-size: 16px; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+    .detail-title p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    
+    .detail-stack { display: grid; gap: 12px; margin-top: 17px; }
+    .setting-block { padding: 15px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface-raised) 55%, transparent); }
+    .setting-block.danger { border-color: color-mix(in srgb, var(--danger) 26%, var(--line)); background: var(--danger-bg); }
+    .setting-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .setting-head span { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .setting-head strong { font-size: 15px; }
+    .inline-controls { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .inline-controls input, .inline-controls select { flex: 1 1 150px; width: auto; min-width: 0; }
+    .inline-controls .button { flex: 0 0 auto; }
+    .danger-label { display: flex; align-items: center; gap: 7px; color: var(--danger); font-size: 12px; font-weight: 800; }
+    .danger-label svg { width: 15px; height: 15px; }
+    
+    .history-section { margin-top: 20px; }
+    .history-section h4 { margin: 0 0 10px; color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .055em; }
+    .history-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; }
+    .history-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: color-mix(in srgb, var(--surface-raised) 52%, transparent); }
+    .history-name { display: block; color: var(--ink); font-size: 12px; font-weight: 700; }
+    .history-meta { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+
+    .code-data { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+    .data-tile { min-width: 0; padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface-raised) 52%, transparent); }
+    .data-tile span { display: block; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .data-tile strong { display: block; margin-top: 5px; overflow: hidden; color: var(--ink); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .data-tile.full { grid-column: 1 / -1; }
+    .data-tile code { color: var(--aqua); font-family: "DM Sans", "Noto Sans JP", monospace; font-size: 13px; font-weight: 700; }
+
+    .serial-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(135px, .45fr) auto; gap: 10px; }
+    .content-scroll { max-height: 620px; overflow: auto; padding-right: 4px; }
+    .language-heading { margin: 27px 0 0; padding-bottom: 9px; border-bottom: 1px solid var(--line); color: var(--aqua); font-size: 13px; }
+
+    /* モーダル */
+    .modal-overlay { position: fixed; z-index: 100; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(5, 8, 19, .62); backdrop-filter: blur(10px); }
+    .modal-overlay.open { display: flex; animation: fade .18s ease; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .modal { width: min(100%, 430px); padding: 24px; border: 1px solid var(--line-strong); border-radius: 22px; color: var(--ink); background: color-mix(in srgb, var(--surface-solid) 92%, transparent); box-shadow: 0 28px 80px rgba(0,0,0,.45); backdrop-filter: blur(24px); }
+    .modal h3 { margin: 0; font-size: 17px; }
+    .modal p { margin: 10px 0 19px; color: var(--muted); font-size: 13px; white-space: pre-wrap; }
+    .modal input { display: none; margin-bottom: 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 9px; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1160px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .management-layout, .code-workspace { grid-template-columns: minmax(280px, .9fr) minmax(360px, 1.2fr); }
+    }
+    @media (max-width: 880px) {
+      .sidebar { height: 72px; }
+      .brand-copy { font-size: 13px; }
+      .nav-item { min-height: 38px; padding: 0 8px; font-size: 11px; }
+      .management-layout, .code-workspace { grid-template-columns: 1fr; }
+      .directory-card { position: static; }
+      .card-grid { max-height: 320px; }
+      .profile-empty, .code-detail { min-height: 320px; }
+    }
+    @media (max-width: 680px) {
+      body.menu-open { overflow: hidden; }
+      body.menu-open::before { content: ""; position: fixed; z-index: 19; inset: 0; background: rgba(5, 8, 18, .42); backdrop-filter: blur(2px); }
+      .sidebar { inset: 0 auto 0 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: min(86vw, 320px); height: 100vh; padding: 18px 14px; border-right: 1px solid var(--line); border-bottom: 0; transform: translateX(-105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); box-shadow: 18px 0 56px rgba(0,0,0,.25); }
+      .sidebar.open { transform: translateX(0); }
+      .brand-row { padding-bottom: 24px; }
+      .sidebar-nav { display: grid; flex: 0 0 auto; gap: 5px; overflow: visible; }
+      .nav-item { width: 100%; min-height: 48px; padding: 0 13px; font-size: 13px; }
+      .sidebar-footer { margin-top: auto; padding: 18px 5px 2px; border-top: 1px solid var(--line); border-left: 0; }
+      .main { padding: 90px 16px 32px; }
+      .serial-row, .code-data, .form-grid { grid-template-columns: 1fr; }
+      .form-actions { flex-direction: column; }
+      .form-actions .button-primary { width: 100%; }
+      .modal-actions { flex-direction: column-reverse; }
+      .modal-actions .button { width: 100%; }
+    }
+  </style>
 </head>
 <body>
-
-<div class="liquid-bg" aria-hidden="true"></div>
-<div class="liquid-blob" aria-hidden="true"></div>
-
-<!-- 上部固定のナビゲーション（トップバー） -->
-<div class="sidebar">
-  <div class="sidebar-header">
-      <div class="brand"><i data-lucide="server"></i> kiryu11 X|S</div>
+  <div class="liquid-background" aria-hidden="true">
+    <div class="blob one"></div>
+    <div class="blob two"></div>
+    <div class="blob three"></div>
   </div>
-  <div class="sidebar-nav" id="sidebarNav">
-      <div class="nav-item active" onclick="switchTab('create')"><i data-lucide="user-plus"></i> アカウント発行</div>
-      <div class="nav-item" onclick="switchTab('reset')"><i data-lucide="key-round"></i> パスワードリセット</div>
-      <div class="nav-item" onclick="switchTab('search')"><i data-lucide="users"></i> 個人識別子管理</div>
-      <div class="nav-item" onclick="switchTab('contents')"><i data-lucide="package"></i> コンテンツ登録</div>
-      <div class="nav-item" onclick="switchTab('codes')"><i data-lucide="ticket"></i> コード発行</div>
-      <div class="nav-item" onclick="switchTab('code-support')"><i data-lucide="life-buoy"></i> コード管理</div>
-      
-      <!-- モバイル表示の時にだけ中に入るフッター要素 -->
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="管理メニュー">
+      <div class="brand-row">
+        <div class="brand"><span class="brand-mark">K</span><span class="brand-copy">kiryu11 X|S<small>MANAGEMENT CONSOLE</small></span></div>
+      </div>
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="nav-item active" type="button" data-tab="create"><i data-lucide="user-plus"></i><span>個人識別子発行</span></button>
+        <button class="nav-item" type="button" data-tab="reset"><i data-lucide="key-round"></i><span>パスワードリセット</span></button>
+        <button class="nav-item" type="button" data-tab="users"><i data-lucide="users-round"></i><span>個人識別子管理</span></button>
+        <button class="nav-item" type="button" data-tab="contents"><i data-lucide="package-plus"></i><span>コンテンツ登録</span></button>
+        <button class="nav-item" type="button" data-tab="codes"><i data-lucide="ticket-plus"></i><span>コード発行</span></button>
+        <button class="nav-item" type="button" data-tab="code-management"><i data-lucide="tickets"></i><span>コード管理</span></button>
+      </nav>
       <div class="sidebar-footer">
-          <label class="theme-switch-row" for="themeToggle">
-              <span class="theme-label">ダークモード</span>
-              <input id="themeToggle" class="theme-switch-input" type="checkbox" role="switch">
-              <span class="theme-switch-track" aria-hidden="true"><span class="theme-switch-knob"></span></span>
-          </label>
-          <button id="btnLogout" class="btn-danger logout-btn-top"><i data-lucide="log-out"></i> 退出</button>
-      </div>
-  </div>
-  <button class="mobile-menu-toggle" id="mobileMenuBtn" aria-label="メニューを開く"><i data-lucide="menu"></i></button>
-</div>
-
-<div class="main-content">
-  <div class="header">
-      <h1 id="pageTitle">アカウント発行</h1>
-      <span class="role-chip">Enforcement Administrator</span>
-  </div>
-
-  <section class="dashboard-overview" aria-label="管理状況サマリー">
-    <article class="metric-card"><div class="metric-top"><span>登録ユーザー</span><i data-lucide="users"></i></div><strong id="metricUsers">--</strong><small>アカウント総数</small></article>
-    <article class="metric-card"><div class="metric-top"><span>S アカウント</span><i data-lucide="shield-check"></i></div><strong id="metricS">--</strong><small>Standard tier</small></article>
-    <article class="metric-card"><div class="metric-top"><span>X アカウント</span><i data-lucide="sparkles"></i></div><strong id="metricX">--</strong><small>Enterprise tier</small></article>
-    <article class="metric-card"><div class="metric-top"><span>システム状態</span><i data-lucide="activity"></i></div><strong style="color:var(--success);">ONLINE</strong><small>Administrator console</small></article>
-  </section>
-
-  <!-- アカウント発行 -->
-  <div id="panel-create" class="panel active">
-      <div class="card">
-          <h2>新規アカウントの作成</h2>
-          <div class="form-group"><label>新しい個人識別子 (Email / ID)</label><input type="text" id="newUserId" placeholder="user@example.com"></div>
-          <div class="form-group"><label>初期パスワード</label><input type="text" id="newUserPass" placeholder="パスワードを入力"></div>
-          <div class="form-group">
-              <label>アカウント権限 (Tier)</label>
-              <select id="newUserTier">
-                  <option value="standard">S (Standard)</option>
-                  <option value="enterprise">X (Enterprise)</option>
-              </select>
-          </div>
-          <button id="btnCreate" class="btn-primary">アカウントを発行</button>
-          <div id="createResult" class="msg"></div>
-      </div>
-  </div>
-
-  <!-- パスワードリセット (カード方式) -->
-  <div id="panel-reset" class="panel">
-    <div class="section-head">
-      <div><h2>パスワードリセット</h2><p>ユーザーを選択して仮パスワードを設定します。</p></div>
-      <button class="icon-btn" data-reload-users title="更新"><i data-lucide="refresh-cw"></i></button>
-    </div>
-    <div class="card wide" style="padding:20px;">
-      <div class="user-list-head"><strong>ユーザー一覧</strong><span class="user-count" id="resetUserCount">読み込み前</span></div>
-      <div id="resetUserList" class="user-grid"><div class="empty-state">読み込んでいます…</div></div>
-      <div id="resetResult" class="msg"></div>
-    </div>
-    <input type="hidden" id="resetUserId"><input type="hidden" id="resetUserPass"><button id="btnReset" hidden></button>
-  </div>
-
-  <!-- 個人識別子管理 (カード方式) -->
-  <div id="panel-search" class="panel">
-    <div class="section-head">
-      <div><h2>個人識別子管理</h2><p>ユーザーを選択して詳細管理を行います。</p></div>
-      <button class="icon-btn" data-reload-users title="更新"><i data-lucide="refresh-cw"></i></button>
-    </div>
-    <div class="management-layout">
-      <aside class="card user-pane">
-        <div class="user-list-head"><strong>ユーザー一覧</strong><span class="user-count" id="manageUserCount">読み込み前</span></div>
-        <div id="manageUserList" class="user-grid" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));">
-            <div class="empty-state">読み込んでいます…</div>
+        <div class="footer-actions">
+          <button class="icon-button" id="themeToggle" type="button" title="表示テーマを切り替え" aria-label="表示テーマを切り替え"><i data-lucide="moon"></i></button>
+          <button class="button button-secondary small" id="btnLogout" type="button"><i data-lucide="log-out"></i>退出</button>
         </div>
-      </aside>
-      <section class="card detail-pane">
-        <div id="searchResult">
-            <div class="empty-state"><i data-lucide="user-round-cog"></i><strong>ユーザーを選択</strong><span>ポイント、権限、アクセス制限を管理できます。</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-leading">
+          <p class="section-kicker" id="pageKicker">ACCOUNT CONTROL</p>
+          <h1 class="topbar-title" id="pageTitle">個人識別子発行</h1>
+          <p class="topbar-subtitle" id="pageSubtitle">新規アカウントを安全に登録します。</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="role-badge"><i></i>Enforcement Administrator</span>
+          <button class="icon-button" id="topThemeToggle" type="button" title="表示テーマを切り替え" aria-label="表示テーマを切り替え"><i data-lucide="sun-moon"></i></button>
+        </div>
+      </header>
+
+      <section class="metrics" aria-label="管理状況サマリー">
+        <article class="metric"><div class="metric-top"><span>登録ユーザー</span><i data-lucide="users"></i></div><strong class="metric-value" id="metricUsers">—</strong><small>アカウント総数</small></article>
+        <article class="metric aqua"><div class="metric-top"><span>S アカウント</span><i data-lucide="shield-check"></i></div><strong class="metric-value" id="metricS">—</strong><small>Standard tier</small></article>
+        <article class="metric blue"><div class="metric-top"><span>X アカウント</span><i data-lucide="sparkles"></i></div><strong class="metric-value" id="metricX">—</strong><small>Professional tier</small></article>
+        <article class="metric aqua"><div class="metric-top"><span>システム状態</span><i data-lucide="activity"></i></div><strong class="metric-value status">ONLINE</strong><small>Administrator console</small></article>
+      </section>
+
+      <!-- 1. アカウント発行 -->
+      <section class="panel active" id="panel-create">
+        <div class="section-head"><div><p class="section-kicker">CREATE ACCOUNT</p><h2>新規アカウントを発行</h2><p>個人識別子、初期パスワード、権限を入力して安全にアカウントを作成します。</p></div></div>
+        <div class="card form-card">
+          <div class="card-header"><div><h3>アカウント情報</h3><p>すべての項目を入力してください。</p></div><i data-lucide="badge-plus" aria-hidden="true"></i></div>
+          <div class="form-grid">
+            <div class="form-field"><label for="newUserId">新しい個人識別子</label><input id="newUserId" type="text" placeholder="個人識別子"></div>
+            <div class="form-field"><label for="newUserPass">初期パスワード</label><input id="newUserPass" type="text" placeholder="初期パスワード"></div>
+            <div class="form-field full"><label for="newUserTier">アカウント権限（Tier）</label><select id="newUserTier"><option value="standard">S — Standard</option><option value="enterprise">X — Professional</option></select></div>
+          </div>
+          <div class="form-actions"><button class="button button-primary" id="btnCreate" type="button"><i data-lucide="user-round-plus"></i>アカウントを発行</button></div>
+          <div class="message" id="createResult" aria-live="polite"></div>
         </div>
       </section>
-    </div>
-    <input type="hidden" id="searchUserId"><button id="btnSearch" hidden></button>
-  </div>
 
-  <!-- コンテンツ登録 -->
-  <div id="panel-contents" class="panel">
-      <div class="card wide">
-          <h2>コンテンツの登録・更新</h2>
-          <p style="font-size:12px; color:var(--text-sub); margin-bottom:20px;">新規登録の場合は「コンテンツID」を空欄にしてください。</p>
-          <div style="max-height: 500px; overflow-y: auto; padding-right: 10px;">
-              <div class="grid-form">
-                  <div class="form-group" style="grid-column: 1 / -1;"><label>コンテンツID</label><input type="number" class="content-input" data-col="id" placeholder="空欄で新規作成"></div>
-                  <div class="form-group" style="grid-column: 1 / -1;"><label>対象階層 (Tier)</label><select class="content-input" data-col="target_tier"><option value="all">All supported</option><option value="enterprise">X</option></select></div>
-                  <div class="form-group"><label>表示設定</label><select class="content-input" data-col="show/ hide"><option value="show">show</option><option value="hide">hide</option></select></div>
-                  <div class="form-group"><label>価格 (ポイント)</label><input type="number" class="content-input" data-col="価格" placeholder="0"></div>
-                  <div class="form-group"><label>解禁時間</label><input type="datetime-local" class="content-input" data-col="解禁時間"></div>
-                  <div class="form-group"><label>有効時間</label><input type="datetime-local" class="content-input" data-col="有効時間"></div>
-                  <div class="form-group"><label>アイコン</label><input type="text" class="content-input" data-col="アイコン" placeholder="例: download"></div>
-                  <div class="form-group"><label>重複 (グループID)</label><input type="text" class="content-input" data-col="重複" placeholder="例: APP_KIRYU"></div>
-                  <div class="form-group" style="grid-column: 1 / -1;"><label>Action_url</label><input type="text" class="content-input" data-col="Action_url"></div>
-                  <div class="form-group" style="grid-column: 1 / -1;"><label>Imag_Url</label><input type="text" class="content-input" data-col="Imag_Url"></div>
-              </div>
-              <div id="langFormsContainer"></div>
-          </div>
-          <button id="btnSaveContent" class="btn-primary" style="margin-top:24px; background:var(--success);">コンテンツを保存</button>
-          <div id="contentManageResult" class="msg"></div>
-      </div>
-  </div>
-
-  <!-- コード発行 -->
-  <div id="panel-codes" class="panel">
-      <div class="card">
-          <h2>引き換えコードの発行</h2>
-          <div class="form-group"><label>コンテンツID</label><input type="number" id="genCodeContentId" placeholder="例: 1"></div>
-          <div class="form-group">
-              <label>アクティベーションコード</label>
-              <div style="display: flex; gap: 10px;">
-                  <input type="text" id="genCodeStr" placeholder="XXXXX-XXXXX-XXXXX" style="text-transform: uppercase;">
-                  <select id="codeFormatSelect" style="width: auto; flex-shrink: 0;"><option value="4x4">4桁×4</option><option value="5x5">5桁×5</option></select>
-                  <button type="button" class="btn-primary" style="width: 100px; flex-shrink: 0;" onclick="generateProSerialCode()">自動生成</button>
-              </div>
-          </div>
-          <div class="grid-form">
-              <div class="form-group" style="grid-column: 1 / -1;"><label>対象階層</label><select id="genCodeTier"><option value="all">All supported</option><option value="enterprise">X</option></select></div>
-              <div class="form-group"><label>コードタイプ</label><select id="genCodeType"><option value="ONCE">使い切り</option><option value="MULTIPLE">複数回</option><option value="POINT">ポイント付与</option></select></div>
-              <div class="form-group"><label>付与ポイント</label><input type="number" id="genPointPpp" placeholder="0"></div>
-              <div class="form-group" style="grid-column: 1 / -1;"><label>初期ステータス</label><select id="genIsActive"><option value="true">有効</option><option value="false">無効</option></select></div>
-          </div>
-          <button id="btnCreateCode" class="btn-primary" style="margin-top:10px;">コードを発行</button>
-          <div id="codeManageResult" class="msg"></div>
-      </div>
-  </div>
-
-  <!-- コード管理 (カード＆一覧方式) -->
-  <div id="panel-code-support" class="panel">
-    <div class="section-head">
-      <div><h2>コード管理</h2><p>発行済みのコードを一覧から選択し、状態を確認・リセットします。</p></div>
-      <button class="icon-btn" data-reload-codes title="更新"><i data-lucide="refresh-cw"></i></button>
-    </div>
-    <div class="management-layout">
-      <aside class="card user-pane">
-        <div class="user-list-head"><strong>コード一覧</strong><span class="user-count" id="manageCodeCount">読み込み前</span></div>
-        <div id="manageCodeList" class="user-grid" style="grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));">
-            <div class="empty-state">読み込んでいます…</div>
+      <!-- 2. パスワードリセット（カードレイアウト） -->
+      <section class="panel" id="panel-reset">
+        <div class="section-head"><div><p class="section-kicker">PASSWORD RESET</p><h2>パスワードリセット</h2><p>対象のユーザーカードを選択して仮パスワードを設定します。</p></div><button class="icon-button" type="button" data-reload-users title="一覧を更新" aria-label="一覧を更新"><i data-lucide="refresh-cw"></i></button></div>
+        <div class="card directory-card" style="position:static; padding:20px;">
+          <div class="directory-head"><span class="directory-label"><i data-lucide="users"></i>対象ユーザーを選択</span><span class="count-pill" id="resetUserCount">読み込み前</span></div>
+          <div class="card-grid reset-grid" id="resetUserList"><div class="empty-state"><i data-lucide="loader-circle"></i><span>ユーザー一覧を読み込んでいます…</span></div></div>
+          <div class="message" id="resetResult" aria-live="polite"></div>
         </div>
-      </aside>
-      <section class="card detail-pane">
-          <div id="codeSupportResult">
-              <div class="empty-state"><i data-lucide="ticket"></i><strong>コードを選択</strong><span>コードの詳細確認やステータスのリセットが可能です。</span></div>
-          </div>
       </section>
+
+      <!-- 3. 個人識別子管理（マスター・詳細カード） -->
+      <section class="panel" id="panel-users">
+        <div class="section-head"><div><p class="section-kicker">USER DIRECTORY</p><h2>個人識別子管理</h2><p>一覧からカードを選択し、権限・ポイント・アクセス制限・履歴をまとめて管理します。</p></div><button class="icon-button" type="button" data-reload-users title="一覧を更新" aria-label="一覧を更新"><i data-lucide="refresh-cw"></i></button></div>
+        <div class="management-layout">
+          <aside class="card directory-card"><div class="directory-head"><span class="directory-label"><i data-lucide="contact-round"></i>ユーザー一覧</span><span class="count-pill" id="manageUserCount">読み込み前</span></div><div class="card-grid" id="manageUserList"><div class="empty-state"><i data-lucide="loader-circle"></i><span>ユーザー一覧を読み込んでいます…</span></div></div></aside>
+          <section class="card detail-card profile-empty" id="userDetail"><div class="empty-state"><i data-lucide="user-round-cog"></i><strong>ユーザーを選択</strong><span>左側のカードを選ぶと、アカウント詳細と管理操作がここに表示されます。</span></div></section>
+        </div>
+      </section>
+
+      <!-- 4. コンテンツ登録 -->
+      <section class="panel" id="panel-contents">
+        <div class="section-head"><div><p class="section-kicker">CONTENT CATALOG</p><h2>コンテンツ登録</h2><p>マスターデータを新規作成、または既存のコンテンツIDで上書き更新します。</p></div></div>
+        <div class="card form-card wide">
+          <div class="card-header"><div><h3>コンテンツ情報</h3><p>新規登録ではコンテンツIDを空欄にしてください。</p></div><i data-lucide="package-plus" aria-hidden="true"></i></div>
+          <div class="content-scroll">
+            <div class="form-grid">
+              <div class="form-field full"><label>コンテンツID（上書き更新する場合のみ）</label><input type="number" class="content-input" data-col="id" placeholder="空欄で新規作成"></div>
+              <div class="form-field full"><label>対象階層（Tier）</label><select class="content-input" data-col="target_tier"><option value="all">All supported</option><option value="enterprise">X</option></select></div>
+              <div class="form-field"><label>表示設定</label><select class="content-input" data-col="show/ hide"><option value="show">show</option><option value="hide">hide</option></select></div>
+              <div class="form-field"><label>価格（ポイント）</label><input type="number" class="content-input" data-col="価格" placeholder="0"></div>
+              <div class="form-field"><label>解禁時間</label><input type="datetime-local" class="content-input" data-col="解禁時間"></div>
+              <div class="form-field"><label>有効時間</label><input type="datetime-local" class="content-input" data-col="有効時間"></div>
+              <div class="form-field"><label>アイコン</label><input type="text" class="content-input" data-col="アイコン" placeholder="例: download"></div>
+              <div class="form-field"><label>重複（グループID）</label><input type="text" class="content-input" data-col="重複" placeholder="例: APP_KIRYU"></div>
+              <div class="form-field full"><label>Action_url（ダウンロード先など）</label><input type="text" class="content-input" data-col="Action_url" placeholder="https://..."></div>
+              <div class="form-field full"><label>Imag_Url（サムネイル画像）</label><input type="text" class="content-input" data-col="Imag_Url" placeholder="https://..."></div>
+            </div>
+            <div id="langFormsContainer"></div>
+          </div>
+          <div class="form-actions"><button class="button button-success" id="btnSaveContent" type="button"><i data-lucide="save"></i>コンテンツを保存</button></div>
+          <div class="message" id="contentManageResult" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 5. コード発行 -->
+      <section class="panel" id="panel-codes">
+        <div class="section-head"><div><p class="section-kicker">ISSUE REDEMPTION CODE</p><h2>コード発行</h2><p>登録済みコンテンツに対して、利用コードを発行します。</p></div></div>
+        <div class="card form-card wide">
+          <div class="card-header"><div><h3>引き換えコード情報</h3><p>コードは発行後に「コード管理」一覧へ即座に反映されます。</p></div><i data-lucide="ticket-plus" aria-hidden="true"></i></div>
+          <div class="form-grid">
+            <div class="form-field"><label for="genCodeContentId">紐づけるコンテンツID（必須）</label><input type="number" id="genCodeContentId" placeholder="例: 1"></div>
+            <div class="form-field"><label for="genCodeTier">対象階層（Tier）</label><select id="genCodeTier"><option value="all">All supported</option><option value="enterprise">X</option></select></div>
+            <div class="form-field full"><label for="genCodeStr">アクティベーションコード（必須）</label><div class="serial-row"><input type="text" id="genCodeStr" placeholder="AAAAA-BBBBB-CCCCC-DDDDD-EEEEE" style="text-transform:uppercase"><select id="codeFormatSelect"><option value="4x4">4桁 × 4ブロック</option><option value="4x3">4桁 × 3ブロック</option><option value="5x5">5桁 × 5ブロック</option></select><button type="button" class="button button-secondary" id="btnGenerateCode"><i data-lucide="wand-sparkles"></i>自動生成</button></div></div>
+            <div class="form-field"><label for="genCodeType">コードタイプ</label><select id="genCodeType"><option value="ONCE">ONCE（1回使い切り）</option><option value="MULTIPLE">MULTI（複数回）</option><option value="POINT">POINT（ポイント付与）</option></select></div>
+            <div class="form-field"><label for="genPointPpp">付与ポイント（POINT時のみ）</label><input type="number" id="genPointPpp" placeholder="0"></div>
+            <div class="form-field full"><label for="genIsActive">初期ステータス</label><select id="genIsActive"><option value="true">有効（利用可能）</option><option value="false">無効</option></select></div>
+          </div>
+          <div class="form-actions"><button class="button button-primary" id="btnCreateCode" type="button"><i data-lucide="ticket-check"></i>コードを発行</button></div>
+          <div class="message" id="codeManageResult" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 6. コード管理（カード一覧・詳細レイアウト） -->
+      <section class="panel" id="panel-code-management">
+        <div class="section-head"><div><p class="section-kicker">CODE DIRECTORY</p><h2>コード管理</h2><p>検索を介さず、発行済みコードをカード一覧から選択して状態確認・復旧を行います。</p></div><button class="icon-button" type="button" id="reloadCodes" title="コード一覧を更新" aria-label="コード一覧を更新"><i data-lucide="refresh-cw"></i></button></div>
+        <div class="code-workspace">
+          <aside class="card directory-card"><div class="directory-head"><span class="directory-label"><i data-lucide="tickets"></i>発行済みコード</span><span class="count-pill" id="codeCount">読み込み前</span></div><div class="card-grid" id="codeList"><div class="empty-state"><i data-lucide="loader-circle"></i><span>コード一覧を読み込んでいます…</span></div></div></aside>
+          <section class="card detail-card code-detail" id="codeDetail"><div class="empty-state"><i data-lucide="ticket-check"></i><strong>コードを選択</strong><span>一覧のカードを選ぶと、利用状態と復旧操作がここに表示されます。</span></div></section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="customModalOverlay" role="presentation">
+    <div class="modal" id="customModal" role="dialog" aria-modal="true" aria-labelledby="customModalTitle">
+      <h3 id="customModalTitle">通知</h3><p id="customModalMessage"></p><input id="customModalInput" type="text" placeholder="">
+      <div class="modal-actions"><button class="button button-secondary" id="customModalBtnCancel" type="button">キャンセル</button><button class="button button-primary" id="customModalBtnOk" type="button">OK</button></div>
     </div>
-    <input type="hidden" id="targetSupportCode">
-    <button id="btnCheckCode" hidden></button>
   </div>
-</div>
 
-<!-- 独自モーダル -->
-<div id="customModalOverlay" class="modal-overlay">
-  <div id="customModal" class="modal-box" role="dialog" aria-modal="true">
-      <h3 id="customModalTitle">通知</h3>
-      <p id="customModalMessage"></p>
-      <input type="text" id="customModalInput">
-      <div class="modal-actions">
-          <button id="customModalBtnCancel" class="btn-danger">キャンセル</button>
-          <button id="customModalBtnOk" class="btn-primary">OK</button>
-      </div>
-  </div>
-</div>
+  <script>
+    const GAS_API_URL = 'api/proxy';
+    const INACTIVITY_LIMIT = 20 * 60 * 1000;
+    let inactivityTimer;
+    let users = [];
+    let codes = [];
 
-<script>
-  const escapeHTML = (str) => {
-    if (!str) return "";
-    return String(str).replace(/[&<>"']/g, (match) => {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[match];
-    });
-  };
+    const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    const getUserId = user => user?.userId || user?.email || user?.id || '';
+    const getTier = user => (user?.tier || user?.targetTier || user?.app_tier || 'standard') === 'enterprise' ? 'X' : 'S';
+    const getCodeValue = code => code?.code || code?.activationCode || code?.id || '';
 
-  lucide.createIcons();
+    function setMessage(target, text = '', type = 'muted') {
+      const el = typeof target === 'string' ? document.getElementById(target) : target;
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = type === 'success' ? 'var(--success)' : type === 'danger' ? 'var(--danger)' : type === 'warning' ? 'var(--warning)' : 'var(--muted)';
+    }
 
-  window.addEventListener('DOMContentLoaded', async () => {
-      if (checkCookie('admin_logged_in')) {
-          try { await safeFetch({ type: 'admin_verify' }); } catch(e) {}
-      }
-      loadUsers();
-      loadCodes(); 
-  });
+    function checkCookie(name) {
+      return document.cookie.split('; ').some(row => row.startsWith(`${name}=`));
+    }
 
-  function showModal({ type, message, title = "通知", placeholder = "", inputType = "text" }) {
-      return new Promise((resolve) => {
-          const overlay = document.getElementById('customModalOverlay');
-          const titleEl = document.getElementById('customModalTitle');
-          const msgEl = document.getElementById('customModalMessage');
-          const inputEl = document.getElementById('customModalInput');
-          const btnOk = document.getElementById('customModalBtnOk');
-          const btnCancel = document.getElementById('customModalBtnCancel');
+    async function performAutoLogout() {
+      document.cookie = 'admin_logged_in=; path=/; max-age=0;';
+      await customAlert('20分間操作がなかったため、自動的にログアウトしました。', '自動ログアウト');
+      window.location.replace('signin.html');
+    }
 
-          titleEl.textContent = title;
-          msgEl.innerHTML = message;
-          inputEl.value = ''; inputEl.type = inputType; inputEl.placeholder = placeholder;
-          
-          if (type === 'prompt') { inputEl.style.display = 'block'; btnCancel.style.display = 'block'; }
-          else if (type === 'confirm') { inputEl.style.display = 'none'; btnCancel.style.display = 'block'; }
-          else { inputEl.style.display = 'none'; btnCancel.style.display = 'none'; }
+    function resetInactivityTimer() {
+      clearTimeout(inactivityTimer);
+      inactivityTimer = setTimeout(performAutoLogout, INACTIVITY_LIMIT);
+    }
+    ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(e => window.addEventListener(e, resetInactivityTimer, { passive: true }));
+    resetInactivityTimer();
 
-          overlay.style.display = 'flex';
-          if (type === 'prompt') inputEl.focus(); else btnOk.focus();
+    function showModal({ type = 'alert', message, title = '通知', placeholder = '', inputType = 'text' }) {
+      return new Promise(resolve => {
+        const overlay = document.getElementById('customModalOverlay');
+        const titleEl = document.getElementById('customModalTitle');
+        const messageEl = document.getElementById('customModalMessage');
+        const input = document.getElementById('customModalInput');
+        const cancel = document.getElementById('customModalBtnCancel');
+        const ok = document.getElementById('customModalBtnOk');
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+        input.value = '';
+        input.type = inputType;
+        input.placeholder = placeholder;
+        input.style.display = type === 'prompt' ? 'block' : 'none';
+        cancel.style.display = type === 'alert' ? 'none' : 'inline-flex';
+        overlay.classList.add('open');
+        setTimeout(() => type === 'prompt' ? input.focus() : ok.focus(), 0);
 
-          const cleanup = () => {
-              overlay.style.display = 'none';
-              btnOk.onclick = null; btnCancel.onclick = null; inputEl.onkeydown = null;
-              document.removeEventListener('keydown', handleEsc);
-          };
-
-          const handleEsc = (e) => { if (e.key === 'Escape') { cleanup(); resolve(type === 'prompt' ? null : false); } };
-          document.addEventListener('keydown', handleEsc);
-
-          btnOk.onclick = () => { cleanup(); resolve(type === 'prompt' ? inputEl.value : true); };
-          btnCancel.onclick = () => { cleanup(); resolve(type === 'prompt' ? null : false); };
-          if (type === 'prompt') inputEl.onkeydown = (e) => { if (e.key === 'Enter') btnOk.click(); };
+        const cleanup = val => {
+          overlay.classList.remove('open');
+          document.removeEventListener('keydown', onKey);
+          ok.onclick = null; cancel.onclick = null; input.onkeydown = null;
+          resolve(val);
+        };
+        const onKey = event => { if (event.key === 'Escape') cleanup(type === 'prompt' ? null : false); };
+        document.addEventListener('keydown', onKey);
+        ok.onclick = () => cleanup(type === 'prompt' ? input.value : true);
+        cancel.onclick = () => cleanup(type === 'prompt' ? null : false);
+        input.onkeydown = event => { if (event.key === 'Enter') ok.click(); };
       });
-  }
-  const customAlert = (msg, title="通知") => showModal({ type: 'alert', message: msg, title });
-  const customConfirm = (msg, title="確認") => showModal({ type: 'confirm', message: msg, title });
-  const customPrompt = (msg, placeholder="", inputType="text") => showModal({ type: 'prompt', message: msg, title: "入力", placeholder, inputType });
+    }
+    const customAlert = (message, title = '通知') => showModal({ type: 'alert', message, title });
+    const customConfirm = (message, title = '確認') => showModal({ type: 'confirm', message, title });
+    const customPrompt = (message, placeholder = '', inputType = 'text', title = '入力') => showModal({ type: 'prompt', message, placeholder, inputType, title });
 
-  function bindEnterKey(inputId, btnId) {
-      const input = document.getElementById(inputId);
-      if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById(btnId).click(); });
-  }
-  bindEnterKey('newUserId', 'btnCreate');
-  bindEnterKey('newUserPass', 'btnCreate');
-
-  const GAS_API_URL = "api/proxy"; 
-  const langs = ['jp', 'en', 'zh', 'zh-TW', 'ko', 'ru'];
-  const txtFields = ['ボタン', 'バンドル', 'メッセージ', 'タイトル', '詳細'];
-  const langContainer = document.getElementById('langFormsContainer');
-  let langHtml = '';
-  langs.forEach(l => {
-      langHtml += `<h3 style="border-bottom: 1px solid var(--card-border); padding-bottom: 8px; margin-top: 30px; font-size:16px;">言語: ${l}</h3><div class="grid-form">`;
-      txtFields.forEach(f => { langHtml += `<div class="form-group"><label>${f}(${l})</label><input type="text" class="content-input" data-col="${f}(${l})"></div>`; });
-      langHtml += `</div>`;
-  });
-  langContainer.innerHTML = langHtml;
-
-  async function safeFetch(bodyObj) {
-      const response = await fetch(GAS_API_URL, { 
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(bodyObj) 
-      });
-      const data = await response.json();
-      if (data.error === "invalid_token" || data.error === "unauthorized" || data.error === "expired" || data.message === "管理者権限がありません") {
-          document.cookie = "admin_logged_in=; path=/; max-age=0;"; window.location.replace('signin.html'); throw new Error("認証切れ");
+    async function safeFetch(body) {
+      const response = await fetch(GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(body) });
+      let data;
+      try { data = await response.json(); } catch { throw new Error('サーバー応答を解析できませんでした。'); }
+      if (data?.error === 'invalid_token' || data?.error === 'unauthorized' || data?.error === 'expired' || data?.message === '管理者権限がありません') {
+        document.cookie = 'admin_logged_in=; path=/; max-age=0;';
+        window.location.replace('signin.html');
+        throw new Error('認証切れ');
       }
+      if (!response.ok && !data?.message) throw new Error(`通信エラー（${response.status}）`);
       return data;
-  }
-
-  document.getElementById('mobileMenuBtn').addEventListener('click', () => {
-      const nav = document.getElementById('sidebarNav');
-      nav.classList.toggle('open');
-      lucide.createIcons();
-  });
-
-  function switchTab(tabId) {
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      document.getElementById('panel-' + tabId).classList.add('active');
-      event.currentTarget.classList.add('active');
-      const titles = { 'create': 'アカウント発行', 'reset': 'パスワードリセット', 'search': '個人識別子管理', 'contents': 'コンテンツ登録', 'codes': 'コード発行', 'code-support': 'コード管理' };
-      document.getElementById('pageTitle').textContent = titles[tabId] || '';
-      document.getElementById('sidebarNav').classList.remove('open');
-  }
-
-  document.getElementById('btnLogout').addEventListener('click', async () => {
-      try { await safeFetch({ type: 'admin_logout' }); } catch (e) {}
-      document.cookie = "admin_logged_in=; path=/; max-age=0;"; window.location.href = 'signin.html';
-  });
-
-  // Theme Switch
-  const root=document.documentElement;
-  const themeButton=document.getElementById('themeToggle');
-  const savedTheme=localStorage.getItem('admin-theme');
-  root.dataset.theme = savedTheme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-  themeButton.checked = root.dataset.theme === 'dark';
-  themeButton.addEventListener('change', () => {
-      root.dataset.theme = themeButton.checked ? 'dark' : 'light';
-      localStorage.setItem('admin-theme', root.dataset.theme);
-  });
-
-  // User Management
-  let users=[];
-  const getId=u=>u.userId||u.email||u.id||u.identifier||'';
-  const getTier=u=>(u.tier||u.targetTier||'standard')==='enterprise'?'X':'S';
-  
-  async function requestUsers(){
-    let last;
-    for(const type of ['admin_list_users','admin_get_users']){
-      try{const d=await safeFetch({type}); if(d.success!==false){const list=d.users||d.data||d.items||[]; if(list.length)return list;} last=d;}catch(e){last=e;}
     }
-    throw last||new Error('ユーザー一覧を取得できません');
-  }
-  
-  function userCard(u, mode) {
-      const id = getId(u), tier = getTier(u);
-      const div = document.createElement('div');
-      div.className = 'user-card';
-      div.innerHTML = `
-          <div class="user-avatar"><i data-lucide="user"></i></div>
-          <div class="user-id">${escapeHTML(id)}</div>
-          <div class="user-meta">ポイント: ${escapeHTML(String(u.points??'-'))}</div>
-          <div class="tier-pill ${tier==='X'?'x':''}">${tier} Tier</div>
-      `;
-      div.addEventListener('click', () => {
-          if(mode === 'reset') {
-              document.querySelectorAll('#resetUserList .user-card').forEach(x=>x.classList.remove('selected'));
-              div.classList.add('selected');
-              resetFlow(id);
-          } else {
-              document.querySelectorAll('#manageUserList .user-card').forEach(x=>x.classList.remove('selected'));
-              div.classList.add('selected');
-              manageFlow(id);
-          }
+
+    function iconRefresh() { if (window.lucide) window.lucide.createIcons(); }
+
+    const pageInfo = {
+      create: ['ACCOUNT CONTROL', '個人識別子発行', '新規アカウントを安全に登録します。'],
+      reset: ['PASSWORD RESET', 'パスワードリセット', '一覧カードから選んだユーザーのパスワードを安全に再設定します。'],
+      users: ['USER DIRECTORY', '個人識別子管理', 'ユーザーカードを選択し、権限・利用履歴を一括管理します。'],
+      contents: ['CONTENT CATALOG', 'コンテンツ登録', 'マスターデータの登録と更新を行います。'],
+      codes: ['ISSUE REDEMPTION CODE', 'コード発行', '新しいアクティベーションコードを発行します。'],
+      'code-management': ['CODE DIRECTORY', 'コード管理', '発行済みコードの一覧カードから状態確認と復旧を行います。']
+    };
+
+    function switchTab(tab) {
+      document.querySelectorAll('.panel').forEach(panel => panel.classList.toggle('active', panel.id === `panel-${tab}`));
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.tab === tab));
+      const [kicker, title, subtitle] = pageInfo[tab] || ['', '', ''];
+      document.getElementById('pageKicker').textContent = kicker;
+      document.getElementById('pageTitle').textContent = title;
+      document.getElementById('pageSubtitle').textContent = subtitle;
+      if (tab === 'code-management' && !codes.length) loadCodes();
+      if ((tab === 'users' || tab === 'reset') && !users.length) loadUsers();
+    }
+    document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem('admin-theme', theme);
+      const icon = theme === 'dark' ? 'sun-moon' : 'moon';
+      ['themeToggle', 'topThemeToggle'].forEach(id => {
+        const button = document.getElementById(id);
+        button.innerHTML = `<i data-lucide="${icon}"></i>`;
+        button.setAttribute('aria-label', theme === 'dark' ? 'ライトテーマに切り替え' : 'ダークテーマに切り替え');
       });
-      return div;
-  }
-
-  function renderUsers(){
-    for(const [containerId, mode] of [['resetUserList','reset'],['manageUserList','manage']]){
-      const box = document.getElementById(containerId); box.innerHTML='';
-      if(!users.length) box.innerHTML='<div class="empty-state">表示できるユーザーがいません。</div>';
-      else users.forEach(u => box.appendChild(userCard(u, mode)));
+      iconRefresh();
     }
-    document.getElementById('resetUserCount').textContent=`${users.length}件`;
-    document.getElementById('manageUserCount').textContent=`${users.length}件`;
-    document.getElementById('metricUsers').textContent=users.length.toLocaleString('ja-JP');
-    document.getElementById('metricS').textContent=users.filter(u=>getTier(u)==='S').length.toLocaleString('ja-JP');
-    document.getElementById('metricX').textContent=users.filter(u=>getTier(u)==='X').length.toLocaleString('ja-JP');
-    lucide.createIcons();
-  }
+    const initialTheme = localStorage.getItem('admin-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    setTheme(initialTheme);
+    ['themeToggle', 'topThemeToggle'].forEach(id => document.getElementById(id).addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')));
 
-  async function loadUsers(){
-    document.querySelectorAll('[data-reload-users]').forEach(b=>b.disabled=true);
-    try{ users=await requestUsers(); renderUsers(); }
-    catch(e){
-      const msg='<div class="empty-state"><strong>一覧を取得できませんでした</strong></div>';
-      document.getElementById('resetUserList').innerHTML=msg; document.getElementById('manageUserList').innerHTML=msg;
-    } finally { document.querySelectorAll('[data-reload-users]').forEach(b=>b.disabled=false); lucide.createIcons(); }
-  }
+    function normalizeList(data, key) {
+      const result = data?.[key] || data?.data || data?.items || data?.result || [];
+      return Array.isArray(result) ? result : [];
+    }
 
-  async function resetFlow(id){
-    if(!(await customConfirm(`「${escapeHTML(id)}」のパスワードをリセットしますか？`,'確認')))return;
-    const pass=await customPrompt('新しい仮パスワードを入力してください。','パスワード');
-    if(!pass) return;
-    const result=document.getElementById('resetResult'); result.textContent='処理中…'; result.style.color='var(--text-sub)';
-    try{const d=await safeFetch({type:'admin_reset_password',targetEmail:id,newPassword:pass.trim()});
-      if(d.success){result.textContent='リセットが完了しました。';result.style.color='var(--success)';await customAlert('完了しました。');}
-      else throw new Error(d.message);
-    }catch(e){result.textContent=`エラー: ${e.message}`;result.style.color='var(--danger)';}
-  }
-
-  function manageFlow(id){
-    document.getElementById('searchUserId').value=id; document.getElementById('btnSearch').click();
-  }
-  document.querySelectorAll('[data-reload-users]').forEach(b=>b.addEventListener('click',loadUsers));
-
-  /* 検索(詳細表示) */
-  document.getElementById('btnSearch').addEventListener('click', async () => {
-    const u = document.getElementById('searchUserId').value.trim();
-    const resEl = document.getElementById('searchResult');
-    if (!u) return;
-    resEl.innerHTML = "<div class='empty-state'>読み込み中...</div>";
-    
-    try {
-        const d = await safeFetch({ type: 'admin_search', targetEmail: u });
-        resEl.innerHTML = '';
-        if (d.success) {
-            const tierLabel = d.tier === 'X' ? '<span style="color:#FF9500; font-weight:800;">X Tier</span>' : '<span style="color:var(--primary); font-weight:800;">S Tier</span>';
-            let banStatusHtml = '<span style="color:var(--success); font-weight:bold;">正常</span>';
-            if (d.bannedUntil) {
-                const bDate = new Date(d.bannedUntil);
-                if (bDate.getFullYear() > 2090) banStatusHtml = '<span style="color:var(--danger); font-weight:bold;">永久停止</span>';
-                else if (bDate > new Date()) banStatusHtml = `<span style="color:var(--danger); font-weight:bold;">停止中 (~${bDate.toLocaleDateString()})</span>`;
-            }
-
-            const html = `
-                <div style="background:var(--surface-2); padding:24px; border-radius:16px; border: 1px solid var(--card-border); margin-bottom:20px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px;">
-                        <h3 style="margin:0; font-size:18px;"><i data-lucide="user" style="vertical-align:text-bottom;"></i> ${escapeHTML(d.userId || u)}</h3>
-                        <div style="font-size:13px; background:var(--surface); padding:6px 12px; border-radius:12px; border:1px solid var(--card-border);">ステータス: ${banStatusHtml}</div>
-                    </div>
-                    
-                    <div style="display:grid; gap:16px; margin-bottom: 24px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--surface); padding:16px; border-radius:12px;">
-                            <div>権限: ${tierLabel}</div>
-                            <div style="display:flex; gap:8px;">
-                                <select id="setTierVal" style="width:auto; height:36px;"><option value="standard" ${d.tier !== 'X' ? 'selected' : ''}>S</option><option value="enterprise" ${d.tier === 'X' ? 'selected' : ''}>X</option></select>
-                                <button class="btn-primary" id="btnSetTier" style="height:36px; padding:0 16px;">変更</button>
-                            </div>
-                        </div>
-
-                        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--surface); padding:16px; border-radius:12px;">
-                            <div>ポイント: <strong style="font-size:18px;">${escapeHTML(String(d.points))}</strong> pt</div>
-                            <div style="display:flex; gap:8px;">
-                                <input type="number" id="setPtVal" style="width:120px; height:36px;" placeholder="pt">
-                                <button class="btn-primary" id="btnSetPt" style="height:36px; padding:0 16px;">設定</button>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div style="background:rgba(255,82,82,0.1); border:1px solid rgba(255,82,82,0.2); padding:20px; border-radius:12px;">
-                        <h4 style="margin:0 0 12px 0; color:var(--danger);"><i data-lucide="shield-alert"></i> アクセス制限</h4>
-                        <div style="display:flex; gap:12px; flex-wrap:wrap;">
-                            <select id="banTypeVal" style="width:auto;"><option value="temporary">期限付き停止</option><option value="permanent">永久停止</option><option value="none">制限解除</option></select>
-                            <input type="datetime-local" id="banUntilVal" style="width:auto;">
-                            <button class="btn-danger" id="btnSetBan" style="width:auto; padding:0 24px;">適用</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-            resEl.innerHTML = html;
-            
-            // Events for User Detail
-            resEl.querySelector('#btnSetTier').addEventListener('click', async (e) => {
-                const newTier = resEl.querySelector('#setTierVal').value;
-                if (!(await customConfirm(`権限を変更しますか？`))) return;
-                try {
-                    const r = await safeFetch({ type: 'admin_set_tier', targetEmail: d.userId || u, targetTier: newTier });
-                    if(r.success) { await customAlert('変更しました'); document.getElementById('btnSearch').click(); }
-                    else await customAlert(r.message);
-                } catch(err) {}
-            });
-            resEl.querySelector('#btnSetPt').addEventListener('click', async () => {
-                const pt = resEl.querySelector('#setPtVal').value;
-                if(pt==='') return;
-                try {
-                    const r = await safeFetch({ type: 'admin_set_points', targetEmail: d.userId || u, amount: parseInt(pt) });
-                    if(r.success) { await customAlert('設定しました'); document.getElementById('btnSearch').click(); }
-                } catch(err) {}
-            });
-            resEl.querySelector('#banTypeVal').addEventListener('change', (e) => {
-                resEl.querySelector('#banUntilVal').style.display = e.target.value === 'temporary' ? 'block' : 'none';
-            });
-            resEl.querySelector('#btnSetBan').addEventListener('click', async () => {
-                const type = resEl.querySelector('#banTypeVal').value;
-                const until = resEl.querySelector('#banUntilVal').value;
-                if (!(await customConfirm("アクセス制限を適用しますか？"))) return;
-                try {
-                    const r = await safeFetch({ type: 'admin_ban_user', targetEmail: d.userId || u, banType: type, banUntil: until });
-                    if(r.success) { await customAlert('適用しました'); document.getElementById('btnSearch').click(); }
-                } catch(err) {}
-            });
-            lucide.createIcons();
-        } else { resEl.innerHTML = `<div class="empty-state">エラー: ${escapeHTML(d.message)}</div>`; }
-    } catch (e) { resEl.innerHTML = "<div class="empty-state">通信エラー</div>"; }
-  });
-
-  // コード一覧
-  let codes = [];
-  async function loadCodes() {
-      const btns = document.querySelectorAll('[data-reload-codes]');
-      btns.forEach(b => b.disabled = true);
-      try {
-          const d = await safeFetch({type: 'admin_get_codes'});
-          if(d && d.codes) codes = d.codes;
-      } catch(e) {} finally {
-          renderCodes();
-          btns.forEach(b => b.disabled = false);
+    /* ユーザー管理・パスワードリセット */
+    async function requestUsers() {
+      for (const type of ['admin_list_users', 'admin_get_users']) {
+        try {
+          const data = await safeFetch({ type });
+          const list = normalizeList(data, 'users');
+          if (data?.success !== false) return list;
+        } catch (e) {}
       }
-  }
+      throw new Error('ユーザー一覧を取得できませんでした。');
+    }
 
-  function renderCodes() {
-      const box = document.getElementById('manageCodeList');
-      if(!box) return;
-      box.innerHTML = '';
-      if(!codes || !codes.length) {
-          box.innerHTML = '<div class="empty-state">コードがありません。<br><small style="opacity:0.5;">※API (admin_get_codes) が必要です</small></div>';
-      } else {
-          codes.forEach(c => {
-              const div = document.createElement('div');
-              div.className = 'user-card';
-              div.innerHTML = `
-                  <div class="user-avatar" style="background:rgba(255,255,255,0.1); color:var(--text-main);"><i data-lucide="ticket"></i></div>
-                  <div class="user-id" style="font-size:13px;">${escapeHTML(c.code)}</div>
-                  <div class="tier-pill" style="${c.isUsed ? 'background:rgba(255,82,82,0.1); color:var(--danger);' : 'background:rgba(46,160,67,0.1); color:var(--success);'}">${c.isUsed ? '使用済' : '有効'}</div>
-              `;
-              div.addEventListener('click', () => {
-                  document.querySelectorAll('#manageCodeList .user-card').forEach(x=>x.classList.remove('selected'));
-                  div.classList.add('selected');
-                  document.getElementById('targetSupportCode').value = c.code;
-                  document.getElementById('btnCheckCode').click();
-              });
-              box.appendChild(div);
-          });
-      }
-      document.getElementById('manageCodeCount').textContent = `${codes.length}件`;
-      lucide.createIcons();
-  }
-  document.querySelectorAll('[data-reload-codes]').forEach(b=>b.addEventListener('click', loadCodes));
+    function userCard(user, mode) {
+      const id = getUserId(user);
+      const tier = getTier(user);
+      const card = document.createElement('button');
+      card.type = 'button'; card.className = 'user-card'; card.dataset.user = id;
+      card.innerHTML = `
+        <span class="user-card-content">
+          <span class="avatar"><i data-lucide="${mode === 'reset' ? 'key-round' : 'user-round'}"></i></span>
+          <span class="card-copy">
+            <span class="card-name">${escapeHTML(id || 'ID未設定')}</span>
+            <span class="card-meta">所持ポイント: ${escapeHTML(String(user?.points ?? 0))} pt</span>
+          </span>
+        </span>
+        <span class="card-footer"><span class="tier-pill ${tier === 'X' ? 'x' : ''}">${tier}</span></span>`;
+      card.addEventListener('click', () => mode === 'reset' ? resetFlow(id, card) : showUserDetail(id, card));
+      return card;
+    }
 
-  // コード詳細確認
-  document.getElementById('btnCheckCode').addEventListener('click', async () => {
-      const code = document.getElementById('targetSupportCode').value.trim();
-      const resEl = document.getElementById('codeSupportResult');
-      if(!code) return;
-      resEl.innerHTML = "<div class='empty-state'>確認中...</div>";
+    function renderUsers() {
+      const lists = [['resetUserList', 'reset'], ['manageUserList', 'manage']];
+      lists.forEach(([id, mode]) => {
+        const box = document.getElementById(id); box.innerHTML = '';
+        if (!users.length) box.innerHTML = '<div class="empty-state"><i data-lucide="users-round"></i><strong>登録ユーザーがありません</strong><span>新規アカウントを発行してください。</span></div>';
+        else users.forEach(user => box.appendChild(userCard(user, mode)));
+      });
+      document.getElementById('resetUserCount').textContent = `${users.length}件`;
+      document.getElementById('manageUserCount').textContent = `${users.length}件`;
+      document.getElementById('metricUsers').textContent = users.length;
+      document.getElementById('metricS').textContent = users.filter(u => getTier(u) === 'S').length;
+      document.getElementById('metricX').textContent = users.filter(u => getTier(u) === 'X').length;
+      iconRefresh();
+    }
+
+    async function loadUsers() {
+      document.querySelectorAll('[data-reload-users]').forEach(b => b.disabled = true);
+      try { users = await requestUsers(); renderUsers(); }
+      catch (error) {
+        const msg = '<div class="empty-state"><i data-lucide="cloud-off"></i><strong>一覧を取得できませんでした</strong></div>';
+        document.getElementById('resetUserList').innerHTML = msg;
+        document.getElementById('manageUserList').innerHTML = msg;
+      } finally { document.querySelectorAll('[data-reload-users]').forEach(b => b.disabled = false); }
+    }
+    document.querySelectorAll('[data-reload-users]').forEach(b => b.addEventListener('click', loadUsers));
+
+    async function resetFlow(userId, card) {
+      if (!userId) return customAlert('対象ユーザーを特定できませんでした。', 'エラー');
+      document.querySelectorAll('#resetUserList .user-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      if (!await customConfirm(`「${userId}」のパスワードをリセットしますか？`, 'パスワードリセット')) return;
+      const password = await customPrompt('設定する仮パスワードを入力してください。', '仮パスワード', 'text', '仮パスワードの設定');
+      if (password === null) return;
+      if (!password.trim()) return customAlert('仮パスワードを入力してください。', '入力エラー');
+      setMessage('resetResult', '処理中…');
       try {
-          const d = await safeFetch({ type: 'admin_check_code', code: code });
-          if(d.success) {
-              const statusText = d.isUsed ? "<span style='color:var(--danger); font-weight:800;'>使用済み</span>" : "<span style='color:var(--success); font-weight:800;'>未使用</span>";
-              let timeText = "記録なし";
-              if (d.usedTime) timeText = new Date(d.usedTime).toLocaleString();
-              
-              let html = `<div style="background:var(--surface-2); padding:24px; border-radius:16px; border:1px solid var(--card-border);">
-                      <h3 style="margin:0 0 16px 0;"><i data-lucide="ticket"></i> ${escapeHTML(d.code)}</h3>
-                      <div style="display:grid; gap:12px; margin-bottom:24px;">
-                          <div><strong>タイトル:</strong> ${escapeHTML(d.title) || '-'}</div>
-                          <div><strong>対象:</strong> ${d.targetTier === 'enterprise' ? 'X Tier' : 'All'}</div>
-                          <div><strong>ステータス:</strong> ${statusText}</div>
-                      </div>`;
-              if (d.isUsed) {
-                  html += `<div style="background:var(--surface); padding:16px; border-radius:12px; font-size:13px; margin-bottom:16px;">
-                      使用日時: ${escapeHTML(timeText)}<br>使用者ID: ${escapeHTML(d.usedBy || '不明')}
-                      </div>
-                      <button id="btnResetCodeStatus" class="btn-primary" style="background:#FF9500;">ステータスを「未使用」に戻す</button>`;
-              }
-              html += `</div>`;
-              resEl.innerHTML = html;
-              
-              const btnReset = document.getElementById('btnResetCodeStatus');
-              if (btnReset) {
-                  btnReset.addEventListener('click', async () => {
-                      if(!(await customConfirm("「未使用」状態に戻しますか？"))) return;
-                      try {
-                          const r = await safeFetch({ type: 'admin_reset_code', code: d.code });
-                          if(r.success) { await customAlert("リセットしました。"); document.getElementById('btnCheckCode').click(); loadCodes(); } 
-                          else await customAlert(r.message);
-                      } catch(err) {}
-                  });
-              }
-              lucide.createIcons();
-          } else { resEl.innerHTML = `<div class='empty-state'>エラー: ${escapeHTML(d.message)}</div>`; }
-      } catch(e) { resEl.innerHTML = "<div class='empty-state'>通信エラー</div>"; }
-  });
+        const data = await safeFetch({ type: 'admin_reset_password', targetEmail: userId, newPassword: password.trim() });
+        if (!data?.success) throw new Error(data?.message || '処理に失敗しました。');
+        setMessage('resetResult', `「${userId}」のパスワードリセットが完了しました。`, 'success');
+        await customAlert('仮パスワードを設定しました。', '完了');
+      } catch (error) { setMessage('resetResult', `エラー: ${error.message || '通信エラー'}`, 'danger'); }
+    }
 
-  // コンテンツ保存
-  document.getElementById('btnSaveContent').addEventListener('click', async () => {
+    function getBanStatus(data) {
+      if (!data?.bannedUntil) return { label: '正常', className: 'available' };
+      const date = new Date(data.bannedUntil);
+      if (date.getFullYear() > 2090) return { label: '永久停止中', className: 'used' };
+      if (date > new Date()) return { label: `停止中（${date.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}まで）`, className: 'used' };
+      return { label: '正常', className: 'available' };
+    }
+
+    async function showUserDetail(userId, card) {
+      document.querySelectorAll('#manageUserList .user-card').forEach(c => c.classList.remove('selected'));
+      card?.classList.add('selected');
+      const detail = document.getElementById('userDetail');
+      detail.classList.remove('profile-empty');
+      detail.innerHTML = '<div class="empty-state"><i data-lucide="loader-circle"></i><span>ユーザー情報を読み込んでいます…</span></div>';
+      iconRefresh();
+      try {
+        const data = await safeFetch({ type: 'admin_search', targetEmail: userId });
+        if (!data?.success) throw new Error(data?.message || 'ユーザー情報を取得できませんでした。');
+        renderUserDetail(data, userId);
+      } catch (error) {
+        detail.innerHTML = `<div class="empty-state"><i data-lucide="triangle-alert"></i><strong>取得エラー</strong><span>${escapeHTML(error.message)}</span></div>`;
+        iconRefresh();
+      }
+    }
+
+    function renderUserDetail(data, fallbackId) {
+      const detail = document.getElementById('userDetail');
+      const userId = data.userId || fallbackId;
+      const tier = data.tier === 'enterprise' || data.tier === 'X' ? 'X' : 'S';
+      const ban = getBanStatus(data);
+      detail.innerHTML = `
+        <div class="detail-heading">
+          <div class="detail-identity"><span class="avatar"><i data-lucide="user-round-cog"></i></span><div class="detail-title"><h3>${escapeHTML(userId)}</h3><p>個人識別子の管理</p></div></div>
+          <span class="status-pill ${ban.className}">${escapeHTML(ban.label)}</span>
+        </div>
+        <div class="detail-stack">
+          <div class="setting-block"><div class="setting-head"><span>アカウント権限</span><strong><span class="tier-pill ${tier === 'X' ? 'x' : ''}">${tier}</span></strong></div><div class="inline-controls"><select id="setTierVal"><option value="standard" ${tier === 'S' ? 'selected' : ''}>S — Standard</option><option value="enterprise" ${tier === 'X' ? 'selected' : ''}>X — Professional</option></select><button class="button button-primary small" id="btnSetTier" type="button">権限を変更</button></div></div>
+          <div class="setting-block"><div class="setting-head"><span>現在の所持ポイント</span><strong>${escapeHTML(String(data.points ?? 0))} pt</strong></div><div class="inline-controls"><input type="number" id="setPtVal" placeholder="ポイント数を入力"><button class="button button-success small" id="btnSetPt" type="button">ポイントを設定</button></div></div>
+          <div class="setting-block danger"><div class="setting-head"><span class="danger-label"><i data-lucide="shield-alert"></i>アクセス制限（アカウント停止）</span></div><div class="inline-controls"><select id="banTypeVal"><option value="temporary">期限付き停止</option><option value="permanent">永久停止</option><option value="none">制限を解除（正常に戻す）</option></select><input type="datetime-local" id="banUntilVal" aria-label="停止期限"><button class="button button-danger small" id="btnSetBan" type="button">適用</button></div></div>
+          <div class="setting-block danger"><div class="setting-head"><span class="danger-label"><i data-lucide="trash-2"></i>アカウントの完全削除</span></div><button class="button button-danger" id="btnDeleteUser" type="button" style="width:100%">アカウントを完全に削除</button></div>
+        </div>
+        <div class="history-section"><h4>購入・引き換え履歴</h4><ul class="history-list" id="historyList"></ul></div>`;
+
+      const targetId = userId;
+      const tierButton = detail.querySelector('#btnSetTier');
+      tierButton.addEventListener('click', async () => {
+        const nextTier = detail.querySelector('#setTierVal').value;
+        const tierLabel = nextTier === 'enterprise' ? 'X' : 'S';
+        if (!await customConfirm(`権限を「${tierLabel}」に変更しますか？`, '権限の変更')) return;
+        tierButton.disabled = true;
+        try { const res = await safeFetch({ type: 'admin_set_tier', targetEmail: targetId, targetTier: nextTier }); if (!res?.success) throw new Error(res?.message); await customAlert(`権限を「${tierLabel}」に変更しました。`, '完了'); await loadUsers(); showUserDetail(targetId); }
+        catch (e) { await customAlert(e.message || '通信エラー', 'エラー'); }
+        finally { tierButton.disabled = false; }
+      });
+
+      const pointsButton = detail.querySelector('#btnSetPt');
+      const pointsInput = detail.querySelector('#setPtVal');
+      pointsButton.addEventListener('click', async () => {
+        if (pointsInput.value === '') return customAlert('ポイント数を入力してください。', '入力エラー');
+        pointsButton.disabled = true;
+        try { const res = await safeFetch({ type: 'admin_set_points', targetEmail: targetId, amount: parseInt(pointsInput.value, 10) }); if (!res?.success) throw new Error(res?.message); await customAlert(`ポイントを ${pointsInput.value} pt に設定しました。`, '完了'); await loadUsers(); showUserDetail(targetId); }
+        catch (e) { await customAlert(e.message || '通信エラー', 'エラー'); }
+        finally { pointsButton.disabled = false; }
+      });
+
+      const banType = detail.querySelector('#banTypeVal');
+      const banUntil = detail.querySelector('#banUntilVal');
+      const syncBan = () => { banUntil.classList.toggle('hidden', banType.value !== 'temporary'); };
+      banType.addEventListener('change', syncBan); syncBan();
+      const banButton = detail.querySelector('#btnSetBan');
+      banButton.addEventListener('click', async () => {
+        const type = banType.value;
+        if (type === 'temporary' && !banUntil.value) return customAlert('停止期限の日時を指定してください。', '入力エラー');
+        if (!await customConfirm(type === 'none' ? 'アクセス制限を解除しますか？' : 'アカウントを停止します。よろしいですか？', '確認')) return;
+        banButton.disabled = true;
+        try { const res = await safeFetch({ type: 'admin_ban_user', targetEmail: targetId, banType: type, banUntil: banUntil.value }); if (!res?.success) throw new Error(res?.message); await customAlert('適用しました。', '完了'); showUserDetail(targetId); }
+        catch (e) { await customAlert(e.message || '通信エラー', 'エラー'); }
+        finally { banButton.disabled = false; }
+      });
+
+      detail.querySelector('#btnDeleteUser').addEventListener('click', async () => {
+        const confirmation = await customPrompt(`削除確認のため、対象ID「${targetId}」を入力してください。`, '対象ID', 'text', '完全削除');
+        if (confirmation !== targetId) return customAlert('IDが一致しません。', 'エラー');
+        const adminPassword = await customPrompt('本人確認のため、管理者パスワードを入力してください。', '管理者パスワード', 'password', '管理者再認証');
+        if (!adminPassword) return;
+        try { const res = await safeFetch({ type: 'admin_delete_user', targetEmail: targetId, adminPassword }); if (!res?.success) throw new Error(res?.message); await customAlert('アカウントを削除しました。', '完了'); detail.classList.add('profile-empty'); detail.innerHTML = '<div class="empty-state"><i data-lucide="user-round-cog"></i><strong>ユーザーを選択</strong></div>'; await loadUsers(); iconRefresh(); }
+        catch (e) { await customAlert(e.message || '通信エラー', 'エラー'); }
+      });
+
+      const histList = detail.querySelector('#historyList');
+      if (!Array.isArray(data.history) || !data.history.length) histList.innerHTML = '<li class="empty-state" style="min-height:70px">利用履歴はありません。</li>';
+      else data.history.forEach(h => {
+        const item = document.createElement('li'); item.className = 'history-item';
+        item.innerHTML = `<span><span class="history-name">${escapeHTML(h.title || 'コンテンツ')}</span><span class="history-meta">コード: ${escapeHTML(h.code || '—')}<br>日時: ${escapeHTML(h.date || '—')}</span></span><button class="button button-secondary small" type="button">無効化</button>`;
+        item.querySelector('button').addEventListener('click', async () => {
+          if (!await customConfirm(`「${h.title}」を無効化しますか？`, '確認')) return;
+          try { const res = await safeFetch({ type: 'admin_revoke_content', targetEmail: targetId, code: h.code }); if (!res?.success) throw new Error(res?.message); item.remove(); }
+          catch (e) { await customAlert(e.message || '通信エラー', 'エラー'); }
+        });
+        histList.appendChild(item);
+      });
+      iconRefresh();
+    }
+
+    /* コード管理（一覧カード選択式） */
+    async function requestCodes() {
+      for (const type of ['admin_list_codes', 'admin_get_codes']) {
+        try {
+          const data = await safeFetch({ type });
+          const list = normalizeList(data, 'codes');
+          if (data?.success !== false) return list;
+        } catch (e) {}
+      }
+      throw new Error('コード一覧を取得できませんでした。');
+    }
+
+    function codeStatus(code) {
+      if (code?.isUsed || code?.used || code?.status === 'USED') return { label: '使用済み', className: 'used' };
+      if (code?.isActive === false || code?.active === false || code?.status === 'INACTIVE') return { label: '無効', className: 'inactive' };
+      return { label: '利用可能', className: 'available' };
+    }
+
+    function codeCard(code) {
+      const value = getCodeValue(code);
+      const status = codeStatus(code);
+      const tier = (code?.targetTier || code?.tier) === 'enterprise' ? 'X' : 'ALL';
+      const card = document.createElement('button'); card.type = 'button'; card.className = 'code-card'; card.dataset.code = value;
+      card.innerHTML = `
+        <span class="code-card-content">
+          <span class="avatar"><i data-lucide="ticket"></i></span>
+          <span class="card-copy">
+            <span class="card-name">${escapeHTML(value || 'コード未設定')}</span>
+            <span class="card-meta">${escapeHTML(code?.title || code?.contentTitle || `対象階層: ${tier}`)}</span>
+          </span>
+        </span>
+        <span class="card-footer"><span class="status-pill ${status.className}">${status.label}</span></span>`;
+      card.addEventListener('click', () => showCodeDetail(value, card));
+      return card;
+    }
+
+    function renderCodes() {
+      const list = document.getElementById('codeList'); list.innerHTML = '';
+      if (!codes.length) list.innerHTML = '<div class="empty-state"><i data-lucide="tickets"></i><strong>表示できるコードがありません</strong></div>';
+      else codes.forEach(code => list.appendChild(codeCard(code)));
+      document.getElementById('codeCount').textContent = `${codes.length}件`;
+      iconRefresh();
+    }
+
+    async function loadCodes() {
+      const reload = document.getElementById('reloadCodes'); reload.disabled = true;
+      try { codes = await requestCodes(); renderCodes(); }
+      catch (e) {
+        document.getElementById('codeList').innerHTML = '<div class="empty-state"><i data-lucide="cloud-off"></i><strong>一覧を取得できませんでした</strong></div>';
+        document.getElementById('codeCount').textContent = '取得失敗';
+      } finally { reload.disabled = false; }
+    }
+    document.getElementById('reloadCodes').addEventListener('click', loadCodes);
+
+    async function showCodeDetail(code, card) {
+      document.querySelectorAll('#codeList .code-card').forEach(c => c.classList.remove('selected'));
+      card?.classList.add('selected');
+      const detail = document.getElementById('codeDetail');
+      detail.innerHTML = '<div class="empty-state"><i data-lucide="loader-circle"></i><span>コード情報を読み込んでいます…</span></div>';
+      iconRefresh();
+      try {
+        const data = await safeFetch({ type: 'admin_check_code', code });
+        if (!data?.success) throw new Error(data?.message || 'コード情報を取得できませんでした。');
+        renderCodeDetail(data);
+      } catch (e) {
+        detail.innerHTML = `<div class="empty-state"><i data-lucide="triangle-alert"></i><strong>取得エラー</strong><span>${escapeHTML(e.message)}</span></div>`;
+        iconRefresh();
+      }
+    }
+
+    function renderCodeDetail(data) {
+      const detail = document.getElementById('codeDetail');
+      const used = Boolean(data.isUsed);
+      const tier = data.targetTier === 'enterprise' ? 'X' : 'All supported';
+      const status = used ? { label: '使用済み', className: 'used' } : { label: '利用可能', className: 'available' };
+      let usedTime = '記録なし';
+      if (data.usedTime) usedTime = new Date(data.usedTime).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
+      detail.innerHTML = `
+        <div class="detail-heading">
+          <div class="detail-identity"><span class="avatar"><i data-lucide="ticket-check"></i></span><div class="detail-title"><h3>コード詳細</h3><p>発行済みコードの状態と復旧</p></div></div>
+          <span class="status-pill ${status.className}">${status.label}</span>
+        </div>
+        <div class="code-data">
+          <div class="data-tile full"><span>アクティベーションコード</span><strong><code>${escapeHTML(data.code || '—')}</code></strong></div>
+          <div class="data-tile"><span>タイトル</span><strong>${escapeHTML(data.title || '—')}</strong></div>
+          <div class="data-tile"><span>対象階層</span><strong>${escapeHTML(tier)}</strong></div>
+          <div class="data-tile"><span>利用状態</span><strong>${status.label}</strong></div>
+          ${used ? `<div class="data-tile"><span>使用日時</span><strong>${escapeHTML(usedTime)}</strong></div><div class="data-tile full"><span>使用者</span><strong>${escapeHTML(data.usedBy || '不明')}</strong></div>` : ''}
+        </div>
+        ${used ? '<button class="button button-danger" type="button" id="btnResetCodeStatus"><i data-lucide="rotate-ccw"></i>ステータスを「未使用」に戻す</button>' : '<div class="setting-block"><div class="setting-head"><span>コードの状態</span><strong style="color:var(--success)">現在、このコードは利用可能です。</strong></div></div>'}`;
+
+      const reset = detail.querySelector('#btnResetCodeStatus');
+      if (reset) reset.addEventListener('click', async () => {
+        if (!await customConfirm('このコードを「未使用」状態に戻しますか？', '確認')) return;
+        reset.disabled = true;
+        try {
+          const res = await safeFetch({ type: 'admin_reset_code', code: data.code });
+          if (!res?.success) throw new Error(res?.message);
+          await customAlert('コードを未使用状態に戻しました。', '完了');
+          await loadCodes();
+          showCodeDetail(data.code);
+        } catch (e) { await customAlert(e.message || '通信エラー', 'エラー'); }
+        finally { reset.disabled = false; }
+      });
+      iconRefresh();
+    }
+
+    /* 多言語入力生成 */
+    function buildLanguageFields() {
+      const languages = ['jp', 'en', 'zh', 'zh-TW', 'ko', 'ru'];
+      const fields = ['ボタン', 'バンドル', 'メッセージ', 'タイトル', '詳細'];
+      document.getElementById('langFormsContainer').innerHTML = languages.map(lang => `
+        <h3 class="language-heading">言語: ${lang}</h3>
+        <div class="form-grid">${fields.map(f => `<div class="form-field"><label>${f}（${lang}）</label><input type="text" class="content-input" data-col="${f}(${lang})"></div>`).join('')}</div>
+      `).join('');
+    }
+    buildLanguageFields();
+
+    /* フォーム操作 */
+    document.getElementById('btnCreate').addEventListener('click', async () => {
+      const userId = document.getElementById('newUserId').value.trim();
+      const password = document.getElementById('newUserPass').value.trim();
+      const tier = document.getElementById('newUserTier').value;
+      if (!userId || !password) return setMessage('createResult', 'すべての項目を入力してください。', 'danger');
+      setMessage('createResult', 'アカウントを発行しています…');
+      try {
+        const res = await safeFetch({ type: 'admin_create_user', email: userId, password, target_tier: tier });
+        if (!res?.success) throw new Error(res?.message);
+        setMessage('createResult', `アカウントを発行しました。ID: ${userId}`, 'success');
+        document.getElementById('newUserId').value = '';
+        document.getElementById('newUserPass').value = '';
+        await loadUsers();
+      } catch (e) { setMessage('createResult', `エラー: ${e.message}`, 'danger'); }
+    });
+
+    document.getElementById('btnSaveContent').addEventListener('click', async () => {
       const payload = {};
-      document.querySelectorAll('.content-input').forEach(el => {
-          const val = el.value.trim();
-          let col = el.getAttribute('data-col');
-          if (val !== '') {
-              if (el.type === 'number') payload[col] = parseInt(val) || 0;
-              else payload[col] = val;
-          }
+      document.querySelectorAll('.content-input').forEach(input => {
+        const val = input.value.trim();
+        if (val !== '') payload[input.dataset.col] = input.type === 'number' ? (parseInt(val, 10) || 0) : val;
       });
+      setMessage('contentManageResult', 'コンテンツを保存しています…');
       try {
-          const d = await safeFetch({ type: 'admin_save_content', payload: payload });
-          if(d.success) await customAlert(`登録成功！ (ID: ${d.contentId})`);
-          else await customAlert(`エラー: ${d.message}`);
-      } catch(e) { await customAlert("通信エラー"); }
-  });
+        const res = await safeFetch({ type: 'admin_save_content', payload });
+        if (!res?.success) throw new Error(res?.message);
+        setMessage('contentManageResult', `登録しました（コンテンツID: ${res.contentId}）`, 'success');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) { setMessage('contentManageResult', `エラー: ${e.message}`, 'danger'); }
+    });
 
-  // コード発行
-  document.getElementById('btnCreateCode').addEventListener('click', async () => {
+    function generateProSerialCode() {
+      const fmt = document.getElementById('codeFormatSelect').value;
+      const cfg = fmt === '4x3' ? [3, 4] : fmt === '5x5' ? [5, 5] : [4, 4];
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const parts = Array.from({ length: cfg[0] }, () => Array.from({ length: cfg[1] }, () => chars[Math.floor(Math.random() * chars.length)]).join(''));
+      document.getElementById('genCodeStr').value = parts.join('-');
+    }
+    document.getElementById('btnGenerateCode').addEventListener('click', generateProSerialCode);
+
+    document.getElementById('btnCreateCode').addEventListener('click', async () => {
       const contentId = document.getElementById('genCodeContentId').value.trim();
-      const codeStr = document.getElementById('genCodeStr').value.trim();
-      if (!contentId || !codeStr) return customAlert("コンテンツIDとコードは必須です");
+      const code = document.getElementById('genCodeStr').value.trim().toUpperCase();
+      const codeType = document.getElementById('genCodeType').value;
+      const pointPpp = document.getElementById('genPointPpp').value.trim();
+      const isActive = document.getElementById('genIsActive').value === 'true';
+      const targetTier = document.getElementById('genCodeTier').value;
+      if (!contentId || !code) return setMessage('codeManageResult', 'コンテンツIDとアクティベーションコードは必須です。', 'danger');
+      setMessage('codeManageResult', 'コードを発行しています…');
       try {
-          const d = await safeFetch({ 
-              type: 'admin_create_code', contentId: parseInt(contentId), code: codeStr, 
-              codeType: document.getElementById('genCodeType').value, pointPpp: parseInt(document.getElementById('genPointPpp').value) || 0, 
-              isActive: document.getElementById('genIsActive').value === 'true', targetTier: document.getElementById('genCodeTier').value 
-          });
-          if(d.success) { await customAlert(`コード発行成功`); document.getElementById('genCodeStr').value = ''; loadCodes(); } 
-          else await customAlert(`エラー: ${d.message}`);
-      } catch(e) { await customAlert("通信エラー"); }
-  });
+        const res = await safeFetch({ type: 'admin_create_code', contentId: parseInt(contentId, 10), code, codeType, pointPpp: parseInt(pointPpp, 10) || 0, isActive, targetTier });
+        if (!res?.success) throw new Error(res?.message);
+        setMessage('codeManageResult', `コードを発行しました（${code}）`, 'success');
+        document.getElementById('genCodeStr').value = '';
+        await loadCodes();
+      } catch (e) { setMessage('codeManageResult', `エラー: ${e.message}`, 'danger'); }
+    });
 
-  document.getElementById('btnCreate').addEventListener('click', async () => {
-      const u = document.getElementById('newUserId').value.trim();
-      const p = document.getElementById('newUserPass').value.trim();
-      const tier = document.getElementById('newUserTier').value; 
-      if(!u || !p) return customAlert("すべて入力してください");
-      try {
-          const d = await safeFetch({ type: 'admin_create_user', email: u, password: p, target_tier: tier }); 
-          if(d.success) { await customAlert(`発行成功！`); document.getElementById('newUserId').value = ""; document.getElementById('newUserPass').value = ""; loadUsers(); } 
-          else await customAlert(`エラー: ${d.message}`);
-      } catch(e) { await customAlert("通信エラー"); }
-  });
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      try { await fetch(GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ type: 'admin_logout' }) }); } catch (e) {}
+      document.cookie = 'admin_logged_in=; path=/; max-age=0;';
+      window.location.href = 'signin.html';
+    });
 
-  function generateProSerialCode() {
-      const format = document.getElementById('codeFormatSelect').value;
-      let blocks = format === '5x5' ? 5 : 4;
-      let charsPerBlock = format === '5x5' ? 5 : 4;
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; 
-      let codeParts = [];
-      for (let i = 0; i < blocks; i++) {
-          let part = '';
-          for (let j = 0; j < charsPerBlock; j++) part += chars.charAt(Math.floor(Math.random() * chars.length));
-          codeParts.push(part);
-      }
-      document.getElementById('genCodeStr').value = codeParts.join('-');
-  }
-</script>
-
+    window.addEventListener('DOMContentLoaded', async () => {
+      iconRefresh();
+      if (!checkCookie('admin_logged_in')) { window.location.replace('signin.html'); return; }
+      try { await safeFetch({ type: 'admin_verify' }); } catch (e) {}
+      loadUsers();
+    });
+  </script>
 </body>
 </html>
