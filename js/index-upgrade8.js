@@ -1,6 +1,17 @@
 /* Page-only layout and motion. Shared main.js and account-page.js remain untouched. */
 (() => {
   "use strict";
+  window.closeUpgrade8SupportModal = (button) => {
+    const modal = button?.closest?.(".upgrade8-support-modal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.hidden = true;
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = modal.dataset.previousBodyOverflow || "";
+    if (["support", "error", "support-link", "suuport-link"].includes(location.hash.slice(1))) {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  };
   const ready = () => {
     const header = document.querySelector(".rgl-header");
     const actions = document.getElementById("brandHeaderActions");
@@ -109,6 +120,7 @@
       modal.hidden = false;
       modal.classList.add("is-open");
       modal.setAttribute("aria-hidden", "false");
+      modal.dataset.previousBodyOverflow = previousBodyOverflow;
       document.body.style.overflow = "hidden";
       document.getElementById("mobileNav")?.classList.remove("active");
       if (code && name === "error") {
@@ -129,21 +141,7 @@
         history.replaceState(null, "", location.pathname + location.search);
       }
     };
-    Object.values(supportModalEntries).forEach((modal) => {
-      const closeButton = modal?.querySelector("[data-support-close]");
-      closeButton?.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        closeSupportModal();
-      });
-    });
-    document.addEventListener("click", event => {
-      const closeButton = event.target.closest?.("[data-support-close]");
-      if (!closeButton) return;
-      event.preventDefault();
-      event.stopPropagation();
-      closeSupportModal();
-    }, true);
+    window.closeUpgrade8SupportModal = () => closeSupportModal();
     Object.values(supportModalEntries).forEach(modal => modal?.addEventListener("click", event => {
       if (event.target === modal) closeSupportModal();
     }));
