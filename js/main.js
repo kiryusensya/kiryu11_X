@@ -41,34 +41,88 @@ const POINT_PURCHASE_TEXT = {
 };
 
 function startPointPurchasePresentation(price) {
-    const dialog = gId('purchaseProcessingDialog');
+    const panel = gId('purchaseProcessingDialog');
+    const container = els.modalCon;
     const text = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
     const startedAt = performance.now();
-    const previousFocus = document.activeElement;
-    const preventCancel = event => event.preventDefault();
-    const preventEscape = event => {
-        if (event.key === 'Escape' || event.key === 'Esc') {
+    const previousSize = { width: container.style.width, height: container.style.height };
+    const size = { width: container.offsetWidth, height: container.offsetHeight };
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const inertElements = [];
+    const title = gId('purchaseProcessingTitle');
+    const preventKeys = event => {
+        if (['Escape', 'Esc', 'Tab'].includes(event.key)) {
             event.preventDefault();
             event.stopPropagation();
+            if (event.key === 'Tab') title.focus();
         }
     };
+    const animate = (element, frames, duration) => element.animate(frames, {
+        duration: reducedMotion ? 0 : duration,
+        easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both'
+    });
     gId('purchaseProcessingKicker').textContent = text.kicker;
-    gId('purchaseProcessingTitle').textContent = text.title;
+    title.textContent = text.title;
     gId('purchaseProcessingItem').textContent = currentContentData.title || '';
     gId('purchaseProcessingPrice').textContent = `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
     gId('purchaseProcessingNote').textContent = text.note;
-    dialog.addEventListener('cancel', preventCancel);
-    dialog.addEventListener('keydown', preventEscape);
-    dialog.showModal();
+    // Keep the confirmation sheet itself, including its measured width and height.
+    container.style.width = `min(${size.width}px, 90vw)`;
+    container.style.height = `min(${size.height}px, 85dvh)`;
+    container.classList.add('is-purchasing');
+    container.scrollTop = 0;
+    panel.hidden = false;
+    panel.addEventListener('keydown', preventKeys);
+    for (let current = panel; current.parentElement && current !== document.body; current = current.parentElement) {
+        for (const sibling of current.parentElement.children) {
+            if (sibling !== current) {
+                inertElements.push([sibling, sibling.inert]);
+                sibling.inert = true;
+            }
+        }
+    }
+    title.focus();
+    const entry = animate(panel, [{ opacity: 0 }, { opacity: 1 }], 240);
+    entry.finished.then(() => entry.cancel(), () => {});
     return {
         waitForMinimum: () => new Promise(resolve => setTimeout(resolve,
             Math.max(0, POINT_PURCHASE_MIN_DISPLAY_MS - (performance.now() - startedAt)))),
-        stop: () => {
-            dialog.removeEventListener('cancel', preventCancel);
-            dialog.removeEventListener('keydown', preventEscape);
-            if (dialog.open) dialog.close();
-            // The confirm button is disabled while the dialog is open.
-            if (previousFocus?.isConnected && !previousFocus.disabled) previousFocus.focus();
+        finish: async () => {
+            let exit, resize, reveal;
+            try {
+                exit = animate(panel, [
+                    { opacity: 1, transform: 'translateY(0)' },
+                    { opacity: 0, transform: 'translateY(-8px)' }
+                ], 180);
+                await exit.finished;
+                const from = { width: container.offsetWidth, height: container.offsetHeight };
+                panel.hidden = true;
+                container.classList.remove('is-purchasing');
+                container.style.width = previousSize.width;
+                container.style.height = previousSize.height;
+                const to = { width: container.offsetWidth, height: container.offsetHeight };
+                container.style.width = `${from.width}px`;
+                container.style.height = `${from.height}px`;
+                const result = [els.phaseSuccess, els.phaseError, els.phasePreview]
+                    .find(element => element.style.display !== 'none');
+                resize = animate(container, [
+                    { width: `${from.width}px`, height: `${from.height}px` },
+                    { width: `${to.width}px`, height: `${to.height}px` }
+                ], 340);
+                if (result) reveal = animate(result, [
+                    { opacity: 0, transform: 'translateY(12px)' },
+                    { opacity: 1, transform: 'translateY(0)' }
+                ], 340);
+                await Promise.all([resize.finished, reveal?.finished]);
+            } finally {
+                panel.hidden = true;
+                container.classList.remove('is-purchasing');
+                container.style.width = previousSize.width;
+                container.style.height = previousSize.height;
+                [entry, exit, resize, reveal].forEach(animation => animation?.cancel());
+                panel.removeEventListener('keydown', preventKeys);
+                inertElements.forEach(([element, wasInert]) => { element.inert = wasInert; });
+            }
         }
     };
 }
@@ -971,8 +1025,6 @@ function showExpiredError() {
 
 function showPurchaseError(userPts, price) {
     const t = TRANSLATIONS[CURRENT_LANG];
-    const thisRequestId = ++currentAuthRequestId; 
-    
     els.errorCodeText.innerHTML = `<a href="error.html?code=2011" target="_blank" style="color: inherit; text-decoration: underline;">2011</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
     els.errorMessage.textContent = t.error_points_msg || "ポイントが不足しています。";
@@ -984,13 +1036,10 @@ function showPurchaseError(userPts, price) {
     els.btnErrorClose.style.flex = "none";
     els.btnErrorClose.style.width = "100%";
     
-    els.phasePreview.style.opacity = '0';
-    setTimeout(() => {
-        if (thisRequestId !== currentAuthRequestId) return;
-        els.phasePreview.style.display = 'none';
-        els.phaseError.style.display = 'flex';
-        setTimeout(() => els.phaseError.style.opacity = '1', 50);
-    }, 400);
+    els.phasePreview.style.display = 'none';
+    els.phaseSuccess.style.display = 'none';
+    els.phaseError.style.display = 'flex';
+    els.phaseError.style.opacity = '1';
     
     try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
 }
@@ -1039,16 +1088,8 @@ function showPurchasePreview(item, price) {
     els.btnPreviewRedeem.addEventListener('click', (e) => { 
         e.preventDefault();
         
-        const userPts = parseInt(String(currentUser.points).replace(/[^0-9]/g, ''), 10) || 0;
         const itemPrice = parseInt(String(price).replace(/[^0-9]/g, ''), 10) || 0;
-        
-        if (userPts < itemPrice) {
-            showPurchaseError(userPts, itemPrice);
-        } else {
-            // 🚨 ここが直っていませんでした！ 🚨
-            // item.contentId ではなく item.code を渡すのが正解です
-            buyItemWithPoints(item.code, itemPrice); 
-        }
+        buyItemWithPoints(item.code, itemPrice);
     });
     
     els.phasePreview.style.display = 'flex';
@@ -1068,6 +1109,12 @@ async function buyItemWithPoints(contentId, price) {
     
     try {
         presentation = startPointPurchasePresentation(price);
+        const userPts = parseInt(String(currentUser.points).replace(/[^0-9]/g, ''), 10) || 0;
+        if (userPts < price) {
+            await presentation.waitForMinimum();
+            if (thisRequestId === currentAuthRequestId) showPurchaseError(userPts, price);
+            return;
+        }
         const data = await safeFetch({
             type: 'purchase',
             userId: currentUser.userId,
@@ -1076,6 +1123,7 @@ async function buyItemWithPoints(contentId, price) {
             app_tier: 'enterprise', // ★ここを追加！
             _t: Date.now()
         });
+        if (!data.success) await presentation.waitForMinimum();
         if (thisRequestId !== currentAuthRequestId) return;
         
         if (data.success) {
@@ -1164,6 +1212,7 @@ async function buyItemWithPoints(contentId, price) {
             els.phaseError.style.opacity = '1';
         }
     } catch(e) {
+        await presentation?.waitForMinimum();
         if (thisRequestId !== currentAuthRequestId) return;
         els.errorCodeText.textContent = generateErrorCode();
         els.errorTime.textContent = currentAuthTime;
@@ -1174,10 +1223,10 @@ async function buyItemWithPoints(contentId, price) {
         els.phaseError.style.display = 'flex';
         els.phaseError.style.opacity = '1';
     } finally {
+        try { await presentation?.finish(); } catch (error) { console.error('Purchase transition failed:', error); }
         pointPurchasePending = false;
         els.btnPreviewRedeem.disabled = false;
         els.btnPreviewRedeem.textContent = t.btn_buy_confirm || "購入確定";
-        presentation?.stop();
         if (els.phaseSuccess.style.display !== 'none') els.btnSuccessClose.focus();
         else if (els.phaseError.style.display !== 'none') els.btnErrorClose.focus();
     }
