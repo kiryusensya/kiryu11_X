@@ -28,6 +28,59 @@ let currentAuthRequestId = 0;
 let currentContentData = {};
 let currentAuthTime = "";
 
+// Presentation time only: send the purchase immediately and never infer success from a timer.
+const POINT_PURCHASE_MIN_DISPLAY_MS = 3600;
+let pointPurchasePending = false;
+const POINT_PURCHASE_TEXT = {
+    ja: { kicker: 'ポイント購入', title: '購入を処理しています', stages: ['購入リクエストを送信しています…', '購入処理を進めています…', '購入結果を待っています…'], note: '完了までこの画面でお待ちください。', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
+    en: { kicker: 'POINT PURCHASE', title: 'Processing your purchase', stages: ['Sending your purchase request…', 'Your purchase is being processed…', 'Waiting for your purchase result…'], note: 'Please stay on this screen until processing finishes.', error: 'Unable to confirm the result. Please check your activity history.' },
+    zh: { kicker: '积分购买', title: '正在处理购买', stages: ['正在发送购买请求…', '正在处理您的购买…', '正在等待购买结果…'], note: '处理完成前请在此页面等待。', error: '无法确认处理结果。请查看使用记录。' },
+    'zh-TW': { kicker: '積分購買', title: '正在處理購買', stages: ['正在傳送購買請求…', '正在處理您的購買…', '正在等待購買結果…'], note: '處理完成前請在此頁面等候。', error: '無法確認處理結果。請查看使用紀錄。' },
+    ko: { kicker: '포인트 구매', title: '구매를 처리하고 있습니다', stages: ['구매 요청을 보내고 있습니다…', '구매를 처리하고 있습니다…', '구매 결과를 기다리고 있습니다…'], note: '처리가 완료될 때까지 이 화면에서 기다려 주세요.', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
+    ru: { kicker: 'ПОКУПКА ЗА БАЛЛЫ', title: 'Обрабатываем покупку', stages: ['Отправляем запрос на покупку…', 'Покупка обрабатывается…', 'Ожидаем результат покупки…'], note: 'Дождитесь завершения обработки на этом экране.', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
+};
+
+function startPointPurchasePresentation(price) {
+    const dialog = gId('purchaseProcessingDialog');
+    const text = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
+    const startedAt = performance.now();
+    const timers = [];
+    const previousFocus = document.activeElement;
+    const preventCancel = event => event.preventDefault();
+    const preventEscape = event => {
+        if (event.key === 'Escape' || event.key === 'Esc') {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    };
+    gId('purchaseProcessingKicker').textContent = text.kicker;
+    gId('purchaseProcessingTitle').textContent = text.title;
+    gId('purchaseProcessingItem').textContent = currentContentData.title || '';
+    gId('purchaseProcessingPrice').textContent = `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
+    gId('purchaseProcessingStatus').textContent = text.stages[0];
+    gId('purchaseProcessingNote').textContent = text.note;
+    dialog.addEventListener('cancel', preventCancel);
+    dialog.addEventListener('keydown', preventEscape);
+    dialog.showModal();
+    text.stages.slice(1).forEach((stage, index) => {
+        timers.push(setTimeout(() => {
+            gId('purchaseProcessingStatus').textContent = stage;
+        }, (index + 1) * 1200));
+    });
+    return {
+        waitForMinimum: () => new Promise(resolve => setTimeout(resolve,
+            Math.max(0, POINT_PURCHASE_MIN_DISPLAY_MS - (performance.now() - startedAt)))),
+        stop: () => {
+            timers.forEach(clearTimeout);
+            dialog.removeEventListener('cancel', preventCancel);
+            dialog.removeEventListener('keydown', preventEscape);
+            if (dialog.open) dialog.close();
+            // The confirm button is disabled while the dialog is open.
+            if (previousFocus?.isConnected && !previousFocus.disabled) previousFocus.focus();
+        }
+    };
+}
+
 // Helper
 const gId = (i) => document.getElementById(i);
 const setListener = (el, ev, fn) => { if(el) el.addEventListener(ev, fn); };
@@ -951,6 +1004,7 @@ function showPurchaseError(userPts, price) {
 }
 
 function showPurchasePreview(item, price) {
+    if (pointPurchasePending) return;
     const t = TRANSLATIONS[CURRENT_LANG];
     currentAuthRequestId++;
     currentContentData = { ...item }; 
@@ -1009,15 +1063,19 @@ function showPurchasePreview(item, price) {
     setTimeout(() => els.phasePreview.style.opacity = '1', 50);
 }
   
-async function buyItemWithPoints(contentId, price) { // ⭕ 引数を変更
+async function buyItemWithPoints(contentId, price) {
+    if (pointPurchasePending || !currentUser) return;
+    pointPurchasePending = true;
     const thisRequestId = currentAuthRequestId;
     const t = TRANSLATIONS[CURRENT_LANG];
+    let presentation;
     const spinnerHtml = `<span class="loading-spinner" style="border-top-color:currentColor; width:18px; height:18px; border-width:2px; margin:0;"></span>`;
     
     els.btnPreviewRedeem.disabled = true;
     els.btnPreviewRedeem.innerHTML = spinnerHtml;
     
     try {
+        presentation = startPointPurchasePresentation(price);
         const data = await safeFetch({
             type: 'purchase',
             userId: currentUser.userId,
@@ -1028,15 +1086,18 @@ async function buyItemWithPoints(contentId, price) { // ⭕ 引数を変更
         });
         if (thisRequestId !== currentAuthRequestId) return;
         
-        // index.html の 846行目付近
-// buyItemWithPoints 関数内の if (data.success) { ... } の中身を以下に置き換えます
-
         if (data.success) {
             currentUser.points = data.remainingPoints;
             updateAccountUI();
             
             // ★サーバーから最新の履歴を取得（今買ったアイテムが history[0] に入ります）
             await fetchUserHistory(); 
+
+            await presentation.waitForMinimum();
+            if (thisRequestId !== currentAuthRequestId) return;
+            window.dispatchEvent(new CustomEvent('points-purchase-complete', {
+                detail: { userId: currentUser.userId, points: currentUser.points, history: currentUser.history }
+            }));
 
             // ★ スマホ版とPC版で表示を分ける＆UIの更新
             if (window.innerWidth <= 768) {
@@ -1068,13 +1129,9 @@ async function buyItemWithPoints(contentId, price) { // ⭕ 引数を変更
                 els.btnSuccessClose.style.width = "100%";
                 els.btnSuccessDownload.style.display = "none"; // PC版はモーダル内ではなくHeroエリアでダウンロードさせる
                 
-                els.phasePreview.style.opacity = '0';
-                setTimeout(() => {
-                  if (thisRequestId !== currentAuthRequestId) return;
-                  els.phasePreview.style.display = 'none';
-                  els.phaseSuccess.style.display = 'flex';
-                  setTimeout(() => els.phaseSuccess.style.opacity = '1', 50);
-                }, 400);
+                els.phasePreview.style.display = 'none';
+                els.phaseSuccess.style.display = 'flex';
+                els.phaseSuccess.style.opacity = '1';
 
                 // ★ PC版のHeroエリア（背景とダウンロードボタン）を即座に更新！
                 if (currentUser.history.length > 0) {
@@ -1090,7 +1147,7 @@ async function buyItemWithPoints(contentId, price) { // ⭕ 引数を変更
             const titlePrefix = els.phaseError.querySelector('[data-translate="error_title_prefix"]');
             if (titlePrefix) titlePrefix.textContent = t.error_title_prefix || "エラー";
 
-            let errorMainText = "";
+            let errorMainText = t.error_title_prefix || "エラー";
             let errorSubText = data.message;
             let showInfoBox = true;
             
@@ -1110,20 +1167,28 @@ async function buyItemWithPoints(contentId, price) { // ⭕ 引数を変更
                 els.errorInfoBox.style.display = 'none';
             }
             
-            els.phasePreview.style.opacity = '0';
-            setTimeout(() => {
-              if (thisRequestId !== currentAuthRequestId) return;
-              els.phasePreview.style.display = 'none';
-              els.phaseError.style.display = 'flex';
-              setTimeout(() => els.phaseError.style.opacity = '1', 50);
-            }, 400);
+            els.phasePreview.style.display = 'none';
+            els.phaseError.style.display = 'flex';
+            els.phaseError.style.opacity = '1';
         }
     } catch(e) {
         if (thisRequestId !== currentAuthRequestId) return;
+        els.errorCodeText.textContent = generateErrorCode();
+        els.errorTime.textContent = currentAuthTime;
+        els.errorMessage.textContent = (POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja).error;
+        els.errorInfoBox.style.display = 'none';
+        els.btnErrorClose.style.width = '100%';
+        els.phasePreview.style.display = 'none';
+        els.phaseError.style.display = 'flex';
+        els.phaseError.style.opacity = '1';
+    } finally {
+        pointPurchasePending = false;
         els.btnPreviewRedeem.disabled = false;
-        els.btnPreviewRedeem.innerHTML = t.btn_buy_confirm || "購入確定";
-        alert("Network Error");
-    } 
+        els.btnPreviewRedeem.textContent = t.btn_buy_confirm || "購入確定";
+        presentation?.stop();
+        if (els.phaseSuccess.style.display !== 'none') els.btnSuccessClose.focus();
+        else if (els.phaseError.style.display !== 'none') els.btnErrorClose.focus();
+    }
 }
 
 function toggleDropdown(forceState) {
@@ -1292,6 +1357,7 @@ async function openAuthModal(){
 }
 
 function closeAuthModal(){ 
+  if (pointPurchasePending) return;
   els.authModal.classList.remove('active'); 
   setTimeout(()=> { 
       els.modalCon.classList.remove('is-wide'); 
