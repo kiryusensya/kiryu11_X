@@ -32,19 +32,18 @@ let currentAuthTime = "";
 const POINT_PURCHASE_MIN_DISPLAY_MS = 3600;
 let pointPurchasePending = false;
 const POINT_PURCHASE_TEXT = {
-    ja: { kicker: 'ポイント購入', title: '購入を処理しています', stages: ['購入リクエストを送信しています…', '購入処理を進めています…', '購入結果を待っています…'], note: '完了までこの画面でお待ちください。', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
-    en: { kicker: 'POINT PURCHASE', title: 'Processing your purchase', stages: ['Sending your purchase request…', 'Your purchase is being processed…', 'Waiting for your purchase result…'], note: 'Please stay on this screen until processing finishes.', error: 'Unable to confirm the result. Please check your activity history.' },
-    zh: { kicker: '积分购买', title: '正在处理购买', stages: ['正在发送购买请求…', '正在处理您的购买…', '正在等待购买结果…'], note: '处理完成前请在此页面等待。', error: '无法确认处理结果。请查看使用记录。' },
-    'zh-TW': { kicker: '積分購買', title: '正在處理購買', stages: ['正在傳送購買請求…', '正在處理您的購買…', '正在等待購買結果…'], note: '處理完成前請在此頁面等候。', error: '無法確認處理結果。請查看使用紀錄。' },
-    ko: { kicker: '포인트 구매', title: '구매를 처리하고 있습니다', stages: ['구매 요청을 보내고 있습니다…', '구매를 처리하고 있습니다…', '구매 결과를 기다리고 있습니다…'], note: '처리가 완료될 때까지 이 화면에서 기다려 주세요.', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
-    ru: { kicker: 'ПОКУПКА ЗА БАЛЛЫ', title: 'Обрабатываем покупку', stages: ['Отправляем запрос на покупку…', 'Покупка обрабатывается…', 'Ожидаем результат покупки…'], note: 'Дождитесь завершения обработки на этом экране.', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
+    ja: { kicker: 'ポイント購入', title: '購入処理中...', note: '完了までこの画面でお待ちください。', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
+    en: { kicker: 'POINT PURCHASE', title: 'Processing your purchase', note: 'Please stay on this screen until processing finishes.', error: 'Unable to confirm the result. Please check your activity history.' },
+    zh: { kicker: '积分购买', title: '正在处理购买', note: '处理完成前请在此页面等待。', error: '无法确认处理结果。请查看使用记录。' },
+    'zh-TW': { kicker: '積分購買', title: '正在處理購買', note: '處理完成前請在此頁面等候。', error: '無法確認處理結果。請查看使用紀錄。' },
+    ko: { kicker: '포인트 구매', title: '구매를 처리하고 있습니다', note: '처리가 완료될 때까지 이 화면에서 기다려 주세요.', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
+    ru: { kicker: 'ПОКУПКА ЗА БАЛЛЫ', title: 'Обрабатываем покупку', note: 'Дождитесь завершения обработки на этом экране.', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
 };
 
 function startPointPurchasePresentation(price) {
     const dialog = gId('purchaseProcessingDialog');
     const text = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
     const startedAt = performance.now();
-    const timers = [];
     const previousFocus = document.activeElement;
     const preventCancel = event => event.preventDefault();
     const preventEscape = event => {
@@ -57,21 +56,14 @@ function startPointPurchasePresentation(price) {
     gId('purchaseProcessingTitle').textContent = text.title;
     gId('purchaseProcessingItem').textContent = currentContentData.title || '';
     gId('purchaseProcessingPrice').textContent = `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
-    gId('purchaseProcessingStatus').textContent = text.stages[0];
     gId('purchaseProcessingNote').textContent = text.note;
     dialog.addEventListener('cancel', preventCancel);
     dialog.addEventListener('keydown', preventEscape);
     dialog.showModal();
-    text.stages.slice(1).forEach((stage, index) => {
-        timers.push(setTimeout(() => {
-            gId('purchaseProcessingStatus').textContent = stage;
-        }, (index + 1) * 1200));
-    });
     return {
         waitForMinimum: () => new Promise(resolve => setTimeout(resolve,
             Math.max(0, POINT_PURCHASE_MIN_DISPLAY_MS - (performance.now() - startedAt)))),
         stop: () => {
-            timers.forEach(clearTimeout);
             dialog.removeEventListener('cancel', preventCancel);
             dialog.removeEventListener('keydown', preventEscape);
             if (dialog.open) dialog.close();
