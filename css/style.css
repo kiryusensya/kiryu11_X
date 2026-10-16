@@ -1,4 +1,55 @@
 
+/* Point purchase: prominent, indeterminate processing presentation. */
+.purchase-processing {
+  color: var(--modal-text-main);
+  background: var(--modal-bg-standard);
+  font-family: var(--font-stack);
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 38px 28px 30px;
+  border: 1px solid rgba(214, 167, 62, .4);
+  border-radius: 30px;
+  text-align: center;
+  overflow: auto;
+  box-shadow: 0 28px 100px rgba(0, 0, 0, .4), 0 0 60px rgba(214, 167, 62, .12);
+}
+.purchase-processing::backdrop {
+  background: rgba(0, 0, 0, .64);
+  backdrop-filter: blur(12px);
+}
+.purchase-processing-orbit {
+  width: 116px; height: 116px; margin: 0 auto 24px; position: relative;
+  display: grid; place-items: center;
+}
+.purchase-processing-orbit::before, .purchase-processing-orbit::after {
+  content: ''; position: absolute; inset: 0; border: 2px solid rgba(214, 167, 62, .18);
+  border-top-color: #d6a73e; border-radius: 50%;
+  animation: purchaseOrbit 1.8s linear infinite;
+}
+.purchase-processing-orbit::after { inset: 9px; border-top-color: transparent; border-bottom-color: #d6a73e; animation-direction: reverse; animation-duration: 2.6s; }
+.purchase-processing-coin {
+  width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%;
+  color: #493106; background: linear-gradient(135deg, #fff0b6, #e6b84f 55%, #ba8423);
+  border: 4px double #fff0b6; font-size: 38px; font-weight: 800;
+  box-shadow: 0 0 30px rgba(214, 167, 62, .3);
+  animation: purchaseCoinPulse 2.4s ease-in-out infinite;
+}
+.purchase-processing-kicker { color: var(--modal-text-sub); font-size: 12px; font-weight: 800; letter-spacing: .14em; margin: 0 0 10px; }
+.purchase-processing h2 { font-size: clamp(21px, 5vw, 28px); line-height: 1.4; margin: 0 0 18px; outline: none; }
+.purchase-processing-item { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; margin: 0 0 8px; }
+.purchase-processing-price { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0 0 24px; }
+.purchase-processing-track { height: 5px; border-radius: 5px; background: rgba(128, 128, 128, .18); overflow: hidden; }
+.purchase-processing-track span { display: block; width: 40%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #bd8424, #ffe5a0); animation: purchaseSweep 1.7s ease-in-out infinite; }
+.purchase-processing-status { font-size: 14px; font-weight: 700; min-height: 2.8em; margin: 18px 0 6px; }
+.purchase-processing-note { color: var(--modal-text-sub); font-size: 12px; line-height: 1.6; margin: 0; }
+@keyframes purchaseOrbit { to { transform: rotate(360deg); } }
+@keyframes purchaseCoinPulse { 50% { transform: scale(1.08); box-shadow: 0 0 44px rgba(214, 167, 62, .5); } }
+@keyframes purchaseSweep { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+@media (prefers-reduced-motion: reduce) {
+  .purchase-processing-orbit::before, .purchase-processing-orbit::after,
+  .purchase-processing-coin, .purchase-processing-track span { animation: none; }
+}
+
 /* --- FONT FACE DEFINITIONS --- */
 @font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
 @font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff'); font-weight: 500; font-style: normal; }
@@ -1578,3 +1629,4 @@ body.account-is-banned:not(.account-page-active) .rgl-hero{display:flex!importan
     0%, 100% { opacity: 0.5; }
     50% { opacity: 1; }
 }
+
