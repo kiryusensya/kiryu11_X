@@ -309,7 +309,18 @@
 </div>
 </div>
 
+<dialog id="purchaseProcessingDialog" class="purchase-processing" aria-labelledby="purchaseProcessingTitle" aria-describedby="purchaseProcessingNote">
+<div class="purchase-processing-orbit" aria-hidden="true"><span class="purchase-processing-coin">P</span></div>
+<p class="purchase-processing-kicker" id="purchaseProcessingKicker">ポイント購入</p>
+<h2 id="purchaseProcessingTitle" tabindex="-1" autofocus>購入を処理しています</h2>
+<p class="purchase-processing-item" id="purchaseProcessingItem"></p>
+<p class="purchase-processing-price" id="purchaseProcessingPrice"></p>
+<div class="purchase-processing-track" aria-hidden="true"><span></span></div>
+<p class="purchase-processing-status" id="purchaseProcessingStatus" role="status" aria-live="polite" aria-atomic="true">購入リクエストを送信しています…</p>
+<p class="purchase-processing-note" id="purchaseProcessingNote">完了までこの画面でお待ちください。</p>
+</dialog>
 <script src="js/main.js"></script>
 <script src="js/account-page.js"></script>
 <script src="js/theme-upgrade.js"></script></body>
 </html>
+
