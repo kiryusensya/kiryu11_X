@@ -4,14 +4,17 @@
 #modalContainer.is-purchasing > :not(#purchaseProcessingDialog) { visibility: hidden; opacity: 0 !important; transition: none !important; }
 .purchase-processing[hidden] { display: none; }
 .purchase-processing {
-  position: absolute; inset: 0; padding: 32px;
-  display: flex; flex-direction: column; justify-content: safe center;
-  align-items: center; text-align: center; overflow: auto;
+  position: absolute; inset: 0; padding: 40px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 30px;
+  align-items: center; align-content: safe center; text-align: left; overflow: auto;
   color: var(--modal-text-main); font-family: var(--font-stack);
 }
-.purchase-processing > * { flex-shrink: 0; }
+.purchase-processing-art { min-width: 0; overflow: hidden; border-radius: 20px; background: var(--card-bg); }
+.purchase-processing-art img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.purchase-processing-details { min-width: 0; }
+.purchase-processing-balance { color: var(--modal-text-sub); font-size: 13px; line-height: 1.5; margin: 0 0 18px; }
 .purchase-processing-kicker { color: var(--modal-text-sub); font-size: 12px; font-weight: 800; letter-spacing: .14em; margin: 0 0 10px; }
-.purchase-processing h2 { font-size: clamp(21px, 5vw, 28px); line-height: 1.4; margin: 0 0 18px; outline: none; }
+.purchase-processing h2 { font-size: clamp(21px, 5vw, 28px); line-height: 1.4; margin: 0 0 18px; outline: none; animation: purchaseTextPulse 1.6s ease-in-out infinite; }
 .purchase-processing-item { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; max-width: 100%; margin: 0 0 8px; }
 .purchase-processing-price { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0 0 24px; }
 .purchase-processing-track {
@@ -25,9 +28,15 @@
   animation: purchaseBlueSweep 1.7s ease-in-out infinite;
 }
 .purchase-processing-note { color: var(--modal-text-sub); font-size: 12px; line-height: 1.6; margin: 0; }
+@keyframes purchaseTextPulse { 0%, 100% { opacity: 1; transform: translateY(0); } 50% { opacity: .65; transform: translateY(-2px); } }
+@media (max-width: 600px) {
+  .purchase-processing { padding: 20px; gap: 16px; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  .purchase-processing-art { border-radius: 12px; }
+  .purchase-processing h2 { font-size: 20px; }
+}
 @keyframes purchaseBlueSweep { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
 @media (prefers-reduced-motion: reduce) {
-  .purchase-processing-track span { animation: none; }
+  .purchase-processing-track span, .purchase-processing h2 { animation: none; }
 }
 
 /* --- FONT FACE DEFINITIONS --- */
