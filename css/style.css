@@ -45,13 +45,19 @@
 .purchase-processing[data-stage="failed"] .purchase-processing-track span { background: #dc2626; box-shadow: 0 0 12px rgba(220, 38, 38, .65); }
 @keyframes purchaseBlueSweep { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
 @media (max-width: 768px) {
-  .purchase-processing { padding: 24px; }
-  #purchaseProcessingTitle { font-size: 22px; }
-  .purchase-processing-body { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 16px; padding-bottom: 74px; align-items: start; }
-  .purchase-processing-art img { flex: none; aspect-ratio: 16 / 9; border-radius: 12px; }
-  .purchase-processing-details { padding: 0; }
-  .purchase-processing-item { font-size: 18px; }
-  .purchase-processing-price { font-size: 26px; }
+  .purchase-processing { padding: 0 0 76px; }
+  .purchase-processing-body { display: contents; }
+  .purchase-processing-art { order: 0; flex: none; }
+  .purchase-processing-art img { flex: none; height: 220px; border-radius: 24px 24px 0 0; }
+  #purchaseProcessingTitle { order: 1; font-size: 22px; margin: 24px 24px 16px; }
+  .purchase-processing-details {
+    order: 2; flex: 1; min-height: 0; overflow: auto; margin: 0 24px; padding: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start; gap: 8px 12px;
+  }
+  .purchase-processing-item { grid-column: 1 / -1; font-size: 20px; margin: 0; }
+  .purchase-processing-price { font-size: clamp(20px, 6vw, 26px); margin: 0; }
+  .purchase-processing-balance { align-self: center; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .purchase-processing-track span { animation: none; }
