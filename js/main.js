@@ -905,52 +905,16 @@ function setupEventListeners() {
       setListener(els.code, 'input', (e) => { els.code.value = formatCodeInput(els.code.value); });
   }
 
-  setListener(els.heroActionBtn, 'click', (e) => {
-   e.stopPropagation();
-   console.log('[DEBUG] heroActionBtn clicked. currentUser =', currentUser); // ★追加
-   if (checkBan()) return;
-   console.log('[DEBUG] checkBan() passed. currentUser =', currentUser);     // ★追加
-   
-   if(window.innerWidth > 768 && currentHeroContext === 'owned' && selectedHeroItem) {
-       if (selectedHeroItem.expireDateIso) {
-            const expireDate = new Date(selectedHeroItem.expireDateIso);
-            if (expireDate <= new Date()) {
-                showExpiredError();
-                return; 
-            }
-        }
-        if (selectedHeroItem.releaseDateIso) {
-            const releaseDate = new Date(selectedHeroItem.releaseDateIso);
-            if (releaseDate > new Date()) {
-                showLockedError(); // ★修正：エラー3001を表示させる
-                return; 
-            }
-        }
-        
-        const targetUrl = selectedHeroItem.url || selectedHeroItem.actionUrl;
-        let isMulti = false;
-        try { if (targetUrl && targetUrl.trim().startsWith('[')) isMulti = true; } catch(e){}
-
-        if (isMulti) {
-            openManageModal(selectedHeroItem); // 複数なら独立モーダルを開く
-        } else {
-            // 解禁直後は一覧取得時の targetUrl が null のままなので、サーバー側で最新状態を再判定して取得する。
-            const isYouTube = Boolean(targetUrl && (targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be')));
-            if (isYouTube) {
-               window.open(targetUrl, '_blank', 'noopener,noreferrer');
-            } else {
-                const token = "";
-                window.open(`/api/proxy?type=download&code=${selectedHeroItem.code}`, '_blank');
-            }
-        }
-     } else {
-        if (!currentUser) {
-            // ログイン状態が未確定/未ログインの場合はドロップダウンを出さず、ボタンをローディング表示のまま押せなくする
-            startHeroButtonLoading();
-        } else {
-            openAuthModal();
-        }
-     }
+  setListener(els.heroActionBtn, 'click', event => {
+      event.stopPropagation();
+      if (checkBan()) return;
+      if (window.innerWidth > 768 && currentHeroContext === 'owned' && selectedHeroItem) {
+          openOwnedDownload(selectedHeroItem, els.heroActionBtn);
+      } else if (!currentUser) {
+          startHeroButtonLoading();
+      } else {
+          openAuthModal();
+      }
   });
 
   setListener(els.heroBuyBtn, 'click', (e) => {
@@ -1512,6 +1476,109 @@ function resetAuthModal(){
   
   try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
 }
+
+let releasedHistoryRequest = null;
+
+// Merge new release metadata into existing objects so countdown closures stay current.
+async function refreshReleasedDownloadItem(item) {
+    if (item.url || item.actionUrl) return true;
+    if (!currentUser) return false;
+    const known = (currentUser.history || []).find(entry => String(entry.code) === String(item.code) && (entry.url || entry.actionUrl));
+    if (known) { Object.assign(item, known); return true; }
+    const userId = currentUser.userId;
+    if (!releasedHistoryRequest || releasedHistoryRequest.userId !== userId) {
+        const request = {
+            userId,
+            promise: safeFetch({ type: 'get_history', lang: CURRENT_LANG, _t: Date.now() })
+        };
+        releasedHistoryRequest = request;
+        request.promise.finally(() => {
+            if (releasedHistoryRequest === request) releasedHistoryRequest = null;
+        });
+    }
+    const data = await releasedHistoryRequest.promise;
+    if (!currentUser || currentUser.userId !== userId || !data.success || !Array.isArray(data.history)) return false;
+    const existing = new Map((currentUser.history || []).map(entry => [String(entry.code), entry]));
+    currentUser.history = data.history.map(fresh => {
+        const previous = existing.get(String(fresh.code));
+        return previous ? Object.assign(previous, fresh) : fresh;
+    });
+    const fresh = currentUser.history.find(entry => String(entry.code) === String(item.code));
+    if (fresh) {
+        Object.assign(item, fresh);
+        if (selectedHeroItem && String(selectedHeroItem.code) === String(item.code)) Object.assign(selectedHeroItem, fresh);
+    }
+    return Boolean(item.url || item.actionUrl);
+}
+
+function showDownloadInfoError() {
+    const messages = {
+        ja: 'ダウンロード情報を取得できませんでした。もう一度お試しください。',
+        en: 'Unable to load download information. Please try again.',
+        zh: '无法获取下载信息。请重试。',
+        'zh-TW': '無法取得下載資訊。請重試。',
+        ko: '다운로드 정보를 불러오지 못했습니다. 다시 시도해 주세요.',
+        ru: 'Не удалось загрузить данные для скачивания. Повторите попытку.'
+    };
+    currentAuthRequestId++;
+    [els.phaseInput, els.phasePreview, els.phaseSuccess].forEach(phase => { phase.style.display = 'none'; });
+    els.errorCodeText.textContent = generateErrorCode();
+    els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
+    els.errorMessage.textContent = messages[CURRENT_LANG] || messages.ja;
+    els.errorInfoBox.style.display = 'none';
+    els.btnErrorClose.style.flex = 'none';
+    els.btnErrorClose.style.width = '100%';
+    els.phaseError.style.display = 'flex';
+    els.phaseError.style.opacity = '1';
+    els.modalCon.classList.add('is-wide');
+    els.authModal.classList.add('active');
+}
+
+async function openOwnedDownload(item, trigger) {
+    if (checkBan()) return;
+    if (!currentUser) { toggleDropdown(true); return; }
+    if (trigger?.dataset.downloadResolving === 'true') return;
+    const availableNow = () => {
+        const now = getServerDate();
+        if (item.expireDateIso && new Date(item.expireDateIso) <= now) { showExpiredError(); return false; }
+        if (item.releaseDateIso && new Date(item.releaseDateIso) > now) { showLockedError(); return false; }
+        return true;
+    };
+    if (!availableNow()) return;
+    if (!item.url && !item.actionUrl) {
+        const requestId = currentAuthRequestId;
+        const disabled = trigger?.disabled;
+        if (trigger) {
+            trigger.dataset.downloadResolving = 'true';
+            trigger.setAttribute('aria-busy', 'true');
+            if ('disabled' in trigger) trigger.disabled = true;
+        }
+        try {
+            const loaded = await refreshReleasedDownloadItem(item);
+            if (requestId !== currentAuthRequestId || (trigger && !trigger.isConnected) ||
+                (trigger === els.heroActionBtn && selectedHeroItem !== item) ||
+                (trigger === els.btnSuccessDownload && !els.authModal.classList.contains('active'))) return;
+            if (!loaded) { showDownloadInfoError(); return; }
+        } finally {
+            if (trigger) {
+                delete trigger.dataset.downloadResolving;
+                trigger.removeAttribute('aria-busy');
+                if ('disabled' in trigger) trigger.disabled = disabled;
+            }
+        }
+        // Recheck after the request; the content may have expired while loading.
+        if (!availableNow()) return;
+    }
+    const targetUrl = item.url || item.actionUrl;
+    if (typeof targetUrl === 'string' && targetUrl.trim().startsWith('[')) {
+        openManageModal(item);
+    } else if (targetUrl && (targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be'))) {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    } else {
+        window.open(`/api/proxy?type=download&code=${encodeURIComponent(item.code)}`, '_blank');
+    }
+}
+
 function openManageModal(item) {
     if (window.manageModalTimer) clearInterval(window.manageModalTimer);
     const list = els.manageContentList;
@@ -1522,7 +1589,8 @@ function openManageModal(item) {
     
     let subItems = [];
     const targetUrl = item.url || item.actionUrl;
-    try { subItems = JSON.parse(targetUrl); } catch(e) { return; }
+    try { subItems = JSON.parse(targetUrl); } catch(e) { showDownloadInfoError(); return; }
+    if (!Array.isArray(subItems) || subItems.length === 0) { showDownloadInfoError(); return; }
     
     const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja; 
 
@@ -1609,7 +1677,7 @@ function openManageModal(item) {
     
     // リアルタイム更新用関数
     const updateManageTimers = () => {
-        const now = new Date();
+        const now = getServerDate();
         const isParentExpired = parentExpireDate && now >= parentExpireDate;
 
         timers.forEach(tData => {
@@ -1735,8 +1803,9 @@ function showMobileItemDetail(item, isNewRedeem = false) {
     els.btnSuccessClose.style.width = "auto";
     els.btnSuccessDownload.style.display = "flex";
     
+    let releaseRefreshStarted = false;
     const startModalTimer = () => {
-        const now = new Date();
+        const now = getServerDate();
         const releaseDate = item.releaseDateIso ? new Date(item.releaseDateIso) : null;
         const expireDate = item.expireDateIso ? new Date(item.expireDateIso) : null;
 
@@ -1782,37 +1851,16 @@ function showMobileItemDetail(item, isNewRedeem = false) {
                els.btnSuccessDownload.innerHTML = `<span>${hh}:${mm}:${ss}</span>`;
             }
         } else {
-            if(modalDownloadTimer) clearInterval(modalDownloadTimer);
+            if (!expireDate && modalDownloadTimer) { clearInterval(modalDownloadTimer); modalDownloadTimer = null; }
+            if (!releaseRefreshStarted) { releaseRefreshStarted = true; void refreshReleasedDownloadItem(item); }
             els.btnSuccessDownload.style.pointerEvents = 'auto';
             els.btnSuccessDownload.style.opacity = '1';
 
-            const targetUrl = item.url || item.actionUrl;
-            let isMulti = false;
-            try { if (targetUrl && targetUrl.trim().startsWith('[')) isMulti = true; } catch(e){}
-
-            if (isMulti) {
-                // 複数ある場合、ボタンを押すと独立モーダルが開く
-                els.btnSuccessDownload.removeAttribute('href');
-                els.btnSuccessDownload.onclick = (e) => {
-                    e.preventDefault();
-                    openManageModal(item);
-                };
-            } else {
-                const isYouTube = targetUrl && (targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be'));
-                
-                if (isYouTube) {
-                    // YouTubeの場合はそのままリンクを設定する（ボタン名を「視聴する」等に変えてもOK）
-                    els.btnSuccessDownload.href = targetUrl;
-                    els.btnSuccessDownload.onclick = null;
-                    els.btnSuccessDownload.target = "_blank";
-                } else {
-                    // 単一ファイルの場合、APIを経由させる
-                    const token = "";
-                    els.btnSuccessDownload.href = `/api/proxy?type=download&code=${item.code}`;
-                    els.btnSuccessDownload.onclick = null; 
-                    els.btnSuccessDownload.target = "_blank";
-                }
-            }
+            els.btnSuccessDownload.href = '#';
+            els.btnSuccessDownload.onclick = event => {
+                event.preventDefault();
+                openOwnedDownload(item, els.btnSuccessDownload);
+            };
 
             const btnLabel = escapeHTML(item.downloadLabel || item.buttonLabel || t.btn_download || "ダウンロード");
             const btnIcon = item.icon || "download";
@@ -1822,8 +1870,8 @@ function showMobileItemDetail(item, isNewRedeem = false) {
         }
     };
 
-    startModalTimer();
     modalDownloadTimer = setInterval(startModalTimer, 1000);
+    startModalTimer();
     
     try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
 }
@@ -2131,7 +2179,7 @@ function setHeroButtonState(state, forceUnlock = false) {
         currentHeroContext = 'owned';
         if(buyBtn) buyBtn.style.display = 'none';
 
-        const now = new Date();
+        const now = getServerDate();
         const releaseDate = selectedHeroItem.releaseDateIso ? new Date(selectedHeroItem.releaseDateIso) : null;
         const expireDate = selectedHeroItem.expireDateIso ? new Date(selectedHeroItem.expireDateIso) : null;
 
@@ -2155,7 +2203,7 @@ function setHeroButtonState(state, forceUnlock = false) {
             btn.innerHTML = `<span>${displayLabel}</span> <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="${iconName}" aria-hidden="true" size="20" class="lucide lucide-${iconName}"></svg>`;
             btn.classList.add('is-download');
             try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
-          if (!forceUnlock && expireDate && expireDate > now) {
+          if (expireDate && expireDate > now) {
                 startHeroCountdown(null, expireDate);
         }
       }
@@ -2181,7 +2229,7 @@ function startHeroCountdown(releaseDate, expireDate) {
     btn.classList.add('is-download'); 
     
     // 期限切れか解禁前かで初期スタイルを変える
-    if (expireDate && (!releaseDate || releaseDate <= new Date())) {
+    if (expireDate && (!releaseDate || releaseDate <= getServerDate())) {
         btn.style.opacity = '1'; btn.style.cursor = 'pointer';
     } else {
         btn.style.opacity = '0.7'; btn.style.cursor = 'default';
@@ -2223,11 +2271,14 @@ function startHeroCountdown(releaseDate, expireDate) {
         } 
         // 3. 解禁完了（再描画）
         else if (releaseDate && releaseDate <= now) {
-            if(heroTimer) clearInterval(heroTimer);
+            if(heroTimer) { clearInterval(heroTimer); heroTimer = null; }
+            if (selectedHeroItem) void refreshReleasedDownloadItem(selectedHeroItem);
             setHeroButtonState('owned', true);
         }
     };
-    update(); heroTimer = setInterval(update, 1000);
+    if (heroTimer) clearInterval(heroTimer);
+    heroTimer = setInterval(update, 1000);
+    update();
 }
 
 function updateHeroView(item, isOwned) {
@@ -2361,7 +2412,7 @@ function updateAccountUI() {
 function startLibraryTimer() {
     if (libraryTimerId) clearInterval(libraryTimerId);
     libraryTimerId = setInterval(() => {
-        const now = Date.now();
+        const now = getServerNow();
   // 3. 解禁時間の監視（既存の処理）
         if (window.innerWidth > 768 && selectedHeroItem) {
              const isOwnedContext = currentHeroContext === 'owned';
@@ -2441,7 +2492,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
 
     const releaseDate = item.releaseDateIso ? new Date(item.releaseDateIso) : null;
     const expireDate = item.expireDateIso ? new Date(item.expireDateIso) : null; // 未定義エラーを防ぐために追加
-    const now = new Date();
+    const now = getServerDate();
     const isLocked = releaseDate && releaseDate > now;
 
     if (treatAsOwned) {
@@ -2481,6 +2532,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
                 };
             };
 
+            let releaseRefreshStarted = false;
             const updateMobileCountdown = () => {
                 if (!document.body.contains(dlBtn)) return true;
                 const currentNow = getServerDate();
@@ -2523,25 +2575,11 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
                     dlBtn.style.border = '1px solid rgba(0, 125, 255, 0.3)';
                     dlBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" style="margin-right: 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>${t.btn_download || "ダウンロード"}`;
                     
-                    dlBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        if (!currentUser) { toggleDropdown(true); return; }
-                        const targetUrl = item.url || item.actionUrl;
-                        let isMulti = false;
-                        try { if (targetUrl && targetUrl.trim().startsWith('[')) isMulti = true; } catch(err){}
-                        
-                        if (isMulti) { 
-                            openManageModal(item); 
-                        } else { 
-                            // 解禁直後は一覧取得時の targetUrl が null のままなので、サーバー側で最新状態を再判定して取得する。
-                            const isYouTube = Boolean(targetUrl && (targetUrl.includes('youtube.com') || targetUrl.includes('youtu.be')));
-                            if (isYouTube) {
-                                window.open(targetUrl, '_blank', 'noopener,noreferrer');
-                            } else {
-                                const token = "";
-                                window.open(`/api/proxy?type=download&code=${item.code}`, '_blank');
-                            }
-                        }
+                    if (!releaseRefreshStarted) { releaseRefreshStarted = true; void refreshReleasedDownloadItem(item); }
+                    dlBtn.onclick = event => {
+                        event.stopPropagation();
+                        event.preventDefault();
+                        openOwnedDownload(item, dlBtn);
                     };
                     return expireDate ? false : true; // 期限があるならタイマー継続
                 }
