@@ -33,7 +33,7 @@ const POINT_PURCHASE_MIN_DISPLAY_MS = 3600;
 const POINT_PURCHASE_STAGE_MS = 900;
 let pointPurchasePending = false;
 const POINT_PURCHASE_TEXT = {
-    ja: { balanceChecking: '最新の残高を確認しています…', balanceLabel: '保有ポイント', balanceError: '最新のポイント残高を確認できませんでした。時間をおいて再度お試しください。', title: '購入処理中', fetching: 'ポイント取得中', consuming: 'ポイント消費中', complete: 'コンプリート', failed: '失敗', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
+    ja: { balanceChecking: '最新の残高を確認しています…', balanceLabel: '保有ポイント', balanceError: '最新のポイント残高を確認できませんでした。時間をおいて再度お試しください。', title: '購入処理中', fetching: 'ポイント取得中', consuming: 'ポイント消費中', complete: '完了', failed: '失敗', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
     en: { balanceChecking: 'Checking your latest balance…', balanceLabel: 'Points balance', balanceError: 'Unable to check your latest points balance. Please try again later.', title: 'Processing purchase', fetching: 'Fetching points', consuming: 'Spending points', complete: 'Complete', failed: 'Failed', error: 'Unable to confirm the result. Please check your activity history.' },
     zh: { balanceChecking: '正在查询最新余额…', balanceLabel: '持有积分', balanceError: '无法查询最新积分余额。请稍后重试。', title: '正在处理购买', fetching: '正在获取积分', consuming: '正在扣除积分', complete: '完成', failed: '失败', error: '无法确认处理结果。请查看使用记录。' },
     'zh-TW': { balanceChecking: '正在查詢最新餘額…', balanceLabel: '持有積分', balanceError: '無法查詢最新積分餘額。請稍後重試。', title: '正在處理購買', fetching: '正在取得積分', consuming: '正在扣除積分', complete: '完成', failed: '失敗', error: '無法確認處理結果。請查看使用紀錄。' },
