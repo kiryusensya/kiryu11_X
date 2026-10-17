@@ -11,14 +11,14 @@
 #purchaseProcessingTitle {
   display: flex !important; align-items: center; gap: 10px; flex-shrink: 0;
   font-size: 26px; font-weight: 800; line-height: normal; margin: 0 0 24px; outline: none;
-  animation: purchaseTextPulse 1.6s ease-in-out infinite;
 }
 #purchaseProcessingSymbol[hidden] { display: none; }
 #purchaseProcessingSymbol { display: inline-flex; align-items: center; font-size: 28px; line-height: 1; }
 .purchase-processing[data-stage="complete"] #purchaseProcessingSymbol { color: #16a34a; }
 .purchase-processing[data-stage="failed"] #purchaseProcessingSymbol { color: #dc2626; }
-.purchase-processing[data-stage="complete"] #purchaseProcessingTitle,
-.purchase-processing[data-stage="failed"] #purchaseProcessingTitle { animation: none; }
+.purchase-processing-label { display: inline-flex; align-items: baseline; }
+#purchaseProcessingDots { display: inline-block; width: 1.2em; }
+#purchaseProcessingDots[hidden] { display: none; }
 .purchase-processing-body { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 30px; flex: 1; min-height: 0; }
 .purchase-processing-art { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .purchase-processing-art img { display: block; width: 100%; min-height: 0; flex: 1; object-fit: cover; border-radius: 16px; background: var(--card-bg); }
@@ -39,7 +39,6 @@
 }
 .purchase-processing[data-stage="complete"] .purchase-processing-track span,
 .purchase-processing[data-stage="failed"] .purchase-processing-track span { width: 100%; animation: none; }
-@keyframes purchaseTextPulse { 0%, 100% { opacity: 1; transform: translateY(0); } 50% { opacity: .65; transform: translateY(-2px); } }
 @keyframes purchaseBlueSweep { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
 @media (max-width: 768px) {
   .purchase-processing { padding: 24px; }
@@ -51,7 +50,7 @@
   .purchase-processing-price { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .purchase-processing-track span, #purchaseProcessingTitle { animation: none; }
+  .purchase-processing-track span { animation: none; }
 }
 
 /* --- FONT FACE DEFINITIONS --- */
