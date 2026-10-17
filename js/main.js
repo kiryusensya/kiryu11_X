@@ -53,6 +53,8 @@ function startPointPurchasePresentation(price) {
     const title = gId('purchaseProcessingTitle');
     const titleText = gId('purchaseProcessingTitleText');
     const symbol = gId('purchaseProcessingSymbol');
+    const dots = gId('purchaseProcessingDots');
+    let dotsTimer;
     let stage = 'processing', stageStartedAt = startedAt, terminalPromise;
     const delayUntil = deadline => new Promise(resolve => setTimeout(resolve, Math.max(0, deadline - performance.now())));
     const setStage = next => {
@@ -60,6 +62,16 @@ function startPointPurchasePresentation(price) {
         stageStartedAt = performance.now();
         panel.dataset.stage = next;
         titleText.textContent = next === 'processing' ? text.title : text[next];
+        clearInterval(dotsTimer);
+        dots.hidden = ['complete', 'failed'].includes(next);
+        dots.textContent = dots.hidden ? '' : '.';
+        if (!dots.hidden) {
+            let count = 1;
+            dotsTimer = setInterval(() => {
+                count = count % 3 + 1;
+                dots.textContent = '.'.repeat(count);
+            }, 300);
+        }
         symbol.hidden = !['complete', 'failed'].includes(next);
         symbol.innerHTML = next === 'complete'
             ? '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
@@ -69,8 +81,6 @@ function startPointPurchasePresentation(price) {
         if (stage === next) return;
         await delayUntil(stageStartedAt + POINT_PURCHASE_STAGE_MS);
         setStage(next);
-        const change = animate(titleText, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], 220);
-        change.finished.then(() => change.cancel(), () => {});
     };
     const preventKeys = event => {
         if (['Escape', 'Esc', 'Tab'].includes(event.key)) {
@@ -127,6 +137,7 @@ function startPointPurchasePresentation(price) {
             return terminalPromise;
         },
         finish: async () => {
+            clearInterval(dotsTimer);
             let exit, resize, reveal;
             try {
                 exit = animate(panel, [
@@ -154,6 +165,7 @@ function startPointPurchasePresentation(price) {
                 ], 340);
                 await Promise.all([resize.finished, reveal?.finished]);
             } finally {
+                clearInterval(dotsTimer);
                 panel.hidden = true;
                 container.classList.remove('is-purchasing');
                 container.style.width = previousSize.width;
