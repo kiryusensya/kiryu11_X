@@ -30,14 +30,15 @@ let currentAuthTime = "";
 
 // Presentation time only: verify the latest balance before purchasing; timers never imply success.
 const POINT_PURCHASE_MIN_DISPLAY_MS = 3600;
+const POINT_PURCHASE_STAGE_MS = 900;
 let pointPurchasePending = false;
 const POINT_PURCHASE_TEXT = {
-    ja: { balanceChecking: '最新の残高を確認しています…', balanceLabel: '保有ポイント', balanceError: '最新のポイント残高を確認できませんでした。時間をおいて再度お試しください。', kicker: 'ポイント購入', title: '購入処理中...', note: '完了までこの画面でお待ちください。', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
-    en: { balanceChecking: 'Checking your latest balance…', balanceLabel: 'Points balance', balanceError: 'Unable to check your latest points balance. Please try again later.', kicker: 'POINT PURCHASE', title: 'Processing your purchase', note: 'Please stay on this screen until processing finishes.', error: 'Unable to confirm the result. Please check your activity history.' },
-    zh: { balanceChecking: '正在查询最新余额…', balanceLabel: '持有积分', balanceError: '无法查询最新积分余额。请稍后重试。', kicker: '积分购买', title: '正在处理购买', note: '处理完成前请在此页面等待。', error: '无法确认处理结果。请查看使用记录。' },
-    'zh-TW': { balanceChecking: '正在查詢最新餘額…', balanceLabel: '持有積分', balanceError: '無法查詢最新積分餘額。請稍後重試。', kicker: '積分購買', title: '正在處理購買', note: '處理完成前請在此頁面等候。', error: '無法確認處理結果。請查看使用紀錄。' },
-    ko: { balanceChecking: '최신 잔액을 확인하고 있습니다…', balanceLabel: '보유 포인트', balanceError: '최신 포인트 잔액을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.', kicker: '포인트 구매', title: '구매를 처리하고 있습니다', note: '처리가 완료될 때까지 이 화면에서 기다려 주세요.', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
-    ru: { balanceChecking: 'Проверяем актуальный баланс…', balanceLabel: 'Баланс баллов', balanceError: 'Не удалось проверить актуальный баланс баллов. Повторите попытку позже.', kicker: 'ПОКУПКА ЗА БАЛЛЫ', title: 'Обрабатываем покупку', note: 'Дождитесь завершения обработки на этом экране.', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
+    ja: { balanceChecking: '最新の残高を確認しています…', balanceLabel: '保有ポイント', balanceError: '最新のポイント残高を確認できませんでした。時間をおいて再度お試しください。', title: '購入処理中', fetching: 'ポイント取得中', consuming: 'ポイント消費中', complete: 'コンプリート', failed: '失敗', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
+    en: { balanceChecking: 'Checking your latest balance…', balanceLabel: 'Points balance', balanceError: 'Unable to check your latest points balance. Please try again later.', title: 'Processing purchase', fetching: 'Fetching points', consuming: 'Spending points', complete: 'Complete', failed: 'Failed', error: 'Unable to confirm the result. Please check your activity history.' },
+    zh: { balanceChecking: '正在查询最新余额…', balanceLabel: '持有积分', balanceError: '无法查询最新积分余额。请稍后重试。', title: '正在处理购买', fetching: '正在获取积分', consuming: '正在扣除积分', complete: '完成', failed: '失败', error: '无法确认处理结果。请查看使用记录。' },
+    'zh-TW': { balanceChecking: '正在查詢最新餘額…', balanceLabel: '持有積分', balanceError: '無法查詢最新積分餘額。請稍後重試。', title: '正在處理購買', fetching: '正在取得積分', consuming: '正在扣除積分', complete: '完成', failed: '失敗', error: '無法確認處理結果。請查看使用紀錄。' },
+    ko: { balanceChecking: '최신 잔액을 확인하고 있습니다…', balanceLabel: '보유 포인트', balanceError: '최신 포인트 잔액을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.', title: '구매 처리 중', fetching: '포인트 조회 중', consuming: '포인트 사용 중', complete: '완료', failed: '실패', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
+    ru: { balanceChecking: 'Проверяем актуальный баланс…', balanceLabel: 'Баланс баллов', balanceError: 'Не удалось проверить актуальный баланс баллов. Повторите попытку позже.', title: 'Обработка покупки', fetching: 'Проверка баллов', consuming: 'Списание баллов', complete: 'Завершено', failed: 'Ошибка', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
 };
 
 function startPointPurchasePresentation(price) {
@@ -50,6 +51,27 @@ function startPointPurchasePresentation(price) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inertElements = [];
     const title = gId('purchaseProcessingTitle');
+    const titleText = gId('purchaseProcessingTitleText');
+    const symbol = gId('purchaseProcessingSymbol');
+    let stage = 'processing', stageStartedAt = startedAt, terminalPromise;
+    const delayUntil = deadline => new Promise(resolve => setTimeout(resolve, Math.max(0, deadline - performance.now())));
+    const setStage = next => {
+        stage = next;
+        stageStartedAt = performance.now();
+        panel.dataset.stage = next;
+        titleText.textContent = next === 'processing' ? text.title : text[next];
+        symbol.hidden = !['complete', 'failed'].includes(next);
+        symbol.innerHTML = next === 'complete'
+            ? '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
+            : next === 'failed' ? '⚠' : '';
+    };
+    const advance = async next => {
+        if (stage === next) return;
+        await delayUntil(stageStartedAt + POINT_PURCHASE_STAGE_MS);
+        setStage(next);
+        const change = animate(titleText, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], 220);
+        change.finished.then(() => change.cancel(), () => {});
+    };
     const preventKeys = event => {
         if (['Escape', 'Esc', 'Tab'].includes(event.key)) {
             event.preventDefault();
@@ -61,15 +83,20 @@ function startPointPurchasePresentation(price) {
         duration: reducedMotion ? 0 : duration,
         easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both'
     });
-    gId('purchaseProcessingKicker').textContent = text.kicker;
-    title.textContent = text.title;
+    setStage('processing');
     const image = gId('purchaseProcessingImage');
     image.src = els.previewImage.currentSrc || els.previewImage.src;
     image.alt = currentContentData.title || '';
     gId('purchaseProcessingBalance').textContent = text.balanceChecking;
     gId('purchaseProcessingItem').textContent = currentContentData.title || '';
+    gId('purchaseProcessingImageTitle').textContent = currentContentData.title || '';
     gId('purchaseProcessingPrice').textContent = `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
-    gId('purchaseProcessingNote').textContent = text.note;
+    const sheetRect = container.getBoundingClientRect();
+    const actionsRect = els.phasePreview.querySelector('.modal-btn-row').getBoundingClientRect();
+    panel.style.setProperty('--purchase-actions-left', `${(actionsRect.left - sheetRect.left) / sheetRect.width * 100}%`);
+    panel.style.setProperty('--purchase-actions-top', `${(actionsRect.top - sheetRect.top) / sheetRect.height * 100}%`);
+    panel.style.setProperty('--purchase-actions-width', `${actionsRect.width / sheetRect.width * 100}%`);
+    panel.style.setProperty('--purchase-actions-height', `${actionsRect.height / sheetRect.height * 100}%`);
     // Keep the confirmation sheet itself, including its measured width and height.
     container.style.width = `min(${size.width}px, 90vw)`;
     container.style.height = `min(${size.height}px, 85dvh)`;
@@ -89,8 +116,16 @@ function startPointPurchasePresentation(price) {
     const entry = animate(panel, [{ opacity: 0 }, { opacity: 1 }], 240);
     entry.finished.then(() => entry.cancel(), () => {});
     return {
-        waitForMinimum: () => new Promise(resolve => setTimeout(resolve,
-            Math.max(0, POINT_PURCHASE_MIN_DISPLAY_MS - (performance.now() - startedAt)))),
+        advance,
+        settle: success => {
+            if (!terminalPromise) terminalPromise = (async () => {
+                if (stage !== 'consuming') await advance('consuming');
+                await advance(success ? 'complete' : 'failed');
+                await delayUntil(stageStartedAt + POINT_PURCHASE_STAGE_MS);
+                await delayUntil(startedAt + POINT_PURCHASE_MIN_DISPLAY_MS);
+            })();
+            return terminalPromise;
+        },
         finish: async () => {
             let exit, resize, reveal;
             try {
@@ -1118,6 +1153,7 @@ async function buyItemWithPoints(contentId, price) {
     
     try {
         presentation = startPointPurchasePresentation(price);
+        await presentation.advance('fetching');
         const account = await safeFetch({ type: 'get_account_details', lang: CURRENT_LANG, _t: Date.now() });
         if (thisRequestId !== currentAuthRequestId || !currentUser ||
             String(currentUser.userId) !== String(purchaseUserId)) return;
@@ -1133,8 +1169,9 @@ async function buyItemWithPoints(contentId, price) {
         window.dispatchEvent(new CustomEvent('points-balance-refreshed', {
             detail: { userId: purchaseUserId, points: userPts }
         }));
+        await presentation.advance('consuming');
         if (userPts < price) {
-            await presentation.waitForMinimum();
+            await presentation.settle(false);
             if (thisRequestId === currentAuthRequestId) showPurchaseError(userPts, price);
             return;
         }
@@ -1146,7 +1183,7 @@ async function buyItemWithPoints(contentId, price) {
             app_tier: 'enterprise', // ★ここを追加！
             _t: Date.now()
         });
-        if (!data.success) await presentation.waitForMinimum();
+        if (!data.success) await presentation.settle(false);
         if (thisRequestId !== currentAuthRequestId) return;
         
         if (data.success) {
@@ -1157,7 +1194,7 @@ async function buyItemWithPoints(contentId, price) {
             // ★サーバーから最新の履歴を取得（今買ったアイテムが history[0] に入ります）
             await fetchUserHistory(); 
 
-            await presentation.waitForMinimum();
+            await presentation.settle(true);
             if (thisRequestId !== currentAuthRequestId) return;
             window.dispatchEvent(new CustomEvent('points-purchase-complete', {
                 detail: { userId: currentUser.userId, points: currentUser.points, history: currentUser.history }
@@ -1236,7 +1273,7 @@ async function buyItemWithPoints(contentId, price) {
             els.phaseError.style.opacity = '1';
         }
     } catch(e) {
-        await presentation?.waitForMinimum();
+        await presentation?.settle(false);
         if (thisRequestId !== currentAuthRequestId) return;
         els.errorCodeText.textContent = generateErrorCode();
         els.errorTime.textContent = currentAuthTime;

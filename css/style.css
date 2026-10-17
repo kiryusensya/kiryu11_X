@@ -1,42 +1,57 @@
 
-/* Point purchases share the confirmation sheet and preserve its measured size. */
+/* Preserve the confirmation sheet and align the progress bar with its action row. */
 .modal-sheet.is-purchasing { overflow: hidden !important; }
 #modalContainer.is-purchasing > :not(#purchaseProcessingDialog) { visibility: hidden; opacity: 0 !important; transition: none !important; }
 .purchase-processing[hidden] { display: none; }
 .purchase-processing {
   position: absolute; inset: 0; padding: 40px;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 30px;
-  align-items: center; align-content: safe center; text-align: left; overflow: auto;
+  display: flex; flex-direction: column; text-align: left; overflow: auto;
   color: var(--modal-text-main); font-family: var(--font-stack);
 }
-.purchase-processing-art { min-width: 0; overflow: hidden; border-radius: 20px; background: var(--card-bg); }
-.purchase-processing-art img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.purchase-processing-details { min-width: 0; }
-.purchase-processing-balance { color: var(--modal-text-sub); font-size: 13px; line-height: 1.5; margin: 0 0 18px; }
-.purchase-processing-kicker { color: var(--modal-text-sub); font-size: 12px; font-weight: 800; letter-spacing: .14em; margin: 0 0 10px; }
-.purchase-processing h2 { font-size: clamp(21px, 5vw, 28px); line-height: 1.4; margin: 0 0 18px; outline: none; animation: purchaseTextPulse 1.6s ease-in-out infinite; }
-.purchase-processing-item { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; max-width: 100%; margin: 0 0 8px; }
-.purchase-processing-price { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0 0 24px; }
-.purchase-processing-track {
-  width: min(400px, 100%); height: 5px; border-radius: 5px;
-  background: rgba(37, 99, 235, .15); overflow: hidden; margin: 0 0 22px;
+#purchaseProcessingTitle {
+  display: flex !important; align-items: center; gap: 10px; flex-shrink: 0;
+  font-size: 26px; font-weight: 800; line-height: normal; margin: 0 0 24px; outline: none;
+  animation: purchaseTextPulse 1.6s ease-in-out infinite;
 }
+#purchaseProcessingSymbol[hidden] { display: none; }
+#purchaseProcessingSymbol { display: inline-flex; align-items: center; font-size: 28px; line-height: 1; }
+.purchase-processing[data-stage="complete"] #purchaseProcessingSymbol { color: #16a34a; }
+.purchase-processing[data-stage="failed"] #purchaseProcessingSymbol { color: #dc2626; }
+.purchase-processing[data-stage="complete"] #purchaseProcessingTitle,
+.purchase-processing[data-stage="failed"] #purchaseProcessingTitle { animation: none; }
+.purchase-processing-body { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 30px; flex: 1; min-height: 0; }
+.purchase-processing-art { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.purchase-processing-art img { display: block; width: 100%; min-height: 0; flex: 1; object-fit: cover; border-radius: 16px; background: var(--card-bg); }
+.purchase-processing-details { min-width: 0; padding-bottom: 72px; }
+.purchase-processing-item { font-size: 24px; line-height: 1.4; font-weight: 800; overflow-wrap: anywhere; max-width: 100%; margin: 0 0 18px; }
+.purchase-processing-price { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0 0 24px; }
+.purchase-processing-balance { color: var(--modal-text-sub); font-size: 13px; line-height: 1.5; margin: 0; }
+.purchase-processing-actions {
+  position: absolute; left: var(--purchase-actions-left); top: var(--purchase-actions-top);
+  width: var(--purchase-actions-width); height: var(--purchase-actions-height);
+  display: flex; align-items: center;
+}
+.purchase-processing-track { width: 100%; height: 6px; border-radius: 6px; background: rgba(37, 99, 235, .15); overflow: hidden; }
 .purchase-processing-track span {
   display: block; width: 40%; height: 100%; border-radius: inherit;
   background: linear-gradient(90deg, #2563eb, #60a5fa, #2563eb);
-  box-shadow: 0 0 12px rgba(59, 130, 246, .65);
-  animation: purchaseBlueSweep 1.7s ease-in-out infinite;
+  box-shadow: 0 0 12px rgba(59, 130, 246, .65); animation: purchaseBlueSweep 1.7s ease-in-out infinite;
 }
-.purchase-processing-note { color: var(--modal-text-sub); font-size: 12px; line-height: 1.6; margin: 0; }
+.purchase-processing[data-stage="complete"] .purchase-processing-track span,
+.purchase-processing[data-stage="failed"] .purchase-processing-track span { width: 100%; animation: none; }
 @keyframes purchaseTextPulse { 0%, 100% { opacity: 1; transform: translateY(0); } 50% { opacity: .65; transform: translateY(-2px); } }
-@media (max-width: 600px) {
-  .purchase-processing { padding: 20px; gap: 16px; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
-  .purchase-processing-art { border-radius: 12px; }
-  .purchase-processing h2 { font-size: 20px; }
-}
 @keyframes purchaseBlueSweep { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+@media (max-width: 768px) {
+  .purchase-processing { padding: 24px; }
+  #purchaseProcessingTitle { font-size: 22px; }
+  .purchase-processing-body { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 16px; padding-bottom: 74px; align-items: start; }
+  .purchase-processing-art img { flex: none; aspect-ratio: 16 / 9; border-radius: 12px; }
+  .purchase-processing-details { padding: 0; }
+  .purchase-processing-item { font-size: 18px; }
+  .purchase-processing-price { font-size: 26px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .purchase-processing-track span, .purchase-processing h2 { animation: none; }
+  .purchase-processing-track span, #purchaseProcessingTitle { animation: none; }
 }
 
 /* --- FONT FACE DEFINITIONS --- */

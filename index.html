@@ -220,17 +220,17 @@
 </div>
 <div class="modal-overlay" id="authModal">
 <div class="modal-sheet" id="modalContainer" role="dialog" aria-modal="true">
-<section id="purchaseProcessingDialog" class="purchase-processing" hidden aria-labelledby="purchaseProcessingTitle" aria-describedby="purchaseProcessingNote">
-<div class="purchase-processing-art"><img id="purchaseProcessingImage" alt="" /></div>
+<section id="purchaseProcessingDialog" class="purchase-processing" hidden aria-labelledby="purchaseProcessingTitle">
+<h2 class="modal-title-top purchase-processing-heading" id="purchaseProcessingTitle" tabindex="-1" aria-live="polite" aria-atomic="true"><span id="purchaseProcessingSymbol" aria-hidden="true" hidden></span><span id="purchaseProcessingTitleText">購入処理中</span></h2>
+<div class="purchase-processing-body">
+<div class="purchase-processing-art"><img id="purchaseProcessingImage" alt="" /><div class="modal-thumb-title" id="purchaseProcessingImageTitle"></div></div>
 <div class="purchase-processing-details">
-<p class="purchase-processing-kicker" id="purchaseProcessingKicker">ポイント購入</p>
-<h2 id="purchaseProcessingTitle" tabindex="-1" autofocus aria-live="polite" aria-atomic="true">購入処理中...</h2>
-<p class="purchase-processing-item" id="purchaseProcessingItem"></p>
+<h3 class="purchase-processing-item" id="purchaseProcessingItem"></h3>
 <p class="purchase-processing-price" id="purchaseProcessingPrice"></p>
 <p class="purchase-processing-balance" id="purchaseProcessingBalance" role="status" aria-live="polite" aria-atomic="true"></p>
-<div class="purchase-processing-track" aria-hidden="true"><span></span></div>
-<p class="purchase-processing-note" id="purchaseProcessingNote">完了までこの画面でお待ちください。</p>
 </div>
+</div>
+<div class="purchase-processing-actions"><div class="purchase-processing-track" aria-hidden="true"><span></span></div></div>
 </section>
 <div id="modalCloseBtn" style="position:absolute; top:20px; right:20px; cursor:pointer; z-index:10;"><svg aria-hidden="true" class="lucide lucide-x" data-lucide="x" fill="none" height="24" size="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></div>
 <div id="phase-input" style="display: flex; opacity: 1;">
