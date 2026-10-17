@@ -28,16 +28,16 @@ let currentAuthRequestId = 0;
 let currentContentData = {};
 let currentAuthTime = "";
 
-// Presentation time only: send the purchase immediately and never infer success from a timer.
+// Presentation time only: verify the latest balance before purchasing; timers never imply success.
 const POINT_PURCHASE_MIN_DISPLAY_MS = 3600;
 let pointPurchasePending = false;
 const POINT_PURCHASE_TEXT = {
-    ja: { kicker: 'ポイント購入', title: '購入処理中...', note: '完了までこの画面でお待ちください。', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
-    en: { kicker: 'POINT PURCHASE', title: 'Processing your purchase', note: 'Please stay on this screen until processing finishes.', error: 'Unable to confirm the result. Please check your activity history.' },
-    zh: { kicker: '积分购买', title: '正在处理购买', note: '处理完成前请在此页面等待。', error: '无法确认处理结果。请查看使用记录。' },
-    'zh-TW': { kicker: '積分購買', title: '正在處理購買', note: '處理完成前請在此頁面等候。', error: '無法確認處理結果。請查看使用紀錄。' },
-    ko: { kicker: '포인트 구매', title: '구매를 처리하고 있습니다', note: '처리가 완료될 때까지 이 화면에서 기다려 주세요.', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
-    ru: { kicker: 'ПОКУПКА ЗА БАЛЛЫ', title: 'Обрабатываем покупку', note: 'Дождитесь завершения обработки на этом экране.', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
+    ja: { balanceChecking: '最新の残高を確認しています…', balanceLabel: '保有ポイント', balanceError: '最新のポイント残高を確認できませんでした。時間をおいて再度お試しください。', kicker: 'ポイント購入', title: '購入処理中...', note: '完了までこの画面でお待ちください。', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
+    en: { balanceChecking: 'Checking your latest balance…', balanceLabel: 'Points balance', balanceError: 'Unable to check your latest points balance. Please try again later.', kicker: 'POINT PURCHASE', title: 'Processing your purchase', note: 'Please stay on this screen until processing finishes.', error: 'Unable to confirm the result. Please check your activity history.' },
+    zh: { balanceChecking: '正在查询最新余额…', balanceLabel: '持有积分', balanceError: '无法查询最新积分余额。请稍后重试。', kicker: '积分购买', title: '正在处理购买', note: '处理完成前请在此页面等待。', error: '无法确认处理结果。请查看使用记录。' },
+    'zh-TW': { balanceChecking: '正在查詢最新餘額…', balanceLabel: '持有積分', balanceError: '無法查詢最新積分餘額。請稍後重試。', kicker: '積分購買', title: '正在處理購買', note: '處理完成前請在此頁面等候。', error: '無法確認處理結果。請查看使用紀錄。' },
+    ko: { balanceChecking: '최신 잔액을 확인하고 있습니다…', balanceLabel: '보유 포인트', balanceError: '최신 포인트 잔액을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.', kicker: '포인트 구매', title: '구매를 처리하고 있습니다', note: '처리가 완료될 때까지 이 화면에서 기다려 주세요.', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
+    ru: { balanceChecking: 'Проверяем актуальный баланс…', balanceLabel: 'Баланс баллов', balanceError: 'Не удалось проверить актуальный баланс баллов. Повторите попытку позже.', kicker: 'ПОКУПКА ЗА БАЛЛЫ', title: 'Обрабатываем покупку', note: 'Дождитесь завершения обработки на этом экране.', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
 };
 
 function startPointPurchasePresentation(price) {
@@ -63,6 +63,10 @@ function startPointPurchasePresentation(price) {
     });
     gId('purchaseProcessingKicker').textContent = text.kicker;
     title.textContent = text.title;
+    const image = gId('purchaseProcessingImage');
+    image.src = els.previewImage.currentSrc || els.previewImage.src;
+    image.alt = currentContentData.title || '';
+    gId('purchaseProcessingBalance').textContent = text.balanceChecking;
     gId('purchaseProcessingItem').textContent = currentContentData.title || '';
     gId('purchaseProcessingPrice').textContent = `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
     gId('purchaseProcessingNote').textContent = text.note;
@@ -1101,6 +1105,11 @@ async function buyItemWithPoints(contentId, price) {
     pointPurchasePending = true;
     const thisRequestId = currentAuthRequestId;
     const t = TRANSLATIONS[CURRENT_LANG];
+    const processingText = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
+    const purchaseUserId = currentUser.userId;
+    const showLatestBalance = points => {
+        gId('purchaseProcessingBalance').textContent = `${processingText.balanceLabel}: ${points.toLocaleString(CURRENT_LANG)} pt`;
+    };
     let presentation;
     const spinnerHtml = `<span class="loading-spinner" style="border-top-color:currentColor; width:18px; height:18px; border-width:2px; margin:0;"></span>`;
     
@@ -1109,7 +1118,21 @@ async function buyItemWithPoints(contentId, price) {
     
     try {
         presentation = startPointPurchasePresentation(price);
-        const userPts = parseInt(String(currentUser.points).replace(/[^0-9]/g, ''), 10) || 0;
+        const account = await safeFetch({ type: 'get_account_details', lang: CURRENT_LANG, _t: Date.now() });
+        if (thisRequestId !== currentAuthRequestId || !currentUser ||
+            String(currentUser.userId) !== String(purchaseUserId)) return;
+        const userPts = Number(account?.points);
+        if (!account?.success || String(account.userId) !== String(purchaseUserId) ||
+            account.points == null || String(account.points).trim() === '' ||
+            !Number.isSafeInteger(userPts) || userPts < 0) {
+            throw new Error('Purchase balance unavailable');
+        }
+        currentUser.points = userPts;
+        updateAccountUI();
+        showLatestBalance(userPts);
+        window.dispatchEvent(new CustomEvent('points-balance-refreshed', {
+            detail: { userId: purchaseUserId, points: userPts }
+        }));
         if (userPts < price) {
             await presentation.waitForMinimum();
             if (thisRequestId === currentAuthRequestId) showPurchaseError(userPts, price);
@@ -1129,6 +1152,7 @@ async function buyItemWithPoints(contentId, price) {
         if (data.success) {
             currentUser.points = data.remainingPoints;
             updateAccountUI();
+            showLatestBalance(Number(data.remainingPoints));
             
             // ★サーバーから最新の履歴を取得（今買ったアイテムが history[0] に入ります）
             await fetchUserHistory(); 
@@ -1216,7 +1240,7 @@ async function buyItemWithPoints(contentId, price) {
         if (thisRequestId !== currentAuthRequestId) return;
         els.errorCodeText.textContent = generateErrorCode();
         els.errorTime.textContent = currentAuthTime;
-        els.errorMessage.textContent = (POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja).error;
+        els.errorMessage.textContent = e.message === 'Purchase balance unavailable' ? processingText.balanceError : processingText.error;
         els.errorInfoBox.style.display = 'none';
         els.btnErrorClose.style.width = '100%';
         els.phasePreview.style.display = 'none';
