@@ -14,9 +14,10 @@
 }
 #purchaseProcessingSymbol[hidden] { display: none; }
 #purchaseProcessingSymbol { display: inline-flex; align-items: center; font-size: 28px; line-height: 1; }
-.purchase-processing[data-stage="complete"] #purchaseProcessingSymbol { color: #16a34a; }
-.purchase-processing[data-stage="failed"] #purchaseProcessingSymbol { color: #dc2626; }
-.purchase-processing-label { display: inline-flex; align-items: baseline; }
+.purchase-processing[data-state="success"] #purchaseProcessingSymbol { color: #16a34a; }
+.purchase-processing[data-state="error"] #purchaseProcessingSymbol { color: #dc2626; }
+.purchase-processing-label { display: inline-flex; align-items: baseline; min-width: 0; }
+#purchaseProcessingTitleText { min-width: 0; }
 #purchaseProcessingDots { display: inline-block; width: 1.2em; }
 #purchaseProcessingDots[hidden] { display: none; }
 .purchase-processing-body { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 30px; flex: 1; min-height: 0; }
@@ -62,6 +63,24 @@
 @media (prefers-reduced-motion: reduce) {
   .purchase-processing-track span { animation: none; }
 }
+
+
+/* Code checks use the input sheet; redemption keeps the existing content preview layout. */
+.purchase-processing[data-presentation="code-check"] { justify-content: center; padding: 40px; }
+.purchase-processing[data-presentation="code-check"] .purchase-processing-body { display: none; }
+.purchase-processing[data-presentation="code-check"] #purchaseProcessingTitle { margin: 0 0 48px; font-size: clamp(16px, 4vw, 26px); }
+.purchase-processing[data-presentation="code-redeem"] .purchase-processing-price,
+.purchase-processing[data-presentation="code-redeem"] .purchase-processing-balance { display: none; }
+.purchase-processing[data-state="error"] .purchase-processing-track span {
+  background: linear-gradient(90deg, #dc2626, #f87171, #dc2626);
+  box-shadow: 0 0 12px rgba(220, 38, 38, .65);
+}
+.purchase-processing[data-stage="passed"] .purchase-processing-track,
+.purchase-processing[data-stage="passed"] .purchase-processing-track span {
+  width: 100%; animation: none; background: #16a34a;
+  box-shadow: 0 0 12px rgba(22, 163, 74, .65);
+}
+.purchase-processing[data-stage="failed"] .purchase-processing-track span { background: #dc2626; }
 
 /* --- FONT FACE DEFINITIONS --- */
 @font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
