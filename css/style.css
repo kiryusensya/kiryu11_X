@@ -19,6 +19,7 @@
 .purchase-processing-label { display: inline-flex; align-items: baseline; min-width: 0; }
 #purchaseProcessingTitleText { min-width: 0; }
 #purchaseProcessingDots { display: inline-block; width: 1.2em; }
+#purchaseProcessingDots, #codeCheckDots { text-align: left; direction: ltr; white-space: nowrap; flex-shrink: 0; }
 #purchaseProcessingDots[hidden] { display: none; }
 .purchase-processing-body { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 30px; flex: 1; min-height: 0; }
 .purchase-processing-art { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
