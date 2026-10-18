@@ -2150,7 +2150,10 @@ async function performAuth(code, mode = 'check') {
     const fail = async data => {
         if (mode === 'redeem') {
             const failedStage = getCodeAuthErrorCode(data) === '1011' ? 'granting' : 'license';
-            if (failedStage === 'granting') await presentation.advance('granting');
+            if (failedStage === 'granting') {
+                await presentation.advance('valid');
+                await presentation.advance('granting');
+            }
             await presentation.advance(`${failedStage}-error`);
             await presentation.advance('finalizing-error');
         }
