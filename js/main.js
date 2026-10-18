@@ -45,7 +45,7 @@ const POINT_PURCHASE_TEXT = {
 
 const CODE_AUTH_TEXT = {
     ja: { checking: 'アクティベーションコード確認中', processing: '認証処理中', license: 'ライセンス確認中', valid: '有効', granting: 'アカウントへ付与中', finalizing: '最終処理中', passed: '通過', complete: '完了', failed: '失敗', network: '通信エラーが発生しました。時間をおいて再度お試しください。' },
-    en: { checking: 'Checking Activation Code', processing: 'Processing Activation', license: 'Checking license', valid: 'Valid', granting: 'Adding to your Account', finalizing: 'Finalizing', passed: 'Passed', complete: 'Complete', failed: 'Failed', network: 'A communication error occurred. Please try again later.' },
+    en: { checking: 'Checking activation code', processing: 'Processing activation', license: 'Checking license', valid: 'Valid', granting: 'Adding to your account', finalizing: 'Finalizing', passed: 'Passed', complete: 'Complete', failed: 'Failed', network: 'A communication error occurred. Please try again later.' },
     zh: { checking: '正在检查激活码', processing: '正在处理激活', license: '正在检查许可证', valid: '有效', granting: '正在添加到帐户', finalizing: '正在完成处理', passed: '通过', complete: '完成', failed: '失败', network: '发生通信错误。请稍后重试。' },
     'zh-TW': { checking: '正在檢查啟用碼', processing: '正在處理啟用', license: '正在檢查授權', valid: '有效', granting: '正在加入帳戶', finalizing: '正在完成處理', passed: '通過', complete: '完成', failed: '失敗', network: '發生通訊錯誤。請稍後重試。' },
     ko: { checking: '활성화 코드 확인 중', processing: '인증 처리 중', license: '라이선스 확인 중', valid: '유효', granting: '계정에 추가 중', finalizing: '최종 처리 중', passed: '통과', complete: '완료', failed: '실패', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' },
@@ -2150,7 +2150,10 @@ async function performAuth(code, mode = 'check') {
     const fail = async data => {
         if (mode === 'redeem') {
             const failedStage = getCodeAuthErrorCode(data) === '1011' ? 'granting' : 'license';
-            if (failedStage === 'granting') await presentation.advance('granting');
+            if (failedStage === 'granting') {
+                await presentation.advance('valid');
+                await presentation.advance('granting');
+            }
             await presentation.advance(`${failedStage}-error`);
             await presentation.advance('finalizing-error');
         }
