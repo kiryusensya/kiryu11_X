@@ -111,8 +111,7 @@ function startPointPurchasePresentation(price, options = {}) {
     panel.dataset.presentation = options.mode || 'purchase';
     setStage(options.initialStage || 'processing');
     const image = gId('purchaseProcessingImage');
-    if (options.mode === 'code-check') image.removeAttribute('src');
-    else image.src = els.previewImage.currentSrc || els.previewImage.src;
+    image.src = els.previewImage.currentSrc || els.previewImage.src;
     const itemTitle = options.mode === 'code-redeem'
         ? currentContentData.detailedTitle || currentContentData.message || ''
         : currentContentData.title || '';
@@ -122,7 +121,7 @@ function startPointPurchasePresentation(price, options = {}) {
     gId('purchaseProcessingImageTitle').textContent = itemTitle;
     gId('purchaseProcessingPrice').textContent = options.mode ? '' : `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
     const sheetRect = container.getBoundingClientRect();
-    const actionsRect = (options.mode === 'code-check' ? els.confirm : els.phasePreview.querySelector('.modal-btn-row')).getBoundingClientRect();
+    const actionsRect = els.phasePreview.querySelector('.modal-btn-row').getBoundingClientRect();
     panel.style.setProperty('--purchase-actions-left', `${(actionsRect.left - sheetRect.left) / sheetRect.width * 100}%`);
     panel.style.setProperty('--purchase-actions-top', `${(actionsRect.top - sheetRect.top) / sheetRect.height * 100}%`);
     panel.style.setProperty('--purchase-actions-width', `${actionsRect.width / sheetRect.width * 100}%`);
@@ -1904,6 +1903,115 @@ function showMobileItemDetail(item, isNewRedeem = false) {
     try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
 }
 
+// Keep the input form visible while checking; only its heading and button change.
+function startCodeCheckPresentation(text) {
+    const phase = els.phaseInput;
+    const heading = phase.querySelector('.phase-input-title');
+    const originalChildren = [...heading.childNodes];
+    const originalStyle = heading.getAttribute('style');
+    const originalAttributes = Object.fromEntries(['aria-live', 'aria-atomic', 'tabindex'].map(name => [name, heading.getAttribute(name)]));
+    const originalButtonLabel = els.confirm.getAttribute('aria-label');
+    const headingStyle = getComputedStyle(heading);
+    const fontSize = parseFloat(headingStyle.fontSize);
+    const align = headingStyle.textAlign;
+    const height = heading.offsetHeight;
+    const from = { width: els.modalCon.offsetWidth, height: els.modalCon.offsetHeight };
+    const inertElements = [];
+    const symbol = document.createElement('span');
+    symbol.id = 'codeCheckSymbol';
+    symbol.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.style.cssText = 'display:inline-flex;align-items:baseline;white-space:nowrap;flex-shrink:0;';
+    const title = document.createElement('span');
+    title.id = 'codeCheckTitleText';
+    const dots = document.createElement('span');
+    dots.id = 'codeCheckDots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.style.width = '1.2em';
+    label.append(title, dots);
+    heading.replaceChildren(symbol, label);
+    Object.assign(heading.style, { display: 'flex', alignItems: 'center', justifyContent: align === 'left' ? 'flex-start' : 'center', gap: '6px', width: '100%', height: `${height}px`, flexShrink: '0', outline: 'none' });
+    heading.setAttribute('aria-live', 'polite');
+    heading.setAttribute('aria-atomic', 'true');
+    heading.setAttribute('tabindex', '-1');
+    els.confirm.innerHTML = '<span class="loading-spinner" aria-hidden="true" style="border-top-color:currentColor;width:18px;height:18px;border-width:2px;margin:0;"></span>';
+    els.confirm.setAttribute('aria-label', text.checking);
+    let stageStartedAt, dotsTimer;
+    const hold = () => new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + POINT_PURCHASE_STAGE_MS - performance.now())));
+    const setStage = stage => {
+        stageStartedAt = performance.now();
+        phase.dataset.checkStage = stage;
+        title.textContent = text[stage];
+        clearInterval(dotsTimer);
+        const checking = stage === 'checking';
+        symbol.hidden = checking;
+        symbol.style.color = stage === 'passed' ? '#16a34a' : '#dc2626';
+        symbol.innerHTML = stage === 'passed'
+            ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
+            : checking ? '' : '⚠';
+        dots.hidden = !checking;
+        dots.textContent = checking ? '.' : '';
+        heading.style.fontSize = `${fontSize}px`;
+        const available = heading.clientWidth - (checking ? 0 : symbol.getBoundingClientRect().width + 6);
+        heading.style.fontSize = `${Math.min(fontSize, fontSize * available / Math.max(1, label.getBoundingClientRect().width))}px`;
+        if (checking) {
+            let count = 1;
+            dotsTimer = setInterval(() => { count = count % 3 + 1; dots.textContent = '.'.repeat(count); }, 300);
+        }
+    };
+    const preventKeys = event => {
+        if (['Escape', 'Esc', 'Tab'].includes(event.key)) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.key === 'Tab') heading.focus();
+        }
+    };
+    phase.addEventListener('keydown', preventKeys);
+    for (let current = phase; current.parentElement && current !== document.body; current = current.parentElement) {
+        for (const sibling of current.parentElement.children) {
+            if (sibling !== current) { inertElements.push([sibling, sibling.inert]); sibling.inert = true; }
+        }
+    }
+    setStage('checking');
+    heading.focus();
+    return {
+        hold,
+        advance: async stage => { await hold(); setStage(stage); },
+        finish: async () => {
+            clearInterval(dotsTimer);
+            const container = els.modalCon;
+            const transition = container.style.transition;
+            let resize, reveal;
+            try {
+                if (els.phasePreview.style.display !== 'none') {
+                    container.style.transition = 'none';
+                    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340;
+                    const timing = { duration, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' };
+                    resize = container.animate([{ width: `${from.width}px`, height: `${from.height}px` }, { width: `${container.offsetWidth}px`, height: `${container.offsetHeight}px` }], timing);
+                    reveal = els.phasePreview.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+                    await Promise.all([resize.finished, reveal.finished]);
+                }
+            } finally {
+                resize?.cancel();
+                reveal?.cancel();
+                container.style.transition = transition;
+                heading.replaceChildren(...originalChildren);
+                if (originalStyle === null) heading.removeAttribute('style');
+                else heading.setAttribute('style', originalStyle);
+                for (const [name, value] of Object.entries(originalAttributes)) {
+                    if (value === null) heading.removeAttribute(name);
+                    else heading.setAttribute(name, value);
+                }
+                if (originalButtonLabel === null) els.confirm.removeAttribute('aria-label');
+                else els.confirm.setAttribute('aria-label', originalButtonLabel);
+                delete phase.dataset.checkStage;
+                phase.removeEventListener('keydown', preventKeys);
+                inertElements.forEach(([element, wasInert]) => { element.inert = wasInert; });
+            }
+        }
+    };
+}
+
 function getCodeAuthErrorCode(data) {
     const message = String(data?.message || '').toLowerCase();
     if (message.includes('used') || message.includes('使用済')) return '1013';
@@ -2051,11 +2159,8 @@ async function performAuth(code, mode = 'check') {
     els.btnPreviewRedeem.disabled = true;
     if (mode === 'redeem') currentAuthTime = getFormattedCurrentTime(CURRENT_LANG);
     try {
-        presentation = startPointPurchasePresentation(null, {
-            mode: mode === 'check' ? 'code-check' : 'code-redeem',
-            initialStage: mode === 'check' ? 'checking' : 'processing',
-            text
-        });
+        presentation = mode === 'check' ? startCodeCheckPresentation(text)
+            : startPointPurchasePresentation(null, { mode: 'code-redeem', text });
         // Invalid formats receive the same visual check, without sending a request.
         if (mode === 'check' && !isValidFormat) {
             await fail({ message: 'Invalid code' });
