@@ -32,21 +32,33 @@ let currentAuthTime = "";
 const POINT_PURCHASE_MIN_DISPLAY_MS = 3600;
 const POINT_PURCHASE_STAGE_MS = 900;
 let pointPurchasePending = false;
+let codeAuthPending = false;
 const POINT_PURCHASE_TEXT = {
-    ja: { balanceChecking: '最新の残高を確認しています…', balanceLabel: '保有ポイント', balanceError: '最新のポイント残高を確認できませんでした。時間をおいて再度お試しください。', title: '購入処理中', fetching: 'ポイント取得中', consuming: 'ポイント消費中', complete: '完了', failed: '失敗', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
-    en: { balanceChecking: 'Checking your latest balance…', balanceLabel: 'Points balance', balanceError: 'Unable to check your latest points balance. Please try again later.', title: 'Processing purchase', fetching: 'Fetching points', consuming: 'Spending points', complete: 'Complete', failed: 'Failed', error: 'Unable to confirm the result. Please check your activity history.' },
-    zh: { balanceChecking: '正在查询最新余额…', balanceLabel: '持有积分', balanceError: '无法查询最新积分余额。请稍后重试。', title: '正在处理购买', fetching: '正在获取积分', consuming: '正在扣除积分', complete: '完成', failed: '失败', error: '无法确认处理结果。请查看使用记录。' },
-    'zh-TW': { balanceChecking: '正在查詢最新餘額…', balanceLabel: '持有積分', balanceError: '無法查詢最新積分餘額。請稍後重試。', title: '正在處理購買', fetching: '正在取得積分', consuming: '正在扣除積分', complete: '完成', failed: '失敗', error: '無法確認處理結果。請查看使用紀錄。' },
-    ko: { balanceChecking: '최신 잔액을 확인하고 있습니다…', balanceLabel: '보유 포인트', balanceError: '최신 포인트 잔액을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.', title: '구매 처리 중', fetching: '포인트 조회 중', consuming: '포인트 사용 중', complete: '완료', failed: '실패', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
-    ru: { balanceChecking: 'Проверяем актуальный баланс…', balanceLabel: 'Баланс баллов', balanceError: 'Не удалось проверить актуальный баланс баллов. Повторите попытку позже.', title: 'Обработка покупки', fetching: 'Проверка баллов', consuming: 'Списание баллов', complete: 'Завершено', failed: 'Ошибка', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
+    ja: { balanceChecking: '最新の残高を確認しています…', balanceLabel: '保有ポイント', balanceError: '最新のポイント残高を確認できませんでした。時間をおいて再度お試しください。', title: '購入処理中', fetching: 'ポイント取得中', consuming: 'ポイント消費中', finalizing: '最終処理中', complete: '完了', failed: '失敗', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
+    en: { balanceChecking: 'Checking your latest balance…', balanceLabel: 'Points balance', balanceError: 'Unable to check your latest points balance. Please try again later.', title: 'Processing purchase', fetching: 'Fetching points', consuming: 'Spending points', finalizing: 'Finalizing', complete: 'Complete', failed: 'Failed', error: 'Unable to confirm the result. Please check your activity history.' },
+    zh: { balanceChecking: '正在查询最新余额…', balanceLabel: '持有积分', balanceError: '无法查询最新积分余额。请稍后重试。', title: '正在处理购买', fetching: '正在获取积分', consuming: '正在扣除积分', finalizing: '正在完成处理', complete: '完成', failed: '失败', error: '无法确认处理结果。请查看使用记录。' },
+    'zh-TW': { balanceChecking: '正在查詢最新餘額…', balanceLabel: '持有積分', balanceError: '無法查詢最新積分餘額。請稍後重試。', title: '正在處理購買', fetching: '正在取得積分', consuming: '正在扣除積分', finalizing: '正在完成處理', complete: '完成', failed: '失敗', error: '無法確認處理結果。請查看使用紀錄。' },
+    ko: { balanceChecking: '최신 잔액을 확인하고 있습니다…', balanceLabel: '보유 포인트', balanceError: '최신 포인트 잔액을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.', title: '구매 처리 중', fetching: '포인트 조회 중', consuming: '포인트 사용 중', finalizing: '최종 처리 중', complete: '완료', failed: '실패', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
+    ru: { balanceChecking: 'Проверяем актуальный баланс…', balanceLabel: 'Баланс баллов', balanceError: 'Не удалось проверить актуальный баланс баллов. Повторите попытку позже.', title: 'Обработка покупки', fetching: 'Проверка баллов', consuming: 'Списание баллов', finalizing: 'Завершение обработки', complete: 'Завершено', failed: 'Ошибка', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
 };
 
-function startPointPurchasePresentation(price) {
+
+const CODE_AUTH_TEXT = {
+    ja: { checking: 'アクティベーションコード確認中', processing: '認証処理中', license: 'ライセンス確認中', valid: '有効', granting: 'アカウントへ付与中', finalizing: '最終処理中', passed: '通過', complete: '完了', failed: '失敗', network: '通信エラーが発生しました。時間をおいて再度お試しください。' },
+    en: { checking: 'Checking activation code', processing: 'Processing activation', license: 'Checking license', valid: 'Valid', granting: 'Adding to your account', finalizing: 'Finalizing', passed: 'Passed', complete: 'Complete', failed: 'Failed', network: 'A communication error occurred. Please try again later.' },
+    zh: { checking: '正在检查激活码', processing: '正在处理激活', license: '正在检查许可证', valid: '有效', granting: '正在添加到帐户', finalizing: '正在完成处理', passed: '通过', complete: '完成', failed: '失败', network: '发生通信错误。请稍后重试。' },
+    'zh-TW': { checking: '正在檢查啟用碼', processing: '正在處理啟用', license: '正在檢查授權', valid: '有效', granting: '正在加入帳戶', finalizing: '正在完成處理', passed: '通過', complete: '完成', failed: '失敗', network: '發生通訊錯誤。請稍後重試。' },
+    ko: { checking: '활성화 코드 확인 중', processing: '인증 처리 중', license: '라이선스 확인 중', valid: '유효', granting: '계정에 추가 중', finalizing: '최종 처리 중', passed: '통과', complete: '완료', failed: '실패', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' },
+    ru: { checking: 'Проверка кода активации', processing: 'Обработка активации', license: 'Проверка лицензии', valid: 'Действительна', granting: 'Добавление в аккаунт', finalizing: 'Завершение обработки', passed: 'Проверка пройдена', complete: 'Завершено', failed: 'Ошибка', network: 'Ошибка связи. Повторите попытку позже.' }
+};
+
+// Shared presentation only; API responses determine every success/error branch.
+function startPointPurchasePresentation(price, options = {}) {
     const panel = gId('purchaseProcessingDialog');
     const container = els.modalCon;
-    const text = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
+    const text = options.text || POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
     const startedAt = performance.now();
-    const previousSize = { width: container.style.width, height: container.style.height };
+    const previousSize = { width: container.style.width, height: container.style.height, transition: container.style.transition };
     const size = { width: container.offsetWidth, height: container.offsetHeight };
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inertElements = [];
@@ -61,9 +73,12 @@ function startPointPurchasePresentation(price) {
         stage = next;
         stageStartedAt = performance.now();
         panel.dataset.stage = next;
-        titleText.textContent = next === 'processing' ? text.title : text[next];
+        const isError = next === 'failed' || next.endsWith('-error');
+        const isSuccess = ['complete', 'passed', 'valid'].includes(next);
+        panel.dataset.state = isError ? 'error' : isSuccess ? 'success' : '';
+        titleText.textContent = text[next.replace(/-error$/, '')] || text.title;
         clearInterval(dotsTimer);
-        dots.hidden = ['complete', 'failed'].includes(next);
+        dots.hidden = ['complete', 'failed', 'passed', 'valid'].includes(next);
         dots.textContent = dots.hidden ? '' : '.';
         if (!dots.hidden) {
             let count = 1;
@@ -72,10 +87,10 @@ function startPointPurchasePresentation(price) {
                 dots.textContent = '.'.repeat(count);
             }, 300);
         }
-        symbol.hidden = !['complete', 'failed'].includes(next);
-        symbol.innerHTML = next === 'complete'
+        symbol.hidden = !isError && !isSuccess;
+        symbol.innerHTML = isSuccess
             ? '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
-            : next === 'failed' ? '⚠' : '';
+            : isError ? '⚠' : '';
     };
     const advance = async next => {
         if (stage === next) return;
@@ -93,16 +108,21 @@ function startPointPurchasePresentation(price) {
         duration: reducedMotion ? 0 : duration,
         easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both'
     });
-    setStage('processing');
+    panel.dataset.presentation = options.mode || 'purchase';
+    setStage(options.initialStage || 'processing');
     const image = gId('purchaseProcessingImage');
-    image.src = els.previewImage.currentSrc || els.previewImage.src;
-    image.alt = currentContentData.title || '';
-    gId('purchaseProcessingBalance').textContent = text.balanceChecking;
-    gId('purchaseProcessingItem').textContent = currentContentData.title || '';
-    gId('purchaseProcessingImageTitle').textContent = currentContentData.title || '';
-    gId('purchaseProcessingPrice').textContent = `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
+    if (options.mode === 'code-check') image.removeAttribute('src');
+    else image.src = els.previewImage.currentSrc || els.previewImage.src;
+    const itemTitle = options.mode === 'code-redeem'
+        ? currentContentData.detailedTitle || currentContentData.message || ''
+        : currentContentData.title || '';
+    image.alt = itemTitle;
+    gId('purchaseProcessingBalance').textContent = text.balanceChecking || '';
+    gId('purchaseProcessingItem').textContent = itemTitle;
+    gId('purchaseProcessingImageTitle').textContent = itemTitle;
+    gId('purchaseProcessingPrice').textContent = options.mode ? '' : `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
     const sheetRect = container.getBoundingClientRect();
-    const actionsRect = els.phasePreview.querySelector('.modal-btn-row').getBoundingClientRect();
+    const actionsRect = (options.mode === 'code-check' ? els.confirm : els.phasePreview.querySelector('.modal-btn-row')).getBoundingClientRect();
     panel.style.setProperty('--purchase-actions-left', `${(actionsRect.left - sheetRect.left) / sheetRect.width * 100}%`);
     panel.style.setProperty('--purchase-actions-top', `${(actionsRect.top - sheetRect.top) / sheetRect.height * 100}%`);
     panel.style.setProperty('--purchase-actions-width', `${actionsRect.width / sheetRect.width * 100}%`);
@@ -127,9 +147,11 @@ function startPointPurchasePresentation(price) {
     entry.finished.then(() => entry.cancel(), () => {});
     return {
         advance,
+        hold: () => delayUntil(stageStartedAt + POINT_PURCHASE_STAGE_MS),
         settle: success => {
             if (!terminalPromise) terminalPromise = (async () => {
                 if (stage !== 'consuming') await advance('consuming');
+                if (success) await advance('finalizing');
                 await advance(success ? 'complete' : 'failed');
                 await delayUntil(stageStartedAt + POINT_PURCHASE_STAGE_MS);
                 await delayUntil(startedAt + POINT_PURCHASE_MIN_DISPLAY_MS);
@@ -138,6 +160,8 @@ function startPointPurchasePresentation(price) {
         },
         finish: async () => {
             clearInterval(dotsTimer);
+            // Measure the actual destination size, without competing CSS size transitions.
+            container.style.transition = 'none';
             let exit, resize, reveal;
             try {
                 exit = animate(panel, [
@@ -153,7 +177,7 @@ function startPointPurchasePresentation(price) {
                 const to = { width: container.offsetWidth, height: container.offsetHeight };
                 container.style.width = `${from.width}px`;
                 container.style.height = `${from.height}px`;
-                const result = [els.phaseSuccess, els.phaseError, els.phasePreview]
+                const result = [els.phaseSuccess, els.phaseError, els.phasePreview, els.phaseInput]
                     .find(element => element.style.display !== 'none');
                 resize = animate(container, [
                     { width: `${from.width}px`, height: `${from.height}px` },
@@ -171,6 +195,7 @@ function startPointPurchasePresentation(price) {
                 container.style.width = previousSize.width;
                 container.style.height = previousSize.height;
                 [entry, exit, resize, reveal].forEach(animation => animation?.cancel());
+                container.style.transition = previousSize.transition;
                 panel.removeEventListener('keydown', preventKeys);
                 inertElements.forEach(([element, wasInert]) => { element.inert = wasInert; });
             }
@@ -1060,7 +1085,7 @@ function showPurchaseError(userPts, price) {
 }
 
 function showPurchasePreview(item, price) {
-    if (pointPurchasePending) return;
+    if (pointPurchasePending || codeAuthPending) return;
     const t = TRANSLATIONS[CURRENT_LANG];
     currentAuthRequestId++;
     currentContentData = { ...item }; 
@@ -1112,7 +1137,7 @@ function showPurchasePreview(item, price) {
 }
   
 async function buyItemWithPoints(contentId, price) {
-    if (pointPurchasePending || !currentUser) return;
+    if (pointPurchasePending || codeAuthPending || !currentUser) return;
     pointPurchasePending = true;
     const thisRequestId = currentAuthRequestId;
     const t = TRANSLATIONS[CURRENT_LANG];
@@ -1408,6 +1433,7 @@ function updateLanguage(lang){
 }
 
 async function openAuthModal(){ 
+  if (pointPurchasePending || codeAuthPending) return;
   const loadingOverlay = document.getElementById('authLoadingOverlay');
 
   if (currentUser) {
@@ -1427,6 +1453,7 @@ async function openAuthModal(){
     }
   }
 
+  if (pointPurchasePending || codeAuthPending) return;
   // BANされていなければ本来のモーダルを開く
   els.authModal.classList.add('active'); 
   els.modalCon.classList.add('is-input-wide'); 
@@ -1435,7 +1462,7 @@ async function openAuthModal(){
 }
 
 function closeAuthModal(){ 
-  if (pointPurchasePending) return;
+  if (pointPurchasePending || codeAuthPending) return;
   els.authModal.classList.remove('active'); 
   setTimeout(()=> { 
       els.modalCon.classList.remove('is-wide'); 
@@ -1444,6 +1471,7 @@ function closeAuthModal(){
 }
 
 function resetAuthModal(){
+  if (pointPurchasePending || codeAuthPending) return;
   currentAuthRequestId++; 
   els.phaseInput.style.display = 'flex'; els.phaseInput.style.opacity = '1';
   els.phasePreview.style.display = 'none'; els.phasePreview.style.opacity = '0';
@@ -1876,293 +1904,216 @@ function showMobileItemDetail(item, isNewRedeem = false) {
     try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
 }
 
-async function performAuth(code, mode = 'check') {
-  const t = TRANSLATIONS[CURRENT_LANG];
-  const thisRequestId = currentAuthRequestId;
-  
-  const safeCode = formatCodeInput(code);
-  if (mode === 'check') {
-      // 12桁(4-4-4), 16桁(4-4-4-4), 25桁(5-5-5-5-5) のいずれかに完全一致するかチェック
-      const isValidFormat = /^([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}|[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}|[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5})$/.test(safeCode);
+function getCodeAuthErrorCode(data) {
+    const message = String(data?.message || '').toLowerCase();
+    if (message.includes('used') || message.includes('使用済')) return '1013';
+    if (data?.isAlreadyOwned || message.includes('owned') || message.includes('所有')) return '1011';
+    if (message.includes('invalid code') || message.includes('not found') || message.includes('無効') || message.includes('code is required')) return '1012';
+    return '5000';
+}
 
-      if (!isValidFormat) {
-          // ボタンの状態をリセット
-          els.code.disabled = false; 
-          els.confirm.disabled = false;
-          els.confirm.textContent = t.modal_btn_auth;
-
-         // 翻訳テキストを取得し、"<br>"を境目に配列として分割する
-          const fullMsg = t.invalid_code_format || "無効です。<br>コードのフォーマット方式は以下のとおりです:";
-          const msgParts = fullMsg.split("<br>"); 
-          
-          const baseMsg = msgParts[0]; // 前半：「無効です。」（各言語）
-          const pcDescText = msgParts[1] || ""; // 後半：「フォーマット方式は...」（各言語）
-          
-          // スマートフォン版は前半（baseMsg）のみ表示
-          const mobileErrorHtml = `<span style="color:#FF3B30; font-size:13px; font-weight:700; line-height:1.5;">${baseMsg}</span>`;
-          
-          // PC版は前半＋後半＋フォーマット例 をすべて繋げて表示
-          const pcErrorHtml = `<span style="color:#FF3B30; font-size:13px; font-weight:700; line-height:1.5;">${baseMsg}<br>${pcDescText}<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>`;
-
-          // PC版・スマホ版それぞれの説明文エリアに、出し分けたエラー表示を上書き
-          if (els.pcInputDesc) els.pcInputDesc.innerHTML = pcErrorHtml;
-          if (els.mobileInputDesc) els.mobileInputDesc.innerHTML = mobileErrorHtml;
-
-          return; // ここで処理を中断し、サーバー(GAS)にはリクエストを送らない
-      }
-  }
-  const spinnerHtml = `<span class="loading-spinner" style="border-top-color:currentColor; width:18px; height:18px; border-width:2px; margin:0;"></span>`;
-
-  if (mode === 'check') {
-    if(!safeCode) return;
-    els.code.disabled = true; els.confirm.disabled = true;
-    els.confirm.innerHTML = spinnerHtml;
-  } else if (mode === 'redeem') {
-    els.btnPreviewRedeem.disabled = true;
-    els.btnPreviewRedeem.innerHTML = `${spinnerHtml}`;
-    currentAuthTime = getFormattedCurrentTime(CURRENT_LANG);
-  }
-
-  try {
-    // 修正：code と userId を正しくバックエンドに送信します
-    const d = await safeFetch({
-        type: mode === 'check' ? 'check' : 'redeem',
-        userId: currentUser ? currentUser.userId : null,
-        code: safeCode, 
-        lang: CURRENT_LANG,
-        app_tier: 'enterprise', // ★ここを追加！エンタープライズ版からのアクセスであることを明示
-        _t: Date.now()
+function showCodeAuthPhase(phase) {
+    [els.phaseInput, els.phasePreview, els.phaseSuccess, els.phaseError].forEach(element => {
+        element.style.display = element === phase ? 'flex' : 'none';
+        element.style.opacity = element === phase ? '1' : '0';
     });
+}
 
-    if (thisRequestId !== currentAuthRequestId) return;
+function showCodeCheckError(message, invalidFormat = false) {
+    const t = TRANSLATIONS[CURRENT_LANG];
+    if (invalidFormat) {
+        const [base, description = ''] = (t.invalid_code_format || '無効です。<br>コードのフォーマット方式は以下のとおりです:').split('<br>');
+        if (els.pcInputDesc) els.pcInputDesc.innerHTML = `<span style="color:#FF3B30;font-size:13px;font-weight:700;line-height:1.5;">${base}<br>${description}<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>`;
+        if (els.mobileInputDesc) els.mobileInputDesc.innerHTML = `<span style="color:#FF3B30;font-size:13px;font-weight:700;line-height:1.5;">${base}</span>`;
+    } else {
+        const code = getCodeAuthErrorCode({ message });
+        const text = code === '1013' ? t.msg_used : code === '1012' ? t.msg_invalid : t.msg_error;
+        const errorHtml = `<span style="color:#FF3B30;font-size:14px;font-weight:700;">${escapeHTML(text)}</span>`;
+        if (els.pcInputDesc) els.pcInputDesc.innerHTML = errorHtml;
+        if (els.mobileInputDesc) els.mobileInputDesc.innerHTML = errorHtml;
+    }
+    showCodeAuthPhase(els.phaseInput);
+}
 
-    if (mode === 'check') {
-      if (d.success) {
-        currentContentData = {
-            bundleLabel: d.bundleLabel || "Unknown Bundle",
-            message: d.message || "Unknown Message",
-            detailedTitle: d.detailedTitle || "Unknown Title",
-            detailedDesc: d.detailedDesc || "",
-            imageUrl: d.imageUrl || "https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg",
-            buttonLabel: d.buttonLabel,
-            downloadLabel: d.downloadLabel
-        };
-        
-        els.confirm.innerHTML = `<i data-lucide="check"></i>`;
-        try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
-        await new Promise(r => setTimeout(r, 600));
-        if (thisRequestId !== currentAuthRequestId) return;
-        
-        els.previewImage.src = escapeHTML(currentContentData.imageUrl);
-        els.previewTitleUnderImg.textContent = currentContentData.message;
-        els.previewTitle.textContent = currentContentData.detailedTitle;
-        
-        if (currentContentData.detailedDesc) {
-            els.previewWarningText.innerHTML = escapeHTML(currentContentData.detailedDesc).replace(/\n/g, '<br>');
-            els.previewWarningBox.style.display = 'flex';
-        } else {
-            els.previewWarningText.innerHTML = "";
-            els.previewWarningBox.style.display = 'none';
+function showCodeRedeemError(data) {
+    const t = TRANSLATIONS[CURRENT_LANG];
+    const text = CODE_AUTH_TEXT[CURRENT_LANG] || CODE_AUTH_TEXT.ja;
+    const code = getCodeAuthErrorCode(data);
+    let main = text.network;
+    let sub = data.message || '';
+    if (code === '1013') {
+        main = t.error_used_msg || t.msg_used;
+        sub = '';
+    } else if (code === '1011') {
+        main = t.error_owned_msg || '既に所有しているようです。';
+        sub = window.innerWidth <= 768
+            ? t.msg_already_owned_mobile || 'ストアからコンテンツを選択してダウンロードしてください。'
+            : t.error_owned_sub || '左ライブラリメニューからコンテンツを選択してダウンロードしてください。';
+    } else if (code === '1012') {
+        main = t.msg_invalid;
+    }
+    els.errorCodeText.innerHTML = `<a href="error.html?code=${code}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${code}</a>`;
+    els.errorMessage.textContent = main;
+    els.errorTime.textContent = currentAuthTime;
+    els.errorSubMessage.textContent = sub;
+    els.errorInfoBox.style.display = sub ? 'flex' : 'none';
+    els.btnErrorClose.style.flex = 'none';
+    els.btnErrorClose.style.width = '100%';
+    showCodeAuthPhase(els.phaseError);
+}
+
+function showCodeContentPreview(data, code) {
+    const t = TRANSLATIONS[CURRENT_LANG];
+    currentContentData = {
+        bundleLabel: data.bundleLabel || 'Unknown Bundle',
+        message: data.message || 'Unknown Message',
+        detailedTitle: data.detailedTitle || 'Unknown Title',
+        detailedDesc: data.detailedDesc || '',
+        imageUrl: data.imageUrl || 'https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg',
+        buttonLabel: data.buttonLabel,
+        downloadLabel: data.downloadLabel
+    };
+    els.previewImage.src = currentContentData.imageUrl;
+    els.previewTitleUnderImg.textContent = currentContentData.message;
+    els.previewTitle.textContent = currentContentData.detailedTitle;
+    els.previewWarningText.innerHTML = escapeHTML(currentContentData.detailedDesc).replace(/\n/g, '<br>');
+    els.previewWarningBox.style.display = currentContentData.detailedDesc ? 'flex' : 'none';
+    els.modalCon.classList.add('is-wide');
+    const newButton = els.btnPreviewRedeem.cloneNode(true);
+    els.btnPreviewRedeem.parentNode.replaceChild(newButton, els.btnPreviewRedeem);
+    els.btnPreviewRedeem = newButton;
+    newButton.disabled = true; // Unlock only after the presentation has finished.
+    newButton.textContent = t.btn_continue;
+    newButton.addEventListener('click', event => {
+        event.preventDefault();
+        performAuth(code, 'redeem');
+    });
+    showCodeAuthPhase(els.phasePreview);
+}
+
+function showCodeRedeemSuccess(data, code) {
+    const t = TRANSLATIONS[CURRENT_LANG];
+    if (data.isPointMode) {
+        els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title')
+            .forEach(element => { element.textContent = t.success_pt_title || 'ポイントチャージ完了'; });
+        const label = els.phaseSuccess.querySelector('.modal-label');
+        if (label) label.textContent = (t.success_pt_msg || '追加されました。').replace('%s', data.message);
+        els.successImage.src = currentContentData.imageUrl;
+        els.successTitleUnderImg.textContent = data.message;
+        els.successBundleName.textContent = currentContentData.message || data.message;
+        els.successMessageText.textContent = '';
+    } else if (window.innerWidth <= 768) {
+        showMobileItemDetail({
+            code, title: data.bundleLabel || data.message, message: data.message,
+            imageUrl: data.imageUrl || currentContentData.imageUrl, url: data.actionUrl,
+            releaseDateIso: data.releaseDateIso, expireDateIso: data.expireDateIso,
+            buttonLabel: data.buttonLabel, downloadLabel: data.downloadLabel, icon: data.btnIcon
+        }, true);
+        return;
+    } else {
+        els.successImage.src = currentContentData.imageUrl;
+        els.successTitleUnderImg.textContent = currentContentData.message;
+        els.successBundleName.textContent = currentContentData.bundleLabel;
+        els.successMessageText.innerHTML = t.success_msg_box.replace(/\n/g, '<br>');
+        if (currentUser?.history?.length) updateHeroView(currentUser.history[0], true);
+    }
+    els.successTime.textContent = currentAuthTime;
+    els.btnSuccessClose.style.flex = 'none';
+    els.btnSuccessClose.style.width = '100%';
+    els.btnSuccessDownload.style.display = 'none';
+    showCodeAuthPhase(els.phaseSuccess);
+}
+
+async function performAuth(code, mode = 'check') {
+    if (pointPurchasePending || codeAuthPending || !['check', 'redeem'].includes(mode)) return;
+    codeAuthPending = true;
+    const t = TRANSLATIONS[CURRENT_LANG];
+    const text = CODE_AUTH_TEXT[CURRENT_LANG] || CODE_AUTH_TEXT.ja;
+    const thisRequestId = currentAuthRequestId;
+    const safeCode = formatCodeInput(code);
+    const isValidFormat = /^([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}|[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}|[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5})$/.test(safeCode);
+    let presentation;
+    const fail = async data => {
+        if (mode === 'redeem') {
+            const failedStage = getCodeAuthErrorCode(data) === '1011' ? 'granting' : 'license';
+            if (failedStage === 'granting') await presentation.advance('granting');
+            await presentation.advance(`${failedStage}-error`);
+            await presentation.advance('finalizing-error');
         }
-        
-        els.modalCon.classList.add('is-wide');
-        els.phaseInput.style.opacity = '0';
-        setTimeout(() => {
-          if (thisRequestId !== currentAuthRequestId) return;
-          els.phaseInput.style.display = 'none';
-          els.phasePreview.style.display = 'flex';
-          setTimeout(() => els.phasePreview.style.opacity = '1', 50);
-        }, 400);
-        
-        els.btnPreviewRedeem.disabled = false;
-        els.btnPreviewRedeem.innerHTML = t.btn_continue;
-        const newBtn = els.btnPreviewRedeem.cloneNode(true);
-        els.btnPreviewRedeem.parentNode.replaceChild(newBtn, els.btnPreviewRedeem);
-        els.btnPreviewRedeem = newBtn;
-        els.btnPreviewRedeem.addEventListener('click', (e) => { 
-            e.preventDefault();
-            performAuth(safeCode, 'redeem'); 
+        await presentation.advance('failed');
+        await presentation.hold();
+        if (thisRequestId !== currentAuthRequestId) return;
+        if (mode === 'check') showCodeCheckError(data.message, !isValidFormat);
+        else showCodeRedeemError(data);
+    };
+    els.code.disabled = true;
+    els.confirm.disabled = true;
+    els.btnPreviewRedeem.disabled = true;
+    if (mode === 'redeem') currentAuthTime = getFormattedCurrentTime(CURRENT_LANG);
+    try {
+        presentation = startPointPurchasePresentation(null, {
+            mode: mode === 'check' ? 'code-check' : 'code-redeem',
+            initialStage: mode === 'check' ? 'checking' : 'processing',
+            text
         });
-      } else { throw new Error(d.message); }
-    } else if (mode === 'redeem') {
-      if (d.success) { 
-        if (d.isPointMode) {
-            fetchUserHistory();
-            const successTops = els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title');
-            successTops.forEach(el => el.textContent = t.success_pt_title || "ポイントチャージ完了");
-            const label = els.phaseSuccess.querySelector('.modal-label');
-            if(label) label.textContent = (t.success_pt_msg || "追加されました。").replace('%s', d.message);
-            
-            els.successImage.src = escapeHTML(currentContentData.imageUrl) || "https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg";
-            els.successTitleUnderImg.textContent = d.message;
-            els.successBundleName.textContent = currentContentData.message || d.message;
-            els.successMessageText.innerHTML = "";
-            els.successTime.textContent = currentAuthTime;
-
-            els.btnSuccessClose.style.flex = "none";
-            els.btnSuccessClose.style.width = "100%";
-            els.btnSuccessDownload.style.display = "none";
-
-            els.phasePreview.style.opacity = '0';
-            setTimeout(() => {
-                if (thisRequestId !== currentAuthRequestId) return;
-                els.phasePreview.style.display = 'none';
-                els.phaseSuccess.style.display = 'flex';
-                setTimeout(() => els.phaseSuccess.style.opacity = '1', 50);
-            }, 400);
+        // Invalid formats receive the same visual check, without sending a request.
+        if (mode === 'check' && !isValidFormat) {
+            await fail({ message: 'Invalid code' });
             return;
         }
-
-        await saveUnlockedItemLocal(d, safeCode);
-        if(window.innerWidth <= 768) {
-           const item = {
-             title: d.bundleLabel || d.message,
-             message: d.message,
-             imageUrl: d.imageUrl,
-             url: d.actionUrl,
-             releaseDateIso: d.releaseDateIso,
-             buttonLabel: d.buttonLabel,
-             icon: d.btnIcon
-           };
-           showMobileItemDetail(item, true); 
+        if (mode === 'redeem') await presentation.advance('license');
+        const data = await safeFetch({
+            type: mode, userId: currentUser ? currentUser.userId : null,
+            code: safeCode, lang: CURRENT_LANG, app_tier: 'enterprise', _t: Date.now()
+        });
+        if (thisRequestId !== currentAuthRequestId) return;
+        if (!data.success) {
+            await fail(data);
+            return;
+        }
+        if (mode === 'check') {
+            await presentation.advance('passed');
+            await presentation.hold();
+            if (thisRequestId === currentAuthRequestId) showCodeContentPreview(data, safeCode);
         } else {
-           els.successImage.src = escapeHTML(currentContentData.imageUrl);
-           els.successTitleUnderImg.textContent = currentContentData.message;
-           els.successBundleName.textContent = currentContentData.bundleLabel;
-           els.successMessageText.innerHTML = t.success_msg_box.replace(/\n/g, '<br>');
-           els.successTime.textContent = currentAuthTime;
-           
-           els.phasePreview.style.opacity = '0';
-           setTimeout(() => {
-             if (thisRequestId !== currentAuthRequestId) return;
-             els.phasePreview.style.display = 'none';
-             els.phaseSuccess.style.display = 'flex';
-             setTimeout(() => els.phaseSuccess.style.opacity = '1', 50);
-           }, 400);
-
-           if (currentUser.history.length > 0) {
-              updateHeroView(currentUser.history[0], true); 
-           }
-        }
-      } else {
-        try {
-            if(typeof lucide !== 'undefined') lucide.createIcons();
-            
-            let errorMainText = "";
-            let errorSubText = "";
-            let showInfoBox = true;
-            let specificErrorCode = generateErrorCode(); 
-            
-            const msg = d.message || "";
-            // 修正：使用済み判定を所有判定より先に持ってきて正しく振り分ける
-            if (msg === "This code has already been used." || msg.includes("使用済") || msg.includes("used")) {
-                errorMainText = t.error_used_msg || t.msg_used;
-                errorSubText = "";
-                specificErrorCode = "1013"; 
-                els.btnErrorClose.style.flex = "none";
-                els.btnErrorClose.style.width = "100%";
-                showInfoBox = false;
-            } else if (d.isAlreadyOwned || msg === "Already owned" || msg.includes("所有") || msg.includes("owned")) {
-                errorMainText = t.error_owned_msg || "既に所有しているようです。";
-                errorSubText = window.innerWidth <= 768 ? (t.msg_already_owned_mobile || "ストアからコンテンツを選択してダウンロードしてください。") : (t.error_owned_sub || "左ライブラリメニューからコンテンツを選択してダウンロードしてください。");
-                specificErrorCode = "1011"; 
-                els.btnErrorClose.style.flex = "none";
-                els.btnErrorClose.style.width = "100%";
-            } else if (msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("not found")) {
-                errorMainText = t.msg_invalid || "コードが無効です";
-                errorSubText = msg;
-                specificErrorCode = "1012"; 
-                els.btnErrorClose.style.flex = "none";
-                els.btnErrorClose.style.width = "100%";
+            await presentation.advance('valid');
+            await presentation.advance('granting');
+            // The redeem API has confirmed the grant; update local data before the final phase.
+            if (data.isPointMode) {
+                if (currentUser && Number.isSafeInteger(Number(data.remainingPoints))) {
+                    currentUser.points = Number(data.remainingPoints);
+                    updateAccountUI();
+                }
+                await fetchUserHistory();
             } else {
-                errorMainText = t.msg_error;
-                errorSubText = msg;
-                els.btnErrorClose.style.flex = "none";
-                els.btnErrorClose.style.width = "100%";
-                showInfoBox = errorSubText ? true : false;
+                await saveUnlockedItemLocal(data, safeCode);
             }
-            
-            els.errorCodeText.innerHTML = `<a href="error.html?code=${specificErrorCode}" target="_blank" style="color: inherit; text-decoration: underline;">${specificErrorCode}</a>`;
-            els.errorTime.textContent = currentAuthTime;
-            
-            els.errorMessage.textContent = errorMainText;
-            if(showInfoBox && errorSubText) {
-                els.errorSubMessage.innerHTML = escapeHTML(errorSubText).replace(/\n/g, '<br>');
-                els.errorInfoBox.style.display = 'flex';
-            } else {
-                els.errorSubMessage.innerHTML = "";
-                els.errorInfoBox.style.display = 'none';
-            }
-        } catch(err) {
-            console.error("UI Update Error", err);
-            els.errorMessage.textContent = t.msg_error;
-        } finally {
-            els.phasePreview.style.opacity = '0';
-            setTimeout(() => {
-              if (thisRequestId !== currentAuthRequestId) return;
-              els.phasePreview.style.display = 'none';
-              els.phaseError.style.display = 'flex';
-              setTimeout(() => els.phaseError.style.opacity = '1', 50);
-            }, 400);
+            await presentation.advance('finalizing');
+            await presentation.advance('complete');
+            await presentation.hold();
+            if (thisRequestId === currentAuthRequestId) showCodeRedeemSuccess(data, safeCode);
         }
-      }
-    }
-  } catch (e) {
-    console.error("Auth Error:", e);
-    if (thisRequestId !== currentAuthRequestId) return;
-
-    let serverMessage = e.message || "";
-    
-    if (mode === 'check') {
-       els.code.disabled = false; 
-       els.confirm.disabled = false; 
-       els.confirm.textContent = t.modal_btn_auth;
-       
-       let errorDisplay = t.msg_error; 
-       const lowMsg = serverMessage.toLowerCase();
-       if (lowMsg.includes("used")) {
-           errorDisplay = t.msg_used;
-       } else if (lowMsg.includes("invalid") || lowMsg.includes("not found") || lowMsg.includes("code is required")) {
-           errorDisplay = t.msg_invalid;
-       }
-
-       const errorHtml = `<span style="color:#FF3B30; font-size:14px; font-weight:700;">${errorDisplay}</span>`;
-       if (els.pcInputDesc) els.pcInputDesc.innerHTML = errorHtml;
-       if (els.mobileInputDesc) els.mobileInputDesc.innerHTML = errorHtml;
-       
-    } else {
-       els.btnPreviewRedeem.disabled = false;
-       els.btnPreviewRedeem.innerHTML = t.btn_continue;
-       
-       const lowMsg = serverMessage.toLowerCase();
-       let specificErrorCode = generateErrorCode();
-        if (lowMsg.includes("invalid") || lowMsg.includes("not found")) {
-            specificErrorCode = "1012";
-        } else if (lowMsg.includes("already owned") || lowMsg.includes("owned")) {
-            specificErrorCode = "1011";
-        } else if (lowMsg.includes("used")) {
-            specificErrorCode = "1013";
+    } catch (error) {
+        console.error('Auth processing error:', error);
+        if (thisRequestId === currentAuthRequestId) {
+            if (presentation) await fail({ message: 'Network error' });
+            else if (mode === 'check') showCodeCheckError('Network error');
+            else showCodeRedeemError({ message: 'Network error' });
         }
-        
-        // ★修正: エラーコードをリンク化
-       els.errorCodeText.innerHTML = `<a href="error.html?code=${specificErrorCode}" target="_blank" style="color: inherit; text-decoration: underline;">${specificErrorCode}</a>`;
-       els.errorTime.textContent = currentAuthTime;
-       
-       els.errorMessage.textContent = t.msg_invalid;
-       els.errorSubMessage.textContent = serverMessage;
-       els.errorInfoBox.style.display = 'block';
-       
-       els.btnErrorClose.style.flex = "none";
-       els.btnErrorClose.style.width = "100%";
-       
-       els.phasePreview.style.opacity = '0';
-       setTimeout(() => {
-         els.phasePreview.style.display = 'none';
-         els.phaseError.style.display = 'flex';
-         setTimeout(() => els.phaseError.style.opacity = '1', 50);
-       }, 400);
+    } finally {
+        try { await presentation?.finish(); }
+        catch (error) { console.error('Auth transition failed:', error); }
+        codeAuthPending = false;
+        els.code.disabled = false;
+        els.confirm.disabled = false;
+        els.confirm.textContent = t.modal_btn_auth;
+        els.btnPreviewRedeem.disabled = false;
+        els.btnPreviewRedeem.textContent = t.btn_continue;
+        if (els.phaseError.style.display !== 'none') els.btnErrorClose.focus();
+        else if (els.phaseSuccess.style.display !== 'none') els.btnSuccessClose.focus();
+        else if (els.phasePreview.style.display !== 'none') els.btnPreviewRedeem.focus();
+        else els.code.focus();
     }
-  }
 }
   
 function setHeroButtonState(state, forceUnlock = false) {
