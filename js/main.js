@@ -2154,7 +2154,6 @@ async function performAuth(code, mode = 'check') {
                 await presentation.advance('valid');
                 await presentation.advance('granting');
                 await presentation.advance('owned-error');
-                await presentation.advance('granting-error');
             } else {
                 const reason = { '1013': 'used', '1012': 'invalid', '5000': 'connection' }[errorCode] || 'connection';
                 await presentation.advance(`${reason}-error`);
