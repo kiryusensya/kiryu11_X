@@ -1949,6 +1949,12 @@ function startCodeCheckPresentation(text) {
         symbol.innerHTML = stage === 'passed'
             ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
             : checking ? '' : '⚠';
+        if (!checking) {
+            const buttonIcon = stage === 'passed' ? symbol.innerHTML
+                : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.1A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
+            els.confirm.innerHTML = `<span aria-hidden="true" style="display:inline-flex;align-items:center;color:#fff;">${buttonIcon}</span>`;
+            els.confirm.setAttribute('aria-label', text[stage]);
+        }
         dots.hidden = !checking;
         dots.textContent = checking ? '.' : '';
         heading.style.fontSize = `${fontSize}px`;
