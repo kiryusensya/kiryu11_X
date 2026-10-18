@@ -65,10 +65,7 @@
 }
 
 
-/* Code checks use the input sheet; redemption keeps the existing content preview layout. */
-.purchase-processing[data-presentation="code-check"] { justify-content: center; padding: 40px; }
-.purchase-processing[data-presentation="code-check"] .purchase-processing-body { display: none; }
-.purchase-processing[data-presentation="code-check"] #purchaseProcessingTitle { margin: 0 0 48px; font-size: clamp(16px, 4vw, 26px); }
+/* Redemption keeps the existing content preview layout. */
 .purchase-processing[data-presentation="code-redeem"] .purchase-processing-price,
 .purchase-processing[data-presentation="code-redeem"] .purchase-processing-balance { display: none; }
 .purchase-processing[data-state="error"] .purchase-processing-track span {
