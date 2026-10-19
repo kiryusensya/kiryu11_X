@@ -243,8 +243,9 @@ button, input, textarea, a { font-family: var(--font-stack); }
 .spotlight-hover:hover::before { opacity: 1; }
 .spotlight-hover > * { position: relative; z-index: 1; }
 </style>
+<link rel="stylesheet" href="css/site-header.css">
 </head>
-<body>
+<body class="support-brand-header">
 
 <canvas id="particleCanvas" width="1125" height="605"></canvas>
 
@@ -283,11 +284,12 @@ button, input, textarea, a { font-family: var(--font-stack); }
                 <i data-lucide="menu"></i>
             </button>
             <div class="rgl-brand">
-                <span data-translate="brand_name">kiryu11 X</span>
+                <span class="site-brand-label"><a class="site-brand-link" href="https://kiryu11-x.vercel.app" data-translate="brand_name">kiryu11 X</a><span class="site-brand-separator" aria-hidden="true">|</span><a class="site-brand-link" href="https://kiryu11-x.vercel.app/support">Support</a></span>
                 <div class="brand-header-actions">
                     <button class="theme-pill" id="themeToggle" type="button" aria-label="テーマを切り替える">
                         <i data-lucide="moon"></i>
                     </button>
+                    <a class="theme-pill header-account-button" id="supportAccountToggle" href="support.html#account-page" aria-label="アカウント詳細 / Account details" title="アカウント詳細 / Account details"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></a>
                 </div>
             </div>
         </div>
