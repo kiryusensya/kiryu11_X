@@ -322,6 +322,7 @@
     @media (max-width: 400px) { .metrics { grid-template-columns: 1fr; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
   </style>
+<link rel="stylesheet" href="css/site-header.css">
 </head>
 <body>
   <div class="liquid-background" aria-hidden="true"><div class="blob one"></div><div class="blob two"></div><div class="blob three"></div></div>
@@ -329,7 +330,7 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="管理メニュー">
       <div class="brand-row">
-        <div class="brand"><span class="brand-mark">K</span><span class="brand-copy">kiryu11 X|S<small>MANAGEMENT CONSOLE</small></span></div>
+        <div class="brand"><span class="brand-mark">K</span><span class="brand-copy"><a class="site-brand-link" href="https://kiryu11-x.vercel.app">kiryu11 X</a>|S<small>MANAGEMENT CONSOLE</small></span></div>
       </div>
       <nav class="sidebar-nav" id="sidebarNav">
         <button class="nav-item active" type="button" data-tab="create"><i data-lucide="user-plus"></i><span>個人識別子発行</span></button>
