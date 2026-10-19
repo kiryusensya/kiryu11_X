@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test:support": "node tests/support-api.test.cjs"
+  },
   "dependencies": {
     "next": "latest",
     "react": "latest",
