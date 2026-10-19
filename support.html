@@ -545,13 +545,14 @@ button, input, textarea, a { font-family: var(--font-stack); }
     <main class="rgl-main">
 
         <div class="support-content">
+            <p id="supportNotice" class="support-notice" role="status" aria-live="polite" hidden></p>
+            <div id="supportHomeView" class="support-home-view">
             <div class="page-title-area">
-                <h1 class="page-title" data-translate="page_title">Support Center</h1>
+                <h1 class="page-title" id="supportHomeTitle" tabindex="-1" data-translate="page_title">Support Center</h1>
                 <div class="page-sub" data-translate="page_sub">Select a service to connect</div>
             </div>
 
             <section id="supportAccountSummary" class="support-profile" aria-label="Support account"></section>
-            <p id="supportNotice" class="support-notice" role="status" aria-live="polite" hidden></p>
             <div class="bento-grid">
                 <a href="error.html" class="bento-card card-large-left spotlight-hover" style="text-decoration: none;">
                     <i data-lucide="search" class="card-icon" style="color:#007DFF; width:60px; height:60px;"></i>
@@ -565,6 +566,10 @@ button, input, textarea, a { font-family: var(--font-stack); }
                     <div class="card-desc" data-translate="desc_contact_short">チケットを送信・返信を確認</div>
                 </button>
             </div>
+            </div>
+            <section id="account-page" class="support-account-page" aria-labelledby="supportAccountTitle" hidden>
+             <header class="support-account-page-head"><div><div class="support-account-kicker">SUPPORT ACCOUNT</div><h1 id="supportAccountTitle" tabindex="-1" data-support-i18n="accountTitle"></h1></div><button type="button" class="support-button secondary" id="supportBack" data-support-i18n="back"></button></header>
+             <section id="supportAccountIdentity" class="support-profile" aria-label="Support account"></section>
             <section id="supportWorkspace" class="support-workspace" hidden>
              <div class="support-workspace-head"><h2 data-support-i18n="accountTitle"></h2><button type="button" class="support-button secondary" id="supportRefresh" data-support-i18n="refresh"></button></div>
              <div class="support-tabs" role="tablist" aria-label="Support account">
@@ -574,6 +579,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
               <button type="button" id="supportTab-redemptions" role="tab" aria-controls="supportPanel" data-view="redemptions" data-support-i18n="redemptions"></button>
              </div>
              <div id="supportPanel" role="tabpanel" tabindex="0"></div>
+            </section>
             </section>
         </div>
     </main>
