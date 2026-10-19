@@ -11,6 +11,15 @@ const pageOf = value => value === undefined ? 0 : Number(value);
 const pageValid = value => Number.isSafeInteger(value) && value >= 0 && value <= 50000;
 const unavailable = (res, fail) => fail(res, 503, 'Support storage is unavailable.', { error: 'support_unavailable' });
 
+async function withOwnerIdentifiers(db, tickets) {
+  if (!tickets?.length) return [];
+  const ids = [...new Set(tickets.map(ticket => ticket.user_id))];
+  const { data, error } = await db.from('users').select('id,email').in('id', ids);
+  if (error) throw new Error('Support owner lookup unavailable.');
+  const identifiers = new Map((data || []).map(user => [user.id, user.email]));
+  return tickets.map(ticket => ({ ...ticket, identifier: identifiers.get(ticket.user_id) || null }));
+}
+
 export async function recordSupportSearch(db, userId, code, lang, found, message) {
   if (!userId) return true;
   try {
@@ -72,7 +81,7 @@ export async function handleSupport({ type, params, req, res, db, userId, isAdmi
         query = query.eq('status', params.status);
       }
       const { data, error, count } = await query.order('updated_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + pageSize);
-      if (error) unavailable(res, fail); else sendPage(data, 'tickets', count);
+      if (error) unavailable(res, fail); else sendPage(staff ? await withOwnerIdentifiers(db, data) : data, 'tickets', count);
       return true;
     }
     if (type === 'support_create_ticket') {
@@ -92,7 +101,7 @@ export async function handleSupport({ type, params, req, res, db, userId, isAdmi
     if (!ticket) { fail(res, 404, 'Ticket not found.', { error: 'not_found' }); return true; }
     if (type === 'support_ticket') {
       const { data, error } = await db.from('support_ticket_messages').select('id,author_role,body,created_at').eq('ticket_id', ticketId).order('created_at', { ascending: true }).order('id', { ascending: true }).range(offset, offset + pageSize);
-      if (error) unavailable(res, fail); else json(res, 200, { success: true, ticket, messages: (data || []).slice(0, pageSize), page, hasMore: (data || []).length > pageSize });
+      if (error) unavailable(res, fail); else json(res, 200, { success: true, ticket: staff ? (await withOwnerIdentifiers(db, [ticket]))[0] : ticket, messages: (data || []).slice(0, pageSize), page, hasMore: (data || []).length > pageSize });
       return true;
     }
     if (type === 'support_reply') {
