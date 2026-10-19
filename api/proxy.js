@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { handleSupport, recordSupportSearch, SUPPORT_WRITES } from '../server/support-service.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
@@ -855,7 +856,7 @@ async function handler(req, res) {
     const mutationTypes = new Set([
       'register', 'change_password', 'user_logout', 'admin_logout', 'admin_create_user', 'admin_reset_password',
       'admin_ban_user', 'admin_set_points', 'admin_set_tier', 'admin_delete_user', 'admin_revoke_content',
-      'admin_save_content', 'admin_create_code', 'admin_reset_code', 'purchase', 'redeem'
+      'admin_save_content', 'admin_create_code', 'admin_reset_code', 'purchase', 'redeem', ...SUPPORT_WRITES
     ]);
     const cookieAuthenticated = Boolean(cookies[ADMIN_SESSION_COOKIE] || cookies[SESSION_COOKIE]);
     if (cookieAuthenticated && mutationTypes.has(type)) {
@@ -874,7 +875,7 @@ async function handler(req, res) {
 
     const userAgent = asString(req.headers['user-agent'], 500) || 'unknown';
     const ignoredLogActions = new Set(['get_history', 'error_search', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
-    if (!ignoredLogActions.has(type)) {
+    if (!ignoredLogActions.has(type) && !type.startsWith('support_')) {
       const targetCode = ['check', 'redeem'].includes(type) ? asString(params.code || params.key, 120) :
         type === 'get_birthday_card' ? asString(params.key, 120) : null;
       try {
@@ -884,6 +885,8 @@ async function handler(req, res) {
         }]);
       } catch (error) { console.error('Access log write failed:', error?.message || error); }
     }
+
+    if (await handleSupport({ type, params, req, res, db: supabase, userId: authUserId, isAdmin, json, fail, suffix: languageSuffix(params.lang), tierLabel: accountTypeLabel })) return;
 
     if (type.startsWith('admin_')) {
       if (!isAdmin || !authUserId) return fail(res, 401, '管理者権限がありません。');
@@ -1003,11 +1006,16 @@ async function handler(req, res) {
       const code = asString(params.code, 100);
       if (!code) return fail(res, 200, 'Code is required');
       const { data, error } = await supabase.from('errors').select('*').eq('code', code).maybeSingle();
-      if (error || !data) return fail(res, 200, 'Error code not found');
+      if (error) return fail(res, 503, 'Error search unavailable.');
+      if (!data) {
+        const historySaved = await recordSupportSearch(supabase, authUserId, code, params.lang, false, '');
+        return fail(res, 200, 'Error code not found', { historySaved });
+      }
       const suffix = languageSuffix(params.lang);
       const column = suffix === 'zh-TW' ? 'zh_TW' : suffix;
       const errorMessage = data[column] || data.ja || data.message || 'エラー詳細が見つかりません。';
-      return json(res, 200, { success: true, code: data.code, errorMessage });
+      const historySaved = await recordSupportSearch(supabase, authUserId, code, params.lang, true, errorMessage);
+      return json(res, 200, { success: true, code: data.code, errorMessage, historySaved });
     }
 
     if (type === 'download') {
@@ -1052,31 +1060,8 @@ async function handler(req, res) {
       return json(res, 200, { success: true, embedUrl });
     }
 
-    if (type === 'get_support_links') {
-      const { data, error } = await supabase.from('support_links').select('*').eq('is_active', true).order('sort_order', { ascending: true });
-      if (error) return fail(res, 500, 'リンクの取得に失敗しました。');
-      return json(res, 200, { success: true, links: data || [] });
-    }
-
-    if (type === 'auth_instagram') {
-      const username = asString(params.username, 100).replace(/^@/, '');
-      if (!username || !/^[a-zA-Z0-9._]{1,30}$/.test(username)) return fail(res, 200, 'ユーザー名を入力してください。');
-      const { data: blocked, error } = await supabase.from('blocked_instagram_users').select('username,reason').ilike('username', username).maybeSingle();
-      if (error) return fail(res, 500, '認証情報を確認できませんでした。');
-      if (blocked) {
-        if (isAdmin) await writeAudit(authUserId, 'INSTAGRAM_AUTH_BLOCKED', username, { status: 'blocked', reason: blocked.reason || null });
-        return fail(res, 403, 'このアカウントからのアクセスは制限されています。', { reason: blocked.reason || null });
-      }
-      const suppliedTarget = asString(params.targetUrl, 1000);
-      let redirectUrl = 'https://ig.me/m/your_support_account';
-      if (suppliedTarget) {
-        try {
-          const candidate = new URL(suppliedTarget);
-          if (candidate.protocol === 'https:' && ['ig.me', 'www.instagram.com', 'instagram.com'].includes(candidate.hostname.toLowerCase())) redirectUrl = candidate.toString();
-        } catch {}
-      }
-      if (isAdmin) await writeAudit(authUserId, 'INSTAGRAM_AUTH_SUCCESS', username, { status: 'passed' });
-      return json(res, 200, { success: true, redirectUrl });
+    if (['get_support_links', 'auth_instagram'].includes(type)) {
+      return fail(res, 410, 'Contact support through a ticket.', { error: 'support_contact_retired', supportPath: '/support.html?view=new' });
     }
 
     if (type === 'get_available') {
