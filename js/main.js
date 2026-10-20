@@ -52,7 +52,10 @@ const CODE_AUTH_TEXT = {
     ru: { checking: 'Проверка кода активации', processing: 'Обработка активации', license: 'Проверка лицензии', valid: 'Действительна', granting: 'Добавление в аккаунт', finalizing: 'Завершение обработки', passed: 'Проверка пройдена', complete: 'Завершено', failed: 'Ошибка', used: 'Код использован', owned: 'Уже в аккаунте', invalid: 'Недействителен', connection: 'Ошибка подключения', network: 'Ошибка связи. Повторите попытку позже.' }
 };
 
-const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行"},"en":{"required":"You must own the main content to use this add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry"},"zh":{"required":"必须拥有主内容才能使用此附加内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试"},"zh-TW":{"required":"必須擁有主內容才能使用此附加內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도"},"ru":{"required":"Для этого дополнения необходимо владеть основным контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить"}};
+const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、次のコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行","requiredFallback":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。"},"en":{"required":"You must own the following content to use this add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry","requiredFallback":"You must own the main content to use this add-on."},"zh":{"required":"要使用此附加内容，必须拥有以下内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试","requiredFallback":"必须拥有主内容才能使用此附加内容。"},"zh-TW":{"required":"若要使用此附加內容，必須擁有以下內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試","requiredFallback":"必須擁有主內容才能使用此附加內容。"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 다음 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도","requiredFallback":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다."},"ru":{"required":"Для использования этого дополнения необходимо владеть следующим контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить","requiredFallback":"Для этого дополнения необходимо владеть основным контентом."}};
+function requiredParentTitle(data){const titles=data?.parentContentTitles;return String(titles?.[CURRENT_LANG]||titles?.ja||titles?.en||'').trim();}
+function parentRequirementLead(data){const copy=ADDON_TEXT[CURRENT_LANG]||ADDON_TEXT.ja;return requiredParentTitle(data)?copy.required:copy.requiredFallback;}
+function parentRequirementMessage(data){const title=requiredParentTitle(data);return parentRequirementLead(data)+(title?'\n- '+title:'');}
 const BUNDLE_LABEL = {"ja": "同梱内容", "en": "Included add-ons", "zh": "包含的附加内容", "zh-TW": "內含附加內容", "ko": "포함된 추가 콘텐츠", "ru": "Включённые дополнения"};
 function bundleDescription(data,description){return [description,data.includedAddons?.length?`${BUNDLE_LABEL[CURRENT_LANG]||BUNDLE_LABEL.ja}:\n${data.includedAddons.map(item=>'• '+item.title).join('\n')}`:''].filter(Boolean).join('\n\n');}
 for(const language of Object.keys(CODE_AUTH_TEXT)) CODE_AUTH_TEXT[language].parent = ADDON_TEXT[language].parent;
@@ -1299,7 +1302,7 @@ async function buyItemWithPoints(contentId, price) {
             els.btnErrorClose.style.flex = "none";
             els.btnErrorClose.style.width = "100%";
             
-            if(data.requiresParent){errorMainText=(ADDON_TEXT[CURRENT_LANG]||ADDON_TEXT.ja).required;errorSubText='';}
+            if(data.requiresParent){errorMainText=parentRequirementLead(data);errorSubText=requiredParentTitle(data)?'- '+requiredParentTitle(data):'';}
             els.errorMessage.textContent = errorMainText;
             if(showInfoBox && errorSubText) {
                 els.errorSubMessage.innerHTML = escapeHTML(errorSubText).replace(/\n/g, '<br>');
@@ -1663,7 +1666,7 @@ async function openManageModal(item) {
     const data = await safeFetch({type:'get_download_items',code:item.code,lang:CURRENT_LANG});
     if(version !== downloadManagerVersion || !els.manageModal.classList.contains('active') || currentUser?.userId !== userId) return;
     if(!data?.success){
-        els.manageContentList.textContent = data?.requiresParent ? copy.required : copy.unavailable;
+        els.manageContentList.textContent = data?.requiresParent ? parentRequirementMessage(data) : copy.unavailable;
         const retry = document.createElement('button');retry.className='btn-download-small';retry.textContent=copy.retry;retry.onclick=()=>openManageModal(item);els.manageContentList.appendChild(retry);return;
     }
     if(!Array.isArray(data.items)||!data.items.length){els.manageContentList.textContent=copy.unavailable;return;}
@@ -2147,7 +2150,7 @@ function showCodeRedeemError(data) {
         main = t.msg_invalid;
     }
     els.errorCodeText.innerHTML = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${code}</a>`;
-    if(data.requiresParent){main=(ADDON_TEXT[CURRENT_LANG]||ADDON_TEXT.ja).required;sub='';els.errorCodeText.textContent='PARENT_CONTENT_REQUIRED';}
+    if(data.requiresParent){main=parentRequirementLead(data);sub=requiredParentTitle(data)?'- '+requiredParentTitle(data):'';els.errorCodeText.textContent='PARENT_CONTENT_REQUIRED';}
     els.errorMessage.textContent = data.requiresParent ? main : errorSummary(code, main);
     els.errorTime.textContent = currentAuthTime;
     els.errorSubMessage.textContent = sub;
@@ -2252,7 +2255,7 @@ async function performAuth(code, mode = 'check') {
         await presentation.advance('failed');
         await presentation.hold();
         if (thisRequestId !== currentAuthRequestId) return;
-        if (mode === 'check') {showCodeCheckError(data.message, !isValidFormat);if(data.requiresParent){const copy=(ADDON_TEXT[CURRENT_LANG]||ADDON_TEXT.ja).required;[els.pcInputDesc,els.mobileInputDesc].filter(Boolean).forEach(n=>{const message=document.createElement('span');message.style.color='#FF3B30';message.textContent=copy;n.replaceChildren(message);});}} 
+        if (mode === 'check') {showCodeCheckError(data.message, !isValidFormat);if(data.requiresParent){const copy=parentRequirementMessage(data);[els.pcInputDesc,els.mobileInputDesc].filter(Boolean).forEach(n=>{const message=document.createElement('span');message.style.color='#FF3B30';message.style.whiteSpace='pre-line';message.style.overflowWrap='anywhere';message.textContent=copy;n.replaceChildren(message);});}} 
         else showCodeRedeemError(data);
     };
     els.code.disabled = true;
