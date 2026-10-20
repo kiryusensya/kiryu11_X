@@ -11,6 +11,10 @@
   @font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
   @font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff'); font-weight: 500; font-style: normal; }
   @font-face { font-family: 'HarmonyOS Sans'; src: url('assets/fonts/HarmonyOS_Sans_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+  @font-face { font-family: 'HarmonyOS Sans SC'; src: url('assets/fonts/HarmonyOS_SansSC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
+  @font-face { font-family: 'HarmonyOS Sans SC'; src: url('assets/fonts/HarmonyOS_SansSC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+  @font-face { font-family: 'HarmonyOS Sans TC'; src: url('assets/fonts/HarmonyOS_SansTC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
+  @font-face { font-family: 'HarmonyOS Sans TC'; src: url('assets/fonts/HarmonyOS_SansTC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
 
   /* --- THEME VARIABLES --- */
   :root { 
@@ -20,17 +24,26 @@
     --text-sub: #A0A0A0; 
     --danger: #FF3B30;
     --success: #04CF22;
-    --card-bg: #1c1c1c; /* Lampスタイル特有のダークな背景 */
+    --card-bg: rgba(30, 30, 30, 0.9);
+    --card-border: rgba(255, 255, 255, 0.15);
     --input-bg: rgba(255, 255, 255, 0.05);
     --font-stack: 'HarmonyOS Sans', 'Noto Sans JP', sans-serif;
   }
+  
+  :root:lang(ja) { --font-stack: 'HarmonyOS Sans', 'Noto Sans JP', sans-serif; }
+  :root:lang(zh) { --font-stack: 'HarmonyOS Sans', 'HarmonyOS Sans SC', sans-serif; }
+  :root:lang(zh-TW) { --font-stack: 'HarmonyOS Sans', 'HarmonyOS Sans TC', sans-serif; }
+  :root:lang(ko) { --font-stack: 'HarmonyOS Sans', 'Noto Sans KR', sans-serif; }
+  :root:lang(ru) { --font-stack: 'HarmonyOS Sans', sans-serif; }
+  :root:lang(en) { --font-stack: 'HarmonyOS Sans', sans-serif; }
 
   [data-theme="light"] {
-    --bg-color: #e0e0e0;
+    --bg-color: #F1F3F5;
     --text-main: #000000;
     --text-sub: #666666;
-    --card-bg: #f9f9f9;
-    --input-bg: rgba(0, 0, 0, 0.05);
+    --card-bg: rgba(255, 255, 255, 1);
+    --card-border: rgba(0, 0, 0, 0.15);
+    --input-bg: rgba(0, 0, 0, 0.03);
   }
 
   body { 
@@ -45,19 +58,18 @@
     overflow: hidden;
     transition: background-color 0.3s ease;
   }
-
   *, *::before, *::after {
-    box-sizing: border-box;
-  }
+  box-sizing: border-box;
+}
 
-  /* --- 上部コントロール --- */
+  /* 上部コントロール */
   .top-controls {
     position: absolute; top: 24px; right: 24px; z-index: 100;
     display: flex; gap: 12px; align-items: center;
   }
   .ctrl-btn {
     display: flex; align-items: center; justify-content: center; gap: 8px; 
-    background: var(--card-bg); border: 1px solid rgba(128,128,128,0.2);
+    background: var(--card-bg); border: 1px solid var(--card-border);
     height: 40px; border-radius: 50px; color: var(--text-main); font-size: 13px; font-weight: 700;
     cursor: pointer; transition: 0.2s; font-family: var(--font-stack);
   }
@@ -66,7 +78,7 @@
   .ctrl-btn.lang-trigger { padding: 0 16px; }
   .lang-menu {
     position: absolute; top: 100%; right: 0; margin-top: 8px; width: 140px; background: var(--card-bg);
-    border: 1px solid rgba(128,128,128,0.2); border-radius: 16px; 
+    border: 1px solid var(--card-border); border-radius: 16px; 
     box-shadow: 0 10px 40px rgba(0,0,0,0.3); list-style: none; padding: 6px; display: none;
   }
   .lang-menu.open { display: block; }
@@ -75,173 +87,62 @@
   }
   .lang-option:hover { background: rgba(128,128,128,0.15); }
 
-  /* =========================================
-     ★ Lamp Style (ネオングローボックス) ★
-     ========================================= */
-  .holder {
+  /* メインレイアウト */
+  .login-wrapper {
     position: relative;
     z-index: 10;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-  }
-
-  .box {
-    position: relative;
-    width: 380px;
-    height: 520px;
-    background: var(--card-bg);
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-  }
-
-  /* 回転する光のボーダーエフェクト */
-  .box::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 380px;
-    height: 520px;
-    background: linear-gradient(0deg, transparent, transparent, var(--primary), var(--primary), var(--primary));
-    z-index: 1;
-    transform-origin: bottom right;
-    animation: animate 6s linear infinite;
-  }
-  .box::after {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 380px;
-    height: 520px;
-    background: linear-gradient(0deg, transparent, transparent, var(--primary), var(--primary), var(--primary));
-    z-index: 1;
-    transform-origin: bottom right;
-    animation: animate 6s linear infinite;
-    animation-delay: -3s;
-  }
-
-  @keyframes animate {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-
-  /* 内側のフォーム背景 (光のボーダーを残すためのマスク) */
-  .box form {
-    position: absolute;
-    inset: 4px;
-    background: var(--card-bg);
-    padding: 50px 40px;
-    border-radius: 8px;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .box form h2 {
-    color: var(--primary);
-    font-weight: 800;
-    text-align: center;
-    letter-spacing: 0.1em;
-    margin: 0 0 10px 0;
-    font-size: 24px;
+    width: 90%;
+    max-width: 420px;
+    margin: 0 auto;
   }
   
-  .desc {
-    color: var(--text-sub);
-    font-size: 11px;
-    text-align: center;
-    margin-bottom: 20px;
-  }
-
-  /* =========================================
-     ★ Floating Input Box ★
-     ========================================= */
-  .inputBox {
-    position: relative;
-    width: 100%;
-    margin-top: 35px;
-  }
-  .inputBox input {
-    position: relative;
-    width: 100%;
-    padding: 20px 10px 10px;
-    background: transparent;
-    outline: none;
-    border: none;
-    box-shadow: none;
-    color: var(--text-main);
-    font-size: 1em;
-    letter-spacing: 0.05em;
-    transition: 0.5s;
-    z-index: 10;
-    font-family: var(--font-stack);
-  }
-  .inputBox span {
-    position: absolute;
-    left: 0;
-    padding: 20px 0px 10px;
-    pointer-events: none;
-    color: var(--text-sub);
-    font-size: 1em;
-    letter-spacing: 0.05em;
-    transition: 0.5s;
-    font-weight: 500;
-  }
-  /* required属性を利用して入力時・フォーカス時の挙動を制御 */
-  .inputBox input:valid ~ span,
-  .inputBox input:focus ~ span {
-    color: var(--primary);
-    font-size: 0.75em;
-    transform: translateY(-34px);
-  }
-  .inputBox i {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 2px;
-    background: var(--primary);
-    border-radius: 4px;
+  .login-card { 
+    background: var(--card-bg); 
+    border: 1px solid var(--card-border); 
+    border-radius: 24px; 
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
-    transition: 0.5s;
-    pointer-events: none;
-    opacity: 0.5;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
   }
-  .inputBox input:valid ~ i,
-  .inputBox input:focus ~ i {
-    height: 44px; /* 入力欄全体の背景色として広がるアニメーション */
-    opacity: 0.1;
-  }
-
-  /* リンク類 */
-  .links {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 20px;
-    margin-bottom: 30px;
-  }
-  .links a {
-    font-size: 12px;
-    color: var(--text-sub);
-    text-decoration: none;
-    transition: 0.2s;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-weight: 700;
-  }
-  .links a:hover {
-    color: var(--primary);
+  
+  .login-content {
+      padding: 40px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
   }
 
-  /* メッセージ (エラー等) */
-  .msg { 
-    font-size: 12px; font-weight: 700; min-height: 18px; text-align: center; color: var(--danger); font-family: var(--font-stack); margin-top: 5px;
+  /* PC向け 2カラムレイアウト */
+  .login-image-side { display: none; }
+  @media (min-width: 769px) {
+      .login-wrapper { width: 800px; max-width: none; }
+      .login-card { flex-direction: row; min-height: 480px; border-radius: 16px; align-items: stretch; }
+      .login-content { width: 50%; padding: 50px; }
+      .login-image-side {
+          display: block; width: 50%;
+          position: relative; overflow: hidden;
+          background: rgba(0,0,0,0.2); 
+      }
+      .login-image-side img {
+          position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+          object-fit: cover;
+      }
   }
+
+  /* タイトル・テキスト */
+  h1 { margin: 0 0 30px 0; font-size: 28px; font-weight: 800; font-family: var(--font-stack); }
+  
+  /* 入力フォーム (角丸) */
+  .form-group { margin-bottom: 20px; text-align: left; }
+  input {
+    width: 100%; height: 50px; background: transparent; border: 1px solid var(--card-border);
+    border-radius: 50px; color: var(--text-main); padding: 0 24px; font-size: 15px; 
+    outline: none; box-sizing: border-box; transition: 0.3s; font-family: var(--font-stack); font-weight: 700;
+  }
+  input::placeholder { color: var(--text-sub); font-weight: 500; font-size: 13px; }
+  input:focus { border-color: var(--text-main); background: var(--input-bg); }
 
   /* =========================================
      ★ スライドして進む コンポーネント ★
@@ -249,10 +150,11 @@
   .slide-container {
     position: relative;
     width: 100%;
-    height: 50px;
+    height: 56px;
     background: var(--input-bg);
-    border: 1px solid rgba(128,128,128,0.2);
+    border: 1px solid var(--card-border);
     border-radius: 50px;
+    margin-top: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -260,11 +162,10 @@
     user-select: none;
     -webkit-user-select: none;
     box-sizing: border-box;
-    margin-top: auto;
   }
   .slide-text {
     position: relative;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 800;
     color: var(--text-sub);
     letter-spacing: 2px;
@@ -274,14 +175,18 @@
     font-family: var(--font-stack);
     white-space: nowrap;
   }
-  :root:lang(en) .slide-text, :root:lang(ru) .slide-text { letter-spacing: normal; }
+  /* 英語とロシア語の時は文字間隔を標準に戻す */
+  :root:lang(en) .slide-text,
+  :root:lang(ru) .slide-text {
+    letter-spacing: normal;
+  }
 
   .slide-thumb {
     position: absolute;
     left: 4px;
     top: 4px;
     bottom: 4px;
-    width: 42px;
+    width: 48px;
     border-radius: 50px;
     background: var(--primary);
     color: #fff;
@@ -291,18 +196,21 @@
     cursor: grab;
     z-index: 2;
     box-shadow: 0 4px 12px rgba(0,125,255,0.4);
+    /* バーが広がるアニメーションを復活 */
     transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .slide-thumb:active { cursor: grabbing; }
   .slide-container.is-dragging .slide-thumb { transition: none; }
   
+  /* ロード中（完了）のアニメーション状態 */
   .slide-container.is-loading { border-color: var(--primary); }
   .slide-container.is-loading .slide-thumb {
-    width: calc(100% - 8px);
-    transform: translateX(0) !important;
+    width: calc(100% - 8px); /* 全幅に広がる */
+    transform: translateX(0) !important; /* 左端を基準にする */
     background: var(--primary);
     cursor: default;
   }
+  /* 重複する矢印アイコンを確実に消す */
   .slide-container.is-loading .slide-thumb * { display: none !important; }
   
   .slide-container.is-loading .slide-text {
@@ -311,14 +219,22 @@
     opacity: 1 !important;
   }
   
+  /* スピナー用アニメーション */
   .lucide-spin { animation: spin 1s linear infinite; }
   @keyframes spin { 100% { transform: rotate(360deg); } }
-
+  
+  /* メッセージ */
+  .msg { margin-bottom: 16px; font-size: 13px; font-weight: 700; min-height: 18px; text-align: left; color: var(--danger); font-family: var(--font-stack); }
+  /* スマホ向けの微調整 */
+  @media (max-width: 480px) {
+    .login-content {
+      padding: 30px 20px; /* 左右の余白を減らしてコンテンツ幅を確保 */
+    }
+  }
 </style>
 </head>
 <body>
 
-  <!-- トップコントロール -->
   <div class="top-controls">
     <button class="ctrl-btn icon-only" id="themeToggle" aria-label="Toggle Theme">
       <i data-lucide="moon" id="themeIcon"></i>
@@ -340,69 +256,64 @@
     </div>
   </div>
 
-  <div class="holder">
-    <!-- ログインビュー -->
-    <div class="box" id="loginView">
-      <form autocomplete="off" onsubmit="event.preventDefault();">
-        <h2 data-i18n="title_login">ログイン</h2>
+  <div class="login-wrapper">
+    
+    <div class="login-card" id="loginView">
+      <div class="login-content">
+        <h1 data-i18n="title_login">ログイン</h1>
         <div id="authStatus" class="msg"></div>
         
-        <!-- フローティングラベル用のinputBox -->
-        <div class="inputBox">
-          <input type="email" id="inputEmail" required="required">
-          <span data-i18n="ph_user">個人識別子</span>
-          <i></i>
+        <div class="form-group">
+          <input type="email" id="inputEmail" placeholder="個人識別子" data-i18n-ph="ph_user">
         </div>
-        <div class="inputBox">
-          <input type="password" id="inputPass" required="required">
-          <span data-i18n="ph_pass">PASS</span>
-          <i></i>
+        <div class="form-group">
+          <input type="password" id="inputPass" placeholder="PASS" data-i18n-ph="ph_pass">
         </div>
         
-        <!-- リンク類 -->
-        <div class="links">
-          <a href="support.html" data-i18n="link_support">ログインできない場合</a>
-          <a href="terms-of-service.html" target="_blank">
-            <span data-i18n="link_terms">利用規約</span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
-          </a>
-        </div>
-        
-        <!-- スライダー -->
         <div class="slide-container" id="loginSlider">
           <div class="slide-text" data-i18n="slide_login">スライドして進む</div>
           <div class="slide-thumb"><i data-lucide="arrow-right"></i></div>
         </div>
-      </form>
+        
+        <div style="margin-top: 30px; font-size: 12px; font-weight: 700; color: var(--text-sub); display: flex; justify-content: space-between; align-items: center; font-family: var(--font-stack);">
+            <a href="support.html" style="color: var(--text-sub); text-decoration: none; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.7'" onmouseout="this.style.opacity='1'" data-i18n="link_support">ログインできない場合</a>
+            
+            <a href="terms-of-service.html" target="_blank" style="color: var(--text-sub); text-decoration: none; display: flex; align-items: center; gap: 4px; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.7'" onmouseout="this.style.opacity='1'">
+                <span data-i18n="link_terms">利用規約</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+            </a>
+        </div>
+      </div>
+      <div class="login-image-side">
+        <img src="https://dpaodwtmfoqtdbdrnsev.supabase.co/storage/v1/object/public/instagram/1a0e8f6256597-screenshotUrl%20(1).jpg" alt="Background">
+      </div>
     </div>
 
-    <!-- パスワード変更ビュー -->
-    <div class="box" id="forcePasswordChangeView" style="display:none;">
-      <form autocomplete="off" onsubmit="event.preventDefault();">
-        <h2 style="font-size: 20px;" data-i18n="title_force">パスワードの変更が必要です</h2>
-        <p class="desc" data-i18n="desc_force">セキュリティのため、初期パスワードからの変更をお願いします。</p>
+    <div class="login-card" id="forcePasswordChangeView" style="display:none;">
+      <div class="login-content">
+        <h1 style="font-size: 22px; margin-bottom: 10px;" data-i18n="title_force">パスワードの変更が必要です</h1>
+        <p style="color: var(--text-sub); font-size: 12px; margin-bottom: 20px;" data-i18n="desc_force">セキュリティのため、初期パスワードからの変更をお願いします。</p>
         
         <div id="newPassError" class="msg"></div>
 
-        <div class="inputBox">
-          <input type="password" id="newPassInput" required="required">
-          <span data-i18n="ph_new_pass">新しいパスワード</span>
-          <i></i>
+        <div class="form-group">
+          <input type="password" id="newPassInput" placeholder="新しいパスワード" data-i18n-ph="ph_new_pass">
         </div>
-        <div class="inputBox">
-          <input type="password" id="newPassConfirm" required="required">
-          <span data-i18n="ph_conf_pass">新しいパスワード(確認用)</span>
-          <i></i>
+        <div class="form-group">
+          <input type="password" id="newPassConfirm" placeholder="新しいパスワード(確認用)" data-i18n-ph="ph_conf_pass">
         </div>
         
-        <div style="flex-grow: 1;"></div> <!-- 余白調整 -->
-
         <div class="slide-container" id="forceSlider">
           <div class="slide-text" data-i18n="slide_force">スライドして変更</div>
           <div class="slide-thumb"><i data-lucide="arrow-right"></i></div>
         </div>
-      </form>
+
+      </div>
+      <div class="login-image-side">
+        <img src="https://static.wixstatic.com/media/2f0694_532df990e3f24acbb7c4e1130529cef7~mv2.jpg" alt="Background">
+      </div>
     </div>
+    
   </div>
 
 <script>
@@ -410,37 +321,51 @@
   
   const urlParams = new URLSearchParams(window.location.search);
   const isLogout = urlParams.get('logout') === 'true';
+  const getRedirectTarget = () => urlParams.get('redirect') || ('/' + (urlParams.get('code') ? `?code=${urlParams.get('code')}` : ''));
 
-  if (isLogout) {
-      localStorage.removeItem('user_session_token');
-      localStorage.removeItem('user_session_identity');
-      document.cookie = "user_session_token=; path=/; max-age=0;";
+  // Session state is verified by the server; the HttpOnly cookie cannot be read here.
+  (async () => {
+    if (isLogout) {
+      try {
+        await fetch('api/proxy', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'user_logout' })
+        });
+      } catch {}
       window.history.replaceState(null, '', window.location.pathname);
-  } else if (localStorage.getItem('user_session_token') && localStorage.getItem('user_session_identity')) {
-      const savedToken = localStorage.getItem('user_session_token');
-      const isHttps = location.protocol === 'https:';
-      const secureAttr = isHttps ? '; secure' : '';
-      document.cookie = `user_session_token=${savedToken}; path=/; max-age=86400${secureAttr}; samesite=lax`;
-      
-      const params = new URLSearchParams(window.location.search);
-      const redirectTo = params.get('redirect') || ('/' + (params.get('code') ? `?code=${params.get('code')}` : ''));
-      window.location.replace(redirectTo);
-  } else {
-      localStorage.removeItem('user_session_token');
-      localStorage.removeItem('user_session_identity');
-  }
+      return;
+    }
+    try {
+      const response = await fetch('api/proxy', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'get_account_details', lang: 'ja' })
+      });
+      const session = await response.json();
+      if (session.success) window.location.replace(getRedirectTarget());
+    } catch {}
+  })();
 
-  // ===== テーマ設定 =====
+  // ===== テーマ設定 (端末設定に追従) =====
   const htmlEl = document.documentElement;
+
   function applyTheme(theme) {
     htmlEl.setAttribute('data-theme', theme);
+    
+    // テーマ切り替えボタンを取得し、<i>タグごと再生成
     const themeToggleBtn = document.getElementById('themeToggle');
     if (themeToggleBtn) {
       const iconName = theme === 'light' ? 'sun' : 'moon';
       themeToggleBtn.innerHTML = `<i data-lucide="${iconName}" id="themeIcon"></i>`;
     }
+    
+    // アイコンを再描画
     lucide.createIcons();
   }
+
   const savedTheme = localStorage.getItem('user_theme');
   const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   applyTheme(savedTheme || (systemPrefersDark ? 'dark' : 'light'));
@@ -449,6 +374,10 @@
     const next = htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     localStorage.setItem('user_theme', next);
     applyTheme(next);
+  });
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    if (!localStorage.getItem('user_theme')) applyTheme(e.matches ? 'dark' : 'light');
   });
 
   // ===== 翻訳データ =====
@@ -463,7 +392,7 @@
       err_match: "パスワードが一致しません", msg_success: "入域許可! 移動中...", msg_auth_required: "利用するには入域管理で通行証を認証する必要があります。", lang_label: "日本語"
     },
     en: {
-      title_login: "Access Control", ph_user: "Personal Identifier", ph_pass: "Password", link_support: "If not permitted", link_terms: "Terms of Service",
+      title_login: "Secure Access Control", ph_user: "Personal Identifier", ph_pass: "Password", link_support: "If not permitted", link_terms: "Terms of Service",
       title_force: "Change Password", desc_force: "For security reasons, please change your initial password.",
       ph_new_pass: "New Password", ph_conf_pass: "Confirm Password", 
       slide_login: "Slide to enter", slide_force: "Slide to update", slide_loading: "Verifying",
@@ -471,7 +400,42 @@
       err_net: "Network error occurred.", err_input_all: "Please fill in all fields.", err_len: "Password must be at least 6 characters.",
       err_match: "Passwords do not match.", msg_success: "Access Granted! Loading...", msg_auth_required: "To use this service, you must authenticate your pass at Access Control.", lang_label: "English"
     },
-    /* ... zh, zh-TW, ko, ru 等は省略せずそのまま使用可能 ... */
+    zh: {
+      title_login: "安全入域管理系统", ph_user: "个人标识符", ph_pass: "密码", link_support: "如果未获许可", link_terms: "服务条款",
+      title_force: "修改密码", desc_force: "出于安全原因，请修改您的初始密码。",
+      ph_new_pass: "新密码", ph_conf_pass: "确认密码", 
+      slide_login: "滑动以进入", slide_force: "滑动以修改", slide_loading: "正在核对中",
+      err_empty: "请输入个人标识符和密码。", err_invalid: "个人标识符或密码无效。",
+      err_net: "发生网络错误。", err_input_all: "请填写所有字段。", err_len: "密码长度至少为6个字符。",
+      err_match: "两次输入的新密码不一致。", msg_success: "准入许可！正在移动中...", msg_auth_required: "使用前需在入域管理处验证通行证。", lang_label: "简体中文"
+    },
+    "zh-TW": {
+      title_login: "安全進出管理系統", ph_user: "個人識別碼", ph_pass: "密碼", link_support: "無法登入？", link_terms: "服务条款",
+      title_force: "修改密碼", desc_force: "出於安全原因，請修改您的初始密碼。",
+      ph_new_pass: "新密碼", ph_conf_pass: "確認密碼", 
+      slide_login: "滑動以進入", slide_force: "滑動以修改", slide_loading: "正在比對中", link_terms: "服務條款",
+      err_empty: "請輸入個人識別碼和密碼。", err_invalid: "個人識別碼或密碼無效。",
+      err_net: "發生網路錯誤。", err_input_all: "請填寫所有欄位。", err_len: "密碼長度至少為6個字符。",
+      err_match: "兩次輸入的新密碼不一致。", msg_success: "准予進出！正在移動中...", msg_auth_required: "使用前需在入域管理處驗證通行證。", lang_label: "繁體中文"
+    },
+    ko: {
+      title_login: "보안 출입 관리 시스템", ph_user: "개인 식별자", ph_pass: "비밀번호", link_support: "허용되지 않는 경우", link_terms: "이용약관",
+      title_force: "비밀번호 변경", desc_force: "보안을 위해 초기 비밀번호를 변경해 주세요.",
+      ph_new_pass: "새 비밀번호", ph_conf_pass: "비밀번호 확인", 
+      slide_login: "슬라이드하여 진행", slide_force: "슬라이드하여 변경", slide_loading: "확인 중", 
+      err_empty: "개인 식별자와 비밀번호를 입력해 주십시오.", err_invalid: "개인 식별자 또는 비밀번호가 잘못되었습니다.",
+      err_net: "통신 오류가 발생했습니다.", err_input_all: "모든 항목을 입력해 주세요.", err_len: "비밀번호는 6자 이상이어야 합니다.",
+      err_match: "비밀번호가 일치하지 않습니다.", msg_success: "출입 허가! 이동 중...", msg_auth_required: "이용하시려면 입역 관리에서 통행증을 인증해야 합니다.", lang_label: "한국어"
+    },
+    ru: {
+      title_login: "Система безопасного контроля доступа", ph_user: "Идентификатор пользователя", ph_pass: "Пароль", link_support: "Если доступ запрещен", link_terms: "Условия использования",
+      title_force: "Смена пароля", desc_force: "В целях безопасности измените начальный пароль.",
+      ph_new_pass: "Новый пароль", ph_conf_pass: "Подтвердите пароль", 
+      slide_login: "Проведите для входа", slide_force: "Проведите для смены", slide_loading: "Аутентификация",
+      err_empty: "Введите идентификатор пользователя и пароль.", err_invalid: "Неверный идентификатор пользователя или пароль.",
+      err_net: "Произошла ошибка сети.", err_input_all: "Заполните все поля.", err_len: "Пароль минимум 6 символов.",
+      err_match: "Пароли не совпадают.", msg_success: "Доступ разрешен! Переход...", msg_auth_required: "Для использования необходимо подтвердить пропуск.", lang_label: "Русский"
+    }
   };
 
   let CURRENT_LANG = localStorage.getItem('user_lang') || 'ja';
@@ -481,13 +445,12 @@
     localStorage.setItem('user_lang', lang);
     const t = TRANSLATIONS[lang] || TRANSLATIONS.ja;
     
-    // placeholderを使わず、spanのinnerHTMLを書き換える
     document.querySelectorAll('[data-i18n]').forEach(el => { 
         if (el.closest('.is-loading')) return;
         el.innerHTML = t[el.getAttribute('data-i18n')]; 
     });
-    
-    document.getElementById('currentLangLabel').textContent = t.lang_label || 'Language';
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t[el.getAttribute('data-i18n-ph')]; });
+    document.getElementById('currentLangLabel').textContent = t.lang_label;
     document.documentElement.lang = lang;
   }
 
@@ -500,17 +463,22 @@
   document.addEventListener('click', (e) => { if (!langTrigger.contains(e.target)) langMenu.classList.remove('open'); });
 
   applyLanguage(CURRENT_LANG);
-
+  // ▼ 追加: 強制アクセス時の警告メッセージ表示 ▼
   if (urlParams.get('auth') === 'required') {
-    const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja;
+    const t = TRANSLATIONS[CURRENT_LANG];
     const statusEl = document.getElementById('authStatus');
     statusEl.textContent = t.msg_auth_required;
     statusEl.style.color = "var(--primary)";
     
+    // ★ auth=required だけ削除し、code など他のパラメーターは保持する
     urlParams.delete('auth');
     const newSearch = urlParams.toString();
-    window.history.replaceState(null, '', window.location.pathname + (newSearch ? '?' + newSearch : ''));
-  }
+    window.history.replaceState(
+        null, 
+        '', 
+        window.location.pathname + (newSearch ? '?' + newSearch : '')
+    );
+}
 
   function initSlider(containerId, onComplete) {
       const container = document.getElementById(containerId);
@@ -522,7 +490,9 @@
       let currentX = 0;
       let isUnlocked = false;
 
-      const setTransform = (val) => { thumb.style.transform = `translateX(${val}px)`; };
+      const setTransform = (val) => {
+          thumb.style.transform = `translateX(${val}px)`;
+      };
 
       const onDragStart = (e) => {
           if (isUnlocked) return;
@@ -534,9 +504,11 @@
       const onDrag = (e) => {
           if (!isDragging || isUnlocked) return;
           if (e.cancelable && e.type === 'touchmove') e.preventDefault();
+
           const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
           const delta = clientX - startX;
           const max = container.offsetWidth - thumb.offsetWidth - 8;
+
           currentX = Math.max(0, Math.min(delta, max));
           setTransform(currentX);
           text.style.opacity = 1 - (currentX / (max * 0.8));
@@ -545,7 +517,8 @@
       const startLoading = () => {
           isUnlocked = true;
           container.classList.add('is-loading');
-          const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja;
+          
+          const t = TRANSLATIONS[CURRENT_LANG];
           text.innerHTML = `<i data-lucide="loader-2" class="lucide-spin" style="width: 18px; height: 18px; vertical-align: middle; margin-right: 8px;"></i><span>${t.slide_loading}</span><span class="loading-dots" style="display:inline-block; width:1.5em; text-align:left;"></span>`;
           lucide.createIcons();
 
@@ -553,16 +526,21 @@
           container.dotsInterval = setInterval(() => {
               dotsCount = (dotsCount + 1) % 4;
               const dotsEl = text.querySelector('.loading-dots');
-              if(dotsEl) dotsEl.textContent = '.'.repeat(dotsCount);
+              if(dotsEl) {
+                  dotsEl.textContent = '.'.repeat(dotsCount);
+              }
           }, 400);
 
-          setTimeout(() => { onComplete(); }, 400); 
+          setTimeout(() => {
+              onComplete();
+          }, 400); 
       };
 
       const onDragEnd = () => {
           if (!isDragging || isUnlocked) return;
           isDragging = false;
           container.classList.remove('is-dragging');
+
           const max = container.offsetWidth - thumb.offsetWidth - 8;
           if (currentX >= max * 0.85) {
               startLoading();
@@ -580,16 +558,21 @@
       document.addEventListener('mouseup', onDragEnd);
       document.addEventListener('touchend', onDragEnd);
 
-      container.setLoading = () => { if(!isUnlocked) startLoading(); };
+      container.setLoading = () => {
+          if(isUnlocked) return;
+          startLoading(); 
+      };
 
       container.reset = () => {
           isUnlocked = false;
           currentX = 0;
           setTransform(0);
           container.classList.remove('is-loading');
+          
           if(container.dotsInterval) clearInterval(container.dotsInterval);
-          const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja;
-          text.innerHTML = t[text.getAttribute('data-i18n')] || text.getAttribute('data-i18n');
+          
+          const t = TRANSLATIONS[CURRENT_LANG];
+          text.innerHTML = t[text.getAttribute('data-i18n')];
           text.style.opacity = 1;
       };
       
@@ -601,11 +584,11 @@
   
   const loginSliderObj = initSlider('loginSlider', async () => {
       const email = document.getElementById('inputEmail').value.trim();
-      const pass = document.getElementById('inputPass').value.trim();
+      const pass = document.getElementById('inputPass').value;
       const statusEl = document.getElementById('authStatus');
-      const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja;
+      const t = TRANSLATIONS[CURRENT_LANG];
       
-      statusEl.style.color = "var(--danger)";
+      statusEl.style.color = "var(--danger)"; // ★ここを追加（通常のエラー表示用に赤色に戻す）
       
       if (!email || !pass) { 
           statusEl.textContent = t.err_empty; 
@@ -616,6 +599,7 @@
       try {
         const res = await fetch(API_URL, {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ type: 'user_login', email: email, password: pass })
         });
@@ -629,11 +613,13 @@
               loginSliderObj.reset();
               return; 
           }
-          localStorage.setItem('user_session_identity', JSON.stringify({ userId: data.userId, email: email }));
-          localStorage.setItem('user_session_token', data.token);
-          const isHttps = location.protocol === 'https:';
-          const secureAttr = isHttps ? '; secure' : '';
-          document.cookie = `user_session_token=${data.token}; path=/; max-age=86400${secureAttr}; samesite=lax`;
+          if (data.isAdmin) {
+              // 管理者アカウントは user_session_token を持たないため、
+              // "/" へ送ると middleware に弾かれてAccess.htmlへ戻ってしまう。
+              // 必ず管理画面へ遷移させる。
+              window.location.href = '/Enforcement-Administrator.html';
+              return;
+          }
           const params = new URLSearchParams(window.location.search);
           const redirectTo = params.get('redirect') || ('/' + (params.get('code') ? `?code=${params.get('code')}` : ''));
           window.location.href = redirectTo;
@@ -648,10 +634,10 @@
   });
 
   const forceSliderObj = initSlider('forceSlider', async () => {
-    const newPass = document.getElementById('newPassInput').value.trim();
-    const confirmPass = document.getElementById('newPassConfirm').value.trim();
+    const newPass = document.getElementById('newPassInput').value;
+    const confirmPass = document.getElementById('newPassConfirm').value;
     const errObj = document.getElementById('newPassError');
-    const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja;
+    const t = TRANSLATIONS[CURRENT_LANG];
     
     if(!newPass || !confirmPass) { errObj.textContent = t.err_input_all; forceSliderObj.reset(); return; }
     if(newPass.length < 6) { errObj.textContent = t.err_len; forceSliderObj.reset(); return; }
@@ -660,6 +646,7 @@
     try {
         const res = await fetch(API_URL, {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 type: 'change_password', 
@@ -676,7 +663,7 @@
             setTimeout(() => {
                 document.getElementById('inputPass').value = newPass;
                 document.getElementById('forcePasswordChangeView').style.display = 'none';
-                document.getElementById('loginView').style.display = 'block'; // formのdisplayに合わせる
+                document.getElementById('loginView').style.display = 'flex';
                 loginSliderObj.setLoading();
             }, 1000);
         } else {
@@ -695,12 +682,16 @@
       if(e.key === 'Enter') {
           if(document.getElementById('loginView').style.display !== 'none') {
               const email = document.getElementById('inputEmail').value.trim();
-              const pass = document.getElementById('inputPass').value.trim();
-              if (email && pass) loginSliderObj.setLoading();
+              const pass = document.getElementById('inputPass').value;
+              if (email && pass) {
+                  loginSliderObj.setLoading();
+              }
           } else if(document.getElementById('forcePasswordChangeView').style.display !== 'none') {
-              const p1 = document.getElementById('newPassInput').value.trim();
-              const p2 = document.getElementById('newPassConfirm').value.trim();
-              if (p1 && p2) forceSliderObj.setLoading();
+              const p1 = document.getElementById('newPassInput').value;
+              const p2 = document.getElementById('newPassConfirm').value;
+              if (p1 && p2) {
+                  forceSliderObj.setLoading();
+              }
           }
       }
   });

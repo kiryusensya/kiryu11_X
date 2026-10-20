@@ -1,3 +1,26 @@
+# New Future
+Access.html 搭乗券デザイン更新
+既存リポジトリの Access.html を置き換え、assets/access-boarding-background.webp を同じ assets フォルダーに追加してください。
+言語・ライト／ダーク切替をチケット内に配置
+背景画像、航空路線風の見出し、ミシン目、半券、装飾バーコード
+スライドで既存APIへ認証し、成功後にゲートが開いて遷移
+ログイン見出しと説明文を外してフォームを上へ移動
+大きな角丸の入力欄・スライド、従来の回転スピナー、大きなゲート
+認証情報が無効な場合はゲート下に赤い⚠を表示し、再試行時に解除
+スマホはヘッダーと半券をコンパクトに配置。認証開始時は入力フォーカスを外し、キーボードを閉じる
+初期パスワード変更、管理者遷移、既存セッション・ログアウト・code/redirectパラメーターを維持
+マウス・タッチ・キーボードに対応。途中キャンセルや失敗後は再操作可能
+6言語、ライト／ダーク、動きを減らす設定に対応
+ファイル
+Access.html
+assets/access-boarding-background.webp（1536 × 1024、219,274 bytes）
+API、フォント、サポート／利用規約ページは既存のリポジトリを使用します。
+背景画像
+built-in image_gen ツール（imagegenスキル）で新規作成した背景です。元の外部画像ホストが名前解決できなかったため、プロジェクト内に同梱しています。生成後にWebPへ圧縮しています。
+最終画像: assets/access-boarding-background.webp
+ワークスペース内: work/repo/assets/access-boarding-background.webp
+
+
 # License
 Copyright (c) kiryu-sensya All Rights Reserved.
 
