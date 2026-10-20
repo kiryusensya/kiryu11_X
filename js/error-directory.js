@@ -1,9 +1,9 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id),ACCOUNT_HASHES=['#accout','#account','#account-page'];
- const EN={list:'Error Codes',intro:'Browse all Errors in Code order.',search:'Search',label:'Search by Error Code',detail:'Error details',back:'Back to all Errors',loading:'Loading…',empty:'No Error Codes are registered.',unavailable:'Unable to load the Error Codes. Please try again.',retry:'Retry',invalid:'Enter a numeric Error Code.',notFound:'This Error Code could not be found.',count:n=>`${n.toLocaleString()} error codes`,code:c=>`Error Code ${c}`};
+ const EN={list:'Error codes',intro:'Browse all Errors in Code order.',search:'Search',label:'Search by Error Code',detail:'Error Details',back:'Back to all Errors Codes',loading:'Loading…',empty:'No Error Codes are registered.',unavailable:'Unable to load the Error Codes. Please try again.',retry:'Retry',invalid:'Enter a numeric Error Code.',notFound:'This Error Code could not be found.',count:n=>`${n.toLocaleString()} Error Codes`,code:c=>`Error code ${c}`};
  const DICT={
-  ja:{list:'エラー一覧',intro:'エラーコード順にすべてのエラーを表示します。',search:'検索',label:'エラーコードを検索',detail:'エラーの詳細',back:'一覧に戻る',loading:'読み込み中…',empty:'登録されているエラーはありません。',unavailable:'エラー情報を取得できませんでした。もう一度お試しください。',retry:'再試行',invalid:'エラーコードを数字で入力してください。',notFound:'このエラーコードは見つかりませんでした。',count:n=>`${n.toLocaleString()}件のエラー`,code:c=>`エラーコード ${c}`},
+  ja:{list:'エラーコード一覧',intro:'エラーコード順にすべてのエラーを表示します。',search:'検索',label:'エラーコードを検索',detail:'エラーの詳細',back:'一覧に戻る',loading:'読み込み中…',empty:'登録されているエラーコードはありません。',unavailable:'エラー情報を取得できませんでした。もう一度お試しください。',retry:'再試行',invalid:'エラーコードを数字で入力してください。',notFound:'このエラーコードは見つかりませんでした。',count:n=>`${n.toLocaleString()}件のエラー`,code:c=>`エラーコード ${c}`},
   zh:{list:'错误代码列表',intro:'按代码顺序查看所有错误。',search:'查询',label:'按错误代码查询',detail:'错误详情',back:'返回列表',loading:'加载中…',empty:'暂无错误代码。',unavailable:'无法加载错误信息，请重试。',retry:'重试',invalid:'请输入数字错误代码。',notFound:'未找到此错误代码。',count:n=>`${n.toLocaleString()} 个错误代码`,code:c=>`错误代码 ${c}`},
   'zh-TW':{list:'錯誤代碼列表',intro:'依代碼順序查看所有錯誤。',search:'查詢',label:'依錯誤代碼查詢',detail:'錯誤詳細資訊',back:'返回列表',loading:'載入中…',empty:'尚無錯誤代碼。',unavailable:'無法載入錯誤資訊，請重試。',retry:'重試',invalid:'請輸入數字錯誤代碼。',notFound:'找不到此錯誤代碼。',count:n=>`${n.toLocaleString()} 個錯誤代碼`,code:c=>`錯誤代碼 ${c}`},
   ko:{list:'오류 코드 목록',intro:'코드 순서로 모든 오류를 확인하세요.',search:'검색',label:'오류 코드로 검색',detail:'오류 상세',back:'목록으로 돌아가기',loading:'불러오는 중…',empty:'등록된 오류 코드가 없습니다.',unavailable:'오류 정보를 불러올 수 없습니다. 다시 시도하세요.',retry:'다시 시도',invalid:'숫자 오류 코드를 입력하세요.',notFound:'이 오류 코드를 찾을 수 없습니다.',count:n=>`오류 코드 ${n.toLocaleString()}개`,code:c=>`오류 코드 ${c}`},
@@ -65,7 +65,7 @@
   const code=detailCode(),on=Boolean(code);$('errorDirectoryView').hidden=on;$('searchResultArea').hidden=!on;$('errorSearchStatus').textContent='';
   $('supportHomeTitle').textContent=on?T().code(code):T().list;$('errorDirectorySubtitle').textContent=on?T().detail:T().intro;document.title=(on?T().code(code):T().list)+' | kiryu11 X';
   document.querySelector('.rgl-main').scrollTop=0;$('supportHomeTitle').focus({preventScroll:true});
-  if(on){$('errorCodeInput').value=code;loadDetail(code);}else{detailGeneration++;detailController?.abort();busy(false);loadList();}
+  if(on){$('errorCodeInput').value=code;loadDetail(code);}else{$('errorCodeInput').value='';detailGeneration++;detailController?.abort();busy(false);loadList();}
  }
  function navigate(hash){
   const url=canonicalURL(hash);if(location.pathname+location.search+location.hash===url){syncRoute(true);return;}
