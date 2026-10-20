@@ -1,0 +1,22 @@
+.rgl-action-bar{flex-wrap:wrap;gap:12px}
+.hero-edition-buttons{display:flex;flex-wrap:wrap;gap:12px}
+.hero-edition-buttons[hidden]{display:none}
+.hero-edition-buttons .edition-hero-buy{min-width:0;padding:0 24px;font-size:16px;white-space:nowrap}
+@media(min-width:769px){.rgl-hero-content:has(.hero-edition-buttons:not([hidden])){max-width:100%}.rgl-action-bar:has(.hero-edition-buttons:not([hidden])) .rgl-cta-btn{min-width:0;padding:0 24px}body:has(#heroEditionButtons:not([hidden])) #pcSidebarCodeAuth{display:none!important}}
+.edition-modal{z-index:10007}
+.edition-sheet{width:min(560px,90vw);max-height:88dvh;overflow-y:auto;padding:32px;text-align:left;color:var(--modal-text-main)}
+.edition-dialog-title{font-size:26px;line-height:1.35;margin:0 0 20px;font-weight:800}
+.edition-dialog-image{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;margin-bottom:20px}
+.edition-dialog-image[hidden]{display:none}
+.edition-dialog-product{font-size:18px;line-height:1.5;margin:0 0 16px;overflow-wrap:anywhere}
+#editionDialogStatus{font-size:14px;line-height:1.6;opacity:.7;margin:0 0 12px}
+#editionDialogStatus:empty{display:none}
+.edition-dialog-choices{display:flex;flex-direction:column;gap:12px}
+.edition-choice{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:20px;border:1px solid rgba(128,128,128,.25);border-radius:22px;background:rgba(128,128,128,.08);color:var(--modal-text-main);font:inherit;text-align:left;cursor:pointer}
+.edition-choice:hover,.edition-choice:focus-visible{border-color:var(--primary);background:rgba(0,125,255,.09);outline:2px solid var(--primary);outline-offset:2px}
+.edition-choice-heading{font-size:18px;font-weight:800;overflow-wrap:anywhere}
+.edition-choice-price{font-size:21px;white-space:nowrap}
+.edition-choice-detail{grid-column:1/-1;font-size:13px;line-height:1.6;opacity:.7;white-space:pre-line;overflow-wrap:anywhere}
+.edition-dialog-back{width:100%;margin-top:24px;min-height:52px}
+@media(max-width:768px){.hero-edition-buttons{display:none!important}.edition-sheet{padding:24px}.edition-dialog-title{font-size:23px}.edition-choice{padding:18px;gap:8px}.edition-choice-heading{font-size:16px}.edition-choice-price{font-size:19px}}
+@media(max-width:360px){.edition-choice{grid-template-columns:1fr}.edition-choice-price{grid-row:2}.edition-choice-detail{grid-row:3}}
