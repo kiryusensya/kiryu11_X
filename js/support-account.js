@@ -12,9 +12,9 @@
  const lang=()=>document.documentElement.lang||'ja',T=()=>({...EN,...LOCALES[lang()]}),states=['open','in_progress','waiting_user','resolved','closed'],categories=['account','code','points','technical','other'];
  const categoryNames={ja:['アカウント','コード認証','ポイント','技術的な問題','その他'],en:['Account','Code activation','Points','Technical issue','Other'],zh:['账户','代码激活','积分','技术问题','其他'],'zh-TW':['帳戶','代碼啟用','積分','技術問題','其他'],ko:['계정','코드 인증','포인트','기술 문제','기타'],ru:['Аккаунт','Активация кода','Баллы','Техническая проблема','Другое']};
  let account=null,accountVersion=0,view='account',listVersion=0,detailVersion=0,rows=[],nextPage=0,hasMore=false,total=0,filter='',currentTicket=null,messagePage=0,writeBusy=false,createIdentity=null,replyIdentity=null;
- const staff=document.body.dataset.supportAdmin==='true';
- const ACCOUNT_HASH='#account-page',views=['account','tickets','searches','redemptions'];
- const accountPage=()=>!staff&&location.hash===ACCOUNT_HASH;
+ const staff=document.body.dataset.supportAdmin==='true',errorPage=document.body.dataset.supportContext==='error',homeTitle=document.title;
+ const ACCOUNT_HASH=errorPage?'#accout':'#account-page',views=['account','tickets','searches','redemptions'];
+ const accountPage=()=>!staff&&[ACCOUNT_HASH,'#account-page','#account','#accout'].includes(location.hash);
  const profileRoots=()=>[$('supportAccountSummary'),$('supportAccountIdentity')].filter(Boolean);
  const routeKey=()=>location.href+'|'+(history.state?.supportView||'account');
  let lastRouteKey='';
@@ -22,12 +22,13 @@
   if(staff)return;
   const on=accountPage();$('supportHomeView').hidden=on;$('account-page').hidden=!on;
   document.body.classList.toggle('support-account-page-active',on);
-  document.title=(on?T().accountTitle:'Support')+' | kiryu11 X';
-  const control=$('supportAccountToggle');if(control){control.setAttribute('aria-label',T().profile);control.title=T().profile;if(on)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');}
+  document.title=on?T().accountTitle+' | kiryu11 X':homeTitle;
+  const control=$('supportAccountToggle');if(control){control.setAttribute('aria-label',T().profile);control.title=T().profile;control.setAttribute('aria-expanded',String(on));control.setAttribute('aria-controls','account-page');if(on)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');}
   if(focus){document.querySelector('.rgl-main').scrollTop=0;$(on?'supportAccountTitle':'supportHomeTitle').focus({preventScroll:true});}
  }
  function syncRoute(force=false){
   if(staff)return;
+  if(accountPage()&&location.hash!==ACCOUNT_HASH)history.replaceState(history.state,'',location.pathname+location.search+ACCOUNT_HASH);
   const key=routeKey();if(!force&&key===lastRouteKey)return;lastRouteKey=key;
   renderPage(true);
   if(!account)renderSummary();
@@ -40,6 +41,8 @@
  }
  function openAccountPage(event){
   event.preventDefault();
+  if(writeBusy)return;
+  if(accountPage()){backToSupport();$('supportAccountToggle').focus({preventScroll:true});return;}
   if(account){switchView('account');return;}
   if(!accountPage())history.pushState({supportView:'account'},'',location.pathname+location.search+ACCOUNT_HASH);
   syncRoute(true);
@@ -78,14 +81,14 @@
   copy.append(make('h2','',account?account.identifier:t.guest),make('p','',account?`${account.tier} · ${Number(account.points).toLocaleString()} pt · ${account.isBanned?t.suspended:t.active}`:t.guestDesc));
   const actions=make('div','support-actions');
   if(account){if(root.id==='supportAccountSummary')actions.append(nodeButton(t.details,()=>switchView(staff?'tickets':'account')));if(account.isAdmin&&!staff)actions.append(link(t.supportAdmin,'support-admin.html'));}
-  else actions.append(link(t.login,'Access.html?redirect='+encodeURIComponent(staff?'/support-admin.html':'/support.html'+(new URLSearchParams(location.search).get('view')==='new'?'?view=new':'')+(accountPage()?ACCOUNT_HASH:''))));
+  else actions.append(link(t.login,'Access.html?redirect='+encodeURIComponent(staff?'/support-admin.html':location.pathname+location.search+(accountPage()?ACCOUNT_HASH:''))));
   root.append(avatar,copy,actions);
   }
  }
  function translate(){
   const t=T();document.querySelectorAll('[data-support-i18n]').forEach(n=>n.textContent=t[n.dataset.supportI18n]||'');
   const contact=$('contactTriggerBtn');if(contact){contact.querySelector('[data-translate="card_contact_title"]').textContent=t.contact;contact.querySelector('[data-translate="desc_contact_short"]').textContent=t.contactDesc;}
-  const sub=document.querySelector('[data-translate="page_sub"]');if(sub)sub.textContent=t.subtitle;
+  const sub=document.querySelector('[data-translate="page_sub"]');if(sub&&!errorPage)sub.textContent=t.subtitle;
   renderSummary();renderPage();if(!$('supportWorkspace').hidden&&(staff||accountPage()))switchView(view);
  }
  function loading(root){root.replaceChildren(make('p','support-empty',T().loading));}
@@ -238,7 +241,6 @@
   $('supportRefresh').addEventListener('click',()=>view==='account'?initialize().then(()=>account&&renderAccount()):loadList(false));
   $('contactTriggerBtn')?.addEventListener('click',openComposer);
   $('supportAccountToggle')?.addEventListener('click',openAccountPage);
-  $('supportBack')?.addEventListener('click',backToSupport);
   if(!staff){window.addEventListener('popstate',()=>syncRoute());window.addEventListener('hashchange',()=>syncRoute());}
   document.addEventListener('supportlanguagechange',()=>{if(!writeBusy)translate();});
   translate();initialize();
