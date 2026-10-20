@@ -853,7 +853,7 @@ async function handler(req, res) {
       if (!authUserId) return json(res, 200, { success: false, isBanned: false, message: 'Unauthorized' });
       return json(res, 200, { success: true, isBanned });
     }
-    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'stream_video', 'get_available', 'get_history', 'get_account_details', 'download', 'get_download_items']);
+    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'stream_video', 'get_available', 'get_history', 'get_account_details', 'download', 'get_download_items', 'open_content']);
     if (isBanned && restrictedActions.has(type)) return fail(res, type === 'download' ? 403 : 200, 'アクセスが禁止されています。', { isBanned: true });
 
     const userAgent = asString(req.headers['user-agent'], 500) || 'unknown';
@@ -1045,6 +1045,16 @@ async function handler(req, res) {
         if (res.headersSent) return res.destroy(error);
         return fail(res, 400, 'The video source could not be verified.');
       }
+    }
+
+    if (type === 'open_content') {
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      const actionUrl = await getActionUrlForOwnedCode(authUserId, params.code, asString(params.target, 200));
+      if (!actionUrl || !getYoutubeEmbedUrl(actionUrl)) return fail(res, 403, 'Forbidden');
+      const destination = new URL(actionUrl);
+      if (destination.protocol !== 'https:' || destination.username || destination.password) return fail(res, 403, 'Forbidden');
+      res.setHeader('Location', destination.toString());
+      return res.status(302).end();
     }
 
     if (type === 'get_video_url') {

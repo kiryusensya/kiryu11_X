@@ -1724,7 +1724,9 @@ function renderManageModal(item, providedItems) {
             // 時間の縛りが一切ない（最初からずっとダウンロード可能）場合
             actionBtn.innerHTML = btnLabel;
             actionBtn.onclick = () => {
-                if (sub.mediaType === 'video') {
+                if(sub.mediaType === 'external'){
+                    window.open(`/api/proxy?type=open_content&code=${encodeURIComponent(downloadCode)}&target=${encodeURIComponent(sub.url)}`, '_blank', 'noopener,noreferrer');
+                } else if (sub.mediaType === 'video') {
                     openDedicatedVideo(downloadCode, sub.url);
                 } else if (sub.url && (sub.url.includes('youtube.com') || sub.url.includes('youtu.be'))) {
                     window.open(sub.url, '_blank', 'noopener,noreferrer');
@@ -1768,7 +1770,9 @@ function renderManageModal(item, providedItems) {
                     tData.btn.style.cursor = 'pointer';
                     tData.btn.innerHTML = tData.label; 
                     tData.btn.onclick = () => {
-                    if (tData.mediaType === 'video') {
+                    if(tData.mediaType === 'external'){
+                        window.open(`/api/proxy?type=open_content&code=${encodeURIComponent(tData.downloadCode)}&target=${encodeURIComponent(tData.url)}`, '_blank', 'noopener,noreferrer');
+                    } else if (tData.mediaType === 'video') {
                         openDedicatedVideo(tData.downloadCode, tData.url);
                     } else if (tData.url && (tData.url.includes('youtube.com') || tData.url.includes('youtu.be'))) {
                         window.open(tData.url, '_blank', 'noopener,noreferrer');
@@ -1814,7 +1818,9 @@ function renderManageModal(item, providedItems) {
                 tData.btn.style.cursor = 'pointer';
                 tData.btn.innerHTML = tData.label; 
                 tData.btn.onclick = () => {
-                        if (tData.mediaType === 'video') {
+                        if(tData.mediaType === 'external'){
+                        window.open(`/api/proxy?type=open_content&code=${encodeURIComponent(tData.downloadCode)}&target=${encodeURIComponent(tData.url)}`, '_blank', 'noopener,noreferrer');
+                    } else if (tData.mediaType === 'video') {
                             openDedicatedVideo(tData.downloadCode, tData.url);
                         } else if (tData.url && (tData.url.includes('youtube.com') || tData.url.includes('youtu.be'))) {
                             window.open(tData.url, '_blank', 'noopener,noreferrer');
