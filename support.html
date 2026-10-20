@@ -460,7 +460,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
 .rockstar-modal-close:hover { background: rgba(255,255,255,0.1); border-color: #fff; }
 </style>
 <link rel="stylesheet" href="css/support-account.css?v=20261020-account-toggle">
-<script src="js/support-account.js?v=20261020-account-toggle" defer></script>
+<script src="js/support-account.js?v=20261020-error-directory" defer></script>
 <link rel="stylesheet" href="css/site-header.css?v=20261020-mobile-header-3">
 <style id="mobileHeaderFallback">
 @media(max-width:768px){
@@ -783,27 +783,6 @@ button, input, textarea, a { font-family: var(--font-stack); }
         initParticles(htmlEl.getAttribute('data-theme'));
         animate();
     });
-</script>
-<script>
-/* ヘッダーのユーザアイコン：アカウント詳細が開いている状態で再度押したら閉じる */
-(function () {
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('#supportAccountToggle');
-    if (!btn) return;
-    var acct = document.getElementById('account-page');
-    var home = document.getElementById('supportHomeView');
-    var isOpen = acct && !acct.hidden && getComputedStyle(acct).display !== 'none';
-    if (!isOpen) return; // 閉じている時は従来どおり support-account.js に任せて開く
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    acct.hidden = true;
-    if (home) home.hidden = false;
-    var notice = document.getElementById('supportNotice');
-    if (notice) notice.hidden = true;
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    window.scrollTo(0, 0);
-  }, true);
-})();
 </script>
 </body>
 </html>
