@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:support": "node tests/support-api.test.cjs"
+    "test:support": "node tests/support-api.test.cjs",
+    "test:errors": "node tests/error-directory-api.test.cjs",
+    "test:error-messages": "node tests/error-messages.test.cjs"
   },
   "dependencies": {
     "next": "latest",
