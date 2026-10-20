@@ -1097,7 +1097,8 @@ async function handler(req, res) {
       const visibleContents = (allContents || []).filter(content => {
         const visible = String(content['show/ hide'] || '').trim().toLowerCase() === 'show';
         const expiry = content['有効時間'] ? new Date(content['有効時間']).getTime() : null;
-        return content.parent_content_id == null && visible && (!expiry || !Number.isFinite(expiry) || expiry > now);
+        const blockedEdition = addons.isBundle(content) && !addons.owns(ownedRows,content) && addons.ownsEditionGroup(ownedRows,content);
+        return content.parent_content_id == null && visible && !blockedEdition && (!expiry || !Number.isFinite(expiry) || expiry > now);
       });
       const items = await Promise.all(visibleContents.map(async content => {
         const isOwned = addons.owns(ownedRows, content);
@@ -1114,7 +1115,7 @@ async function handler(req, res) {
           icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
           buttonLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
           downloadLabel: getContentDownloadLabel(content, suffix),
-          price: Number(content['価格']) || 0, isOwned, isBundle: addons.isBundle(content), includedAddons: await addons.bundleInfo(content, params.lang)
+          price: Number(content['価格']) || 0, isOwned, isPurchasable: !addons.ownsEditionGroup(ownedRows,content), isBundle: addons.isBundle(content), includedAddons: await addons.bundleInfo(content, params.lang)
         };
       }));
       return json(res, 200, { success: true, items });
@@ -1157,40 +1158,13 @@ async function handler(req, res) {
       if (!Number.isSafeInteger(contentId) || contentId < 1) return fail(res, 200, 'Item not found');
       const { data: content, error: contentError } = await supabase.from('contents').select('*').eq('id', contentId).maybeSingle();
       if (contentError || !content) return fail(res, 200, 'Item not found');
-      if (addons.isBundle(content)) return json(res, 200, { ...await addons.purchaseBundle(authUserId, contentId), isBundle: true });
       if (content.parent_content_id != null) {
         const owned = await addons.ownership(authUserId);
         await addons.requireParent(content, owned);
         return json(res, 200, { ...await addons.purchase(authUserId, contentId), isAddon: true, parentContentId: content.parent_content_id });
       }
-      if (String(content['show/ hide'] || '').toLowerCase() !== 'show') return fail(res, 200, 'Item not available');
-      const price = Number(content['価格']) || 0;
-      if (!Number.isSafeInteger(price) || price < 0) return fail(res, 200, 'Invalid price');
-      const { data: user, error: userError } = await supabase.from('users').select('points,app_tier').eq('id', authUserId).maybeSingle();
-      if (userError || !user) return fail(res, 401, 'Unauthorized');
-      if (addons.owns(await addons.ownership(authUserId), content)) return fail(res, 200, 'Already owned');
-      if (Number(user.points) < price) return fail(res, 200, 'Not enough points');
-      // Optimistic balance update prevents concurrent requests from spending the same points twice.
-      const nextPoints = Number(user.points) - price;
-      const { data: debited, error: debitError } = await supabase.from('users').update({ points: nextPoints })
-        .eq('id', authUserId).eq('points', Number(user.points)).select('id').maybeSingle();
-      if (debitError || !debited) return fail(res, 409, '残高が更新されました。残高を再読み込みして再試行してください。');
-      const systemCode = `STORE-BUY-${Date.now()}-${randomUUID().slice(0, 8)}`;
-      const { data: newCode, error: codeError } = await supabase.from('codes').insert([{
-        content_id: contentId, 'アクティベーションコード': systemCode,
-        'USED?': true, '有効/無効': true, Types: 'ONCE', target_tier: user.app_tier || APP_TIER
-      }]).select('id').single();
-      if (codeError || !newCode) {
-        await supabase.from('users').update({ points: user.points }).eq('id', authUserId).eq('points', nextPoints);
-        return fail(res, 500, 'システムエラーにより購入に失敗しました。');
-      }
-      const { error: insertHistoryError } = await supabase.from('histories').insert([{ user_id: authUserId, code_id: newCode.id }]);
-      if (insertHistoryError) {
-        await supabase.from('codes').delete().eq('id', newCode.id);
-        await supabase.from('users').update({ points: user.points }).eq('id', authUserId).eq('points', nextPoints);
-        return fail(res, 500, '購入履歴を保存できませんでした。');
-      }
-      return json(res, 200, { success: true, remainingPoints: nextPoints });
+      const granted = await addons.purchaseEdition(authUserId, contentId);
+      return json(res, 200, { ...granted, isBundle: addons.isBundle(content) });
     }
 
     if (type === 'check' || type === 'redeem') {
