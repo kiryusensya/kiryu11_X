@@ -1,13 +1,13 @@
 const assert=require('node:assert/strict'),{createHarness}=require('./helpers/support-harness.cjs');
 (async()=>{const h=await createHarness();let passed=0;const check=async(name,fn)=>{await fn();console.log('PASS',name);passed++;};
-await check('public directory exposes only the public code and translated message',async()=>{
+await check('directory exposes codes without sending the detailed explanations',async()=>{
  h.tables.errors=[{code:'2011',jp:'残高不足',en:'Insufficient points',zh:'余额不足',zh_TW:'餘額不足',ko:'잔액 부족',ru:'Недостаточно баллов',private_note:'DO NOT EXPOSE'}];
  const before=h.tables.support_search_history.length;
- const r=await h.request({type:'error_list'},null,{method:'GET'});assert.equal(r.status,200);assert.deepEqual(Object.keys(r.body.errors[0]).sort(),['code','errorMessage']);assert.equal(r.body.errors[0].errorMessage,'残高不足');assert.equal(r.body.hasMore,false);assert.equal(r.body.total,1);assert.ok(!JSON.stringify(r).includes('DO NOT EXPOSE'));assert.equal(h.tables.support_search_history.length,before);
+ const r=await h.request({type:'error_list'},null,{method:'GET'});assert.equal(r.status,200);assert.deepEqual(Object.keys(r.body.errors[0]).sort(),['code']);assert.equal(r.body.errors[0].errorMessage,undefined);assert.ok(h.calls.some(c=>c.table==='errors'&&c.columns==='code'));assert.ok(!JSON.stringify(r.body).includes('残高不足'));assert.equal(r.body.hasMore,false);assert.equal(r.body.total,1);assert.ok(!JSON.stringify(r).includes('DO NOT EXPOSE'));assert.equal(h.tables.support_search_history.length,before);
 });
-await check('all six translations and existing fallback behavior',async()=>{
- for(const [lang,text] of [['en','Insufficient points'],['zh','余额不足'],['zh-TW','餘額不足'],['ko','잔액 부족'],['ru','Недостаточно баллов'],['bogus','残高不足']])assert.equal((await h.request({type:'error_list',lang},null)).body.errors[0].errorMessage,text);
- h.tables.errors.push({code:'2012',ja:'共通の説明'});assert.equal((await h.request({type:'error_list',lang:'en'},null)).body.errors.find(e=>e.code==='2012').errorMessage,'共通の説明');
+await check('detail API retains all six full explanations and fallback behavior',async()=>{
+ for(const [lang,text] of [['en','Insufficient points'],['zh','余额不足'],['zh-TW','餘額不足'],['ko','잔액 부족'],['ru','Недостаточно баллов'],['bogus','残高不足']])assert.equal((await h.request({type:'error_search',code:'2011',lang},null)).body.errorMessage,text);
+ h.tables.errors.push({code:'2012',ja:'共通の説明'});assert.equal((await h.request({type:'error_search',code:'2012',lang:'en'},null)).body.errorMessage,'共通の説明');
 });
 await check('pagination retrieves more than 1000 entries without duplicates or truncation',async()=>{
  h.tables.errors=Array.from({length:1207},(_,i)=>({code:String(1000+i),jp:'Error '+i}));const codes=[];let offset=0;

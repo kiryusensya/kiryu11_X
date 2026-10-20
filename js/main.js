@@ -1006,13 +1006,17 @@ function setupEventListeners() {
       }
   });
 }
+function errorSummary(code,fallback) {
+    return window.KiryuErrorMessages?.get(code,CURRENT_LANG) || fallback;
+}
+
 function showLockedError() {
     const t = TRANSLATIONS[CURRENT_LANG];
     currentAuthRequestId++; // 他のモーダルアニメーションをキャンセル
 
     els.errorCodeText.innerHTML = `<a href="/error/#error-code_3001" target="_blank" style="color: inherit; text-decoration: underline;">3001</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
-    els.errorMessage.textContent = t.error_locked_msg || "このコンテンツは解禁していません。";
+    els.errorMessage.textContent = errorSummary('3001', t.error_locked_msg || "このコンテンツは解禁していません。");
     
     els.errorSubMessage.innerHTML = "";
     els.errorInfoBox.style.display = 'none';
@@ -1040,7 +1044,7 @@ function showExpiredError() {
 
     els.errorCodeText.innerHTML = `<a href="/error/#error-code_3002" target="_blank" style="color: inherit; text-decoration: underline;">3002</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
-    els.errorMessage.textContent = t.error_expired_msg || "このコンテンツは有効期限が切れています。";
+    els.errorMessage.textContent = errorSummary('3002', t.error_expired_msg || "このコンテンツは有効期限が切れています。");
     
     els.errorSubMessage.innerHTML = "";
     els.errorInfoBox.style.display = 'none';
@@ -1066,7 +1070,7 @@ function showPurchaseError(userPts, price) {
     const t = TRANSLATIONS[CURRENT_LANG];
     els.errorCodeText.innerHTML = `<a href="/error/#error-code_2011" target="_blank" style="color: inherit; text-decoration: underline;">2011</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
-    els.errorMessage.textContent = t.error_points_msg || "ポイントが不足しています。";
+    els.errorMessage.textContent = errorSummary('2011', t.error_points_msg || "ポイントが不足しています。");
     
     const subStr = t.error_points_sub || `現在: ${userPts} pt / 必要: ${price} pt`;
     els.errorSubMessage.innerHTML = escapeHTML(subStr.replace('%1', userPts).replace('%2', price));
@@ -1253,7 +1257,7 @@ async function buyItemWithPoints(contentId, price) {
             let showInfoBox = true;
             
             if (data.message === "Already owned") {
-                errorMainText = t.error_owned_msg || "既に所有しているようです。";
+                errorMainText = errorSummary('1011', t.error_owned_msg || "既に所有しているようです。");
                 errorSubText = window.innerWidth <= 768 ? (t.msg_already_owned_mobile || "ストアからコンテンツを選択してダウンロードしてください。") : (t.error_owned_sub || "左ライブラリメニューからコンテンツを選択してダウンロードしてください。");
             }
             els.btnErrorClose.style.flex = "none";
@@ -2067,7 +2071,7 @@ function showCodeRedeemError(data) {
         main = t.msg_invalid;
     }
     els.errorCodeText.innerHTML = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${code}</a>`;
-    els.errorMessage.textContent = main;
+    els.errorMessage.textContent = errorSummary(code, main);
     els.errorTime.textContent = currentAuthTime;
     els.errorSubMessage.textContent = sub;
     els.errorInfoBox.style.display = sub ? 'flex' : 'none';

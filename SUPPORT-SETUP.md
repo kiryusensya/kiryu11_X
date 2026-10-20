@@ -49,6 +49,8 @@ support.htmlはユーザーアイコンで `#account-page` を開き、再度押
 
 `error.html` の最初の画面はエラーコード順の一覧です。右上の検索、一覧の行、indexのエラーリンクから詳細へ移動します。`/error?code=2011` と `error.html?code=2011` は `/error/#error-code_2011` に変換します。詳細の「一覧に戻る」で全件表示へ戻れます。ブラウザーの戻る／進む・直接URL・再読み込み・6言語に対応します。アカウント詳細は引き続き `#accout` で開き、アイコンの再クリックで直前のエラー一覧／詳細へ戻ります。
 
-`error_list` APIを200件ずつ最後まで取得してから、文字列順ではなくコードの数値順（2 → 10 → 100）で表示します。APIは一般公開されているコードと選択言語の説明だけを返し、一覧閲覧をユーザーの検索履歴へ大量登録しません。詳細を開いた際は既存の `error_search` APIを使い、ログイン中の閲覧を従来の検索履歴へ記録します。取得失敗時は空の一覧や成功表示にせず、再試行を表示します。
+`error_list` APIを200件ずつ最後まで取得してから、文字列順ではなくコードの数値順（2 → 10 → 100）で表示します。一覧APIは一般公開されているコードだけを返し、一覧閲覧をユーザーの検索履歴へ大量登録しません。一覧の短いメッセージは `js/error-messages.js` をindexと共用します。例: 2011は「ポイントが不足しています。」だけを表示し、DBの詳しい説明や対処法を一覧に表示しません。indexに定義のないコードは「詳細を確認する」と案内し、ボックスを押すと登録済みの詳しい説明を表示します。詳細を開いた際は既存の `error_search` APIを使い、ログイン中の閲覧を従来の検索履歴へ記録します。取得失敗時は空の一覧や成功表示にせず、再試行を表示します。
 
-新しい `css/error-directory.css`・`js/error-directory.js` と、更新されたHTML・`api/proxy.js`・`js/support-account.js`・`js/main.js` を一緒に配置してください。追加のSQLは不要です。API検証は `npm run test:errors`、既存サポートAPI検証は `npm run test:support` で実行できます。
+新しい `css/error-directory.css`・`js/error-directory.js`・`js/error-messages.js` と、更新されたindex/errorのHTML・`api/proxy.js`・`js/support-account.js`・`js/main.js` を一緒に配置してください。追加のSQLは不要です。API検証は `npm run test:errors`、既存サポートAPI検証は `npm run test:support` で実行できます。
+
+短いメッセージを追加・変更する場合は `js/error-messages.js` を更新してください。既知の7コードは6言語に対応し、indexのエラーモーダルも同じ文言を使います。詳細は既存のerrorsテーブルで管理します。共通文言とindexの確認は `npm run test:error-messages` で実行できます。

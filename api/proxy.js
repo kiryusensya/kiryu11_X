@@ -1006,11 +1006,10 @@ async function handler(req, res) {
     if (type === 'error_list') {
       const offset = Number(params.offset ?? 0), pageSize = 200;
       if (!Number.isSafeInteger(offset) || offset < 0 || offset > 10000000) return fail(res, 400, 'Invalid directory offset.');
-      const { data, error, count } = await supabase.from('errors').select('*', { count: 'exact' })
+      const { data, error, count } = await supabase.from('errors').select('code', { count: 'exact' })
         .order('code', { ascending: true }).range(offset, offset + pageSize - 1);
       if (error) return fail(res, 503, 'Error directory unavailable.');
-      const suffix = languageSuffix(params.lang), column = suffix === 'zh-TW' ? 'zh_TW' : suffix;
-      const errors = (data || []).map(row => ({ code: String(row.code), errorMessage: row[column] || row.ja || row.message || 'エラー詳細が見つかりません。' }));
+      const errors = (data || []).map(row => ({ code: String(row.code) }));
       const nextOffset = offset + errors.length;
       return json(res, 200, { success: true, errors, nextOffset, total: count ?? null,
         hasMore: errors.length > 0 && (count == null ? errors.length === pageSize : nextOffset < count) });
