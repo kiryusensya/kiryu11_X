@@ -2,7 +2,7 @@
 .hero-edition-buttons{display:flex;flex-wrap:wrap;gap:12px}
 .hero-edition-buttons[hidden]{display:none}
 .hero-edition-buttons .edition-hero-buy{min-width:0;padding:0 24px;font-size:16px;white-space:nowrap}
-@media(min-width:769px){.rgl-hero-content:has(.hero-edition-buttons:not([hidden])){max-width:100%}.rgl-action-bar:has(.hero-edition-buttons:not([hidden])) .rgl-cta-btn{min-width:0;padding:0 24px}body:has(#heroEditionButtons:not([hidden])) #pcSidebarCodeAuth{display:none!important}}
+@media(min-width:769px){.rgl-hero-content:has(.hero-edition-buttons:not([hidden])){max-width:100%}.rgl-action-bar:has(.hero-edition-buttons:not([hidden])) .rgl-cta-btn{min-width:0;padding:0 24px}}
 .edition-modal{z-index:10007}
 .edition-sheet{width:min(560px,90vw);max-height:88dvh;overflow-y:auto;padding:32px;text-align:left;color:var(--modal-text-main)}
 .edition-dialog-title{font-size:26px;line-height:1.35;margin:0 0 20px;font-weight:800}
