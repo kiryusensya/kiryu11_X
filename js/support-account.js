@@ -22,7 +22,7 @@
   if(staff)return;
   const on=accountPage();$('supportHomeView').hidden=on;$('account-page').hidden=!on;
   document.body.classList.toggle('support-account-page-active',on);
-  document.title=on?T().accountTitle+' | kiryu11 X':homeTitle;
+  if(on)document.title=T().accountTitle+' | kiryu11 X';else if(!errorPage)document.title=homeTitle;
   const control=$('supportAccountToggle');if(control){control.setAttribute('aria-label',T().profile);control.title=T().profile;control.setAttribute('aria-expanded',String(on));control.setAttribute('aria-controls','account-page');if(on)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');}
   if(focus){document.querySelector('.rgl-main').scrollTop=0;$(on?'supportAccountTitle':'supportHomeTitle').focus({preventScroll:true});}
  }
@@ -37,15 +37,16 @@
  }
  function backToSupport(){
   if(writeBusy)return;
-  history.pushState({},'',location.pathname+location.search);syncRoute();
+  const returnHash=history.state?.supportReturnHash||'';
+  history.pushState({},'',location.pathname+location.search+returnHash);syncRoute();window.dispatchEvent(new Event('hashchange')); 
  }
  function openAccountPage(event){
   event.preventDefault();
   if(writeBusy)return;
   if(accountPage()){backToSupport();$('supportAccountToggle').focus({preventScroll:true});return;}
   if(account){switchView('account');return;}
-  if(!accountPage())history.pushState({supportView:'account'},'',location.pathname+location.search+ACCOUNT_HASH);
-  syncRoute(true);
+  if(!accountPage())history.pushState({supportView:'account',supportReturnHash:location.hash},'',location.pathname+location.search+ACCOUNT_HASH);
+  syncRoute(true);window.dispatchEvent(new Event('hashchange'));
  }
  const nodeButton=(label,fn,secondary=false)=>{const n=make('button','support-button'+(secondary?' secondary':''),label);n.type='button';n.addEventListener('click',fn);return n;};
  const link=(label,url)=>{const n=make('a','support-button secondary',label);n.href=url;return n;};
@@ -105,9 +106,9 @@
   if(!account)return;view=staff?'tickets':views.includes(name)?name:'account';
   if(!staff){
    const entering=!accountPage();
-   if(entering)history.pushState({supportView:view},'',location.pathname+location.search+ACCOUNT_HASH);
+   if(entering)history.pushState({supportView:view,supportReturnHash:location.hash},'',location.pathname+location.search+ACCOUNT_HASH);
    else if(history.state?.supportView!==view)history.replaceState({...history.state,supportView:view},'',location.href);
-   lastRouteKey=routeKey();renderPage(entering);
+   lastRouteKey=routeKey();renderPage(entering);if(entering)window.dispatchEvent(new Event('hashchange'));
   }
   $('supportWorkspace').hidden=false;
   document.querySelectorAll('[data-view]').forEach(n=>{const selected=n.dataset.view===view;n.setAttribute('aria-selected',String(selected));n.tabIndex=selected?0:-1;});
@@ -176,7 +177,7 @@
   const t=T(),d=$('supportRecordDialog');d.querySelector('h2').textContent=t.detailsTitle;const body=$('supportRecordBody');body.replaceChildren();
   if(kind==='searches'){
    body.append(info([[t.code,row.code],[t.searched,date(row.created_at)],[t.searchLanguage,row.language],[t.result,row.found?t.found:t.notFoundCode]]),make('p','support-thread-meta',row.result_message||t.none));
-   body.append(link(t.searchAgain,'error.html?code='+encodeURIComponent(row.code)));
+   body.append(link(t.searchAgain,'/error/#error-code_'+encodeURIComponent(row.code)));
   }else{
    body.append(info([[t.content,row.title||t.content],[t.code,row.code],[t.created,date(row.date)],[t.status,t[row.state]],[t.release,date(row.release)],[t.expiry,date(row.expiry)]]));
    if(row.description)body.append(make('p','support-thread-meta',row.description));if(row.message)body.append(make('p','support-thread-meta',row.message));

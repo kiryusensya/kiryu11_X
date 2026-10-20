@@ -45,7 +45,7 @@ const POINT_PURCHASE_TEXT = {
 
 const CODE_AUTH_TEXT = {
     ja: { checking: 'アクティベーションコード確認中', processing: '認証処理中', license: 'ライセンス確認中', valid: '有効', granting: 'アカウントへ付与中', finalizing: '最終処理中', passed: '通過', complete: '完了', failed: '失敗', used: '使用済み', owned: '所有済み', invalid: '無効', connection: '接続失敗', network: '通信エラーが発生しました。時間をおいて再度お試しください。' },
-    en: { checking: 'Checking Activation Code', processing: 'Processing Activation', license: 'Checking license', valid: 'Valid', granting: 'Adding to your Account', finalizing: 'Finalizing', passed: 'Passed', complete: 'Complete', failed: 'Failed', used: 'Already used', owned: 'Already owned', invalid: 'Invalid', connection: 'Connection failed', network: 'A communication error occurred. Please try again later.' },
+    en: { checking: 'Checking activation code', processing: 'Processing activation', license: 'Checking license', valid: 'Valid', granting: 'Adding to your account', finalizing: 'Finalizing', passed: 'Passed', complete: 'Complete', failed: 'Failed', used: 'Already used', owned: 'Already owned', invalid: 'Invalid', connection: 'Connection failed', network: 'A communication error occurred. Please try again later.' },
     zh: { checking: '正在检查激活码', processing: '正在处理激活', license: '正在检查许可证', valid: '有效', granting: '正在添加到帐户', finalizing: '正在完成处理', passed: '通过', complete: '完成', failed: '失败', used: '已使用', owned: '已拥有', invalid: '无效', connection: '连接失败', network: '发生通信错误。请稍后重试。' },
     'zh-TW': { checking: '正在檢查啟用碼', processing: '正在處理啟用', license: '正在檢查授權', valid: '有效', granting: '正在加入帳戶', finalizing: '正在完成處理', passed: '通過', complete: '完成', failed: '失敗', used: '已使用', owned: '已擁有', invalid: '無效', connection: '連線失敗', network: '發生通訊錯誤。請稍後重試。' },
     ko: { checking: '활성화 코드 확인 중', processing: '인증 처리 중', license: '라이선스 확인 중', valid: '유효', granting: '계정에 추가 중', finalizing: '최종 처리 중', passed: '통과', complete: '완료', failed: '실패', used: '사용됨', owned: '이미 보유', invalid: '무효', connection: '연결 실패', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' },
@@ -1006,13 +1006,17 @@ function setupEventListeners() {
       }
   });
 }
+function errorSummary(code,fallback) {
+    return window.KiryuErrorMessages?.get(code,CURRENT_LANG) || fallback;
+}
+
 function showLockedError() {
     const t = TRANSLATIONS[CURRENT_LANG];
     currentAuthRequestId++; // 他のモーダルアニメーションをキャンセル
 
-    els.errorCodeText.innerHTML = `<a href="error.html?code=3001" target="_blank" style="color: inherit; text-decoration: underline;">3001</a>`;
+    els.errorCodeText.innerHTML = `<a href="/error/#error-code_3001" target="_blank" style="color: inherit; text-decoration: underline;">3001</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
-    els.errorMessage.textContent = t.error_locked_msg || "このコンテンツは解禁していません。";
+    els.errorMessage.textContent = errorSummary('3001', t.error_locked_msg || "このコンテンツは解禁していません。");
     
     els.errorSubMessage.innerHTML = "";
     els.errorInfoBox.style.display = 'none';
@@ -1038,9 +1042,9 @@ function showExpiredError() {
     const t = TRANSLATIONS[CURRENT_LANG];
     currentAuthRequestId++; // 他のアニメーションをキャンセル
 
-    els.errorCodeText.innerHTML = `<a href="error.html?code=3002" target="_blank" style="color: inherit; text-decoration: underline;">3002</a>`;
+    els.errorCodeText.innerHTML = `<a href="/error/#error-code_3002" target="_blank" style="color: inherit; text-decoration: underline;">3002</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
-    els.errorMessage.textContent = t.error_expired_msg || "このコンテンツは有効期限が切れています。";
+    els.errorMessage.textContent = errorSummary('3002', t.error_expired_msg || "このコンテンツは有効期限が切れています。");
     
     els.errorSubMessage.innerHTML = "";
     els.errorInfoBox.style.display = 'none';
@@ -1064,9 +1068,9 @@ function showExpiredError() {
 
 function showPurchaseError(userPts, price) {
     const t = TRANSLATIONS[CURRENT_LANG];
-    els.errorCodeText.innerHTML = `<a href="error.html?code=2011" target="_blank" style="color: inherit; text-decoration: underline;">2011</a>`;
+    els.errorCodeText.innerHTML = `<a href="/error/#error-code_2011" target="_blank" style="color: inherit; text-decoration: underline;">2011</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
-    els.errorMessage.textContent = t.error_points_msg || "ポイントが不足しています。";
+    els.errorMessage.textContent = errorSummary('2011', t.error_points_msg || "ポイントが不足しています。");
     
     const subStr = t.error_points_sub || `現在: ${userPts} pt / 必要: ${price} pt`;
     els.errorSubMessage.innerHTML = escapeHTML(subStr.replace('%1', userPts).replace('%2', price));
@@ -1253,7 +1257,7 @@ async function buyItemWithPoints(contentId, price) {
             let showInfoBox = true;
             
             if (data.message === "Already owned") {
-                errorMainText = t.error_owned_msg || "既に所有しているようです。";
+                errorMainText = errorSummary('1011', t.error_owned_msg || "既に所有しているようです。");
                 errorSubText = window.innerWidth <= 768 ? (t.msg_already_owned_mobile || "ストアからコンテンツを選択してダウンロードしてください。") : (t.error_owned_sub || "左ライブラリメニューからコンテンツを選択してダウンロードしてください。");
             }
             els.btnErrorClose.style.flex = "none";
@@ -2066,8 +2070,8 @@ function showCodeRedeemError(data) {
     } else if (code === '1012') {
         main = t.msg_invalid;
     }
-    els.errorCodeText.innerHTML = `<a href="error.html?code=${code}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${code}</a>`;
-    els.errorMessage.textContent = main;
+    els.errorCodeText.innerHTML = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${code}</a>`;
+    els.errorMessage.textContent = errorSummary(code, main);
     els.errorTime.textContent = currentAuthTime;
     els.errorSubMessage.textContent = sub;
     els.errorInfoBox.style.display = sub ? 'flex' : 'none';
@@ -3089,4 +3093,3 @@ function stopBanPolling() {
   }
   banPollInFlight = false;
 }
-

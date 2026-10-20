@@ -30,7 +30,7 @@
   const list=$('errorDirectoryList'),fragment=document.createDocumentFragment();
   for(const row of [...rows].sort((a,b)=>sortCodes.compare(a.code,b.code)||a.code.localeCompare(b.code))){
    const a=node('a','error-directory-row');a.href=canonicalURL('#error-code_'+row.code);a.dataset.errorCode=row.code;
-   const code=node('span','error-code-badge',row.code),message=node('span','error-directory-description',row.errorMessage),arrow=node('span','error-directory-arrow','→');arrow.setAttribute('aria-hidden','true');a.append(code,message,arrow);fragment.append(a);
+   const code=node('span','error-code-badge',row.code),message=node('span','error-directory-description',globalThis.KiryuErrorMessages?.get(row.code,lang())||globalThis.KiryuErrorMessages?.fallback(lang())||T().detail),arrow=node('span','error-directory-arrow','→');arrow.setAttribute('aria-hidden','true');a.append(code,message,arrow);fragment.append(a);
   }
   list.replaceChildren(fragment);$('errorDirectoryStatus').textContent=rows.length?T().count(rows.length):T().empty;
  }
@@ -42,7 +42,7 @@
    const rows=new Map();let offset=0;
    while(true){
     const data=await api('error_list',{offset},controller);if(!data.success||!Array.isArray(data.errors))throw Error('Invalid directory response');
-    for(const row of data.errors){const code=String(row.code);if(valid(code))rows.set(code,{code,errorMessage:String(row.errorMessage||'')});}
+    for(const row of data.errors){const code=String(row.code);if(valid(code))rows.set(code,{code});}
     if(!data.hasMore)break;if(!Number.isSafeInteger(data.nextOffset)||data.nextOffset<=offset)throw Error('Invalid directory page');offset=data.nextOffset;
    }
    if(generation!==listGeneration||language!==lang())return;const all=[...rows.values()];cache.set(language,all);renderList(all);
