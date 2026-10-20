@@ -11,7 +11,7 @@
 
 ## 商品の設定例
 
-ID・金額・URLは説明用です。実際の商品へ読み替えてください。
+ID・金額・URLは説明用です。実際の商品へ読み替えてください。次の表の `included_addon_ids` は、SupabaseのTable Editor（行の追加・編集画面）に入力するJSON配列の表記です。
 
 | contents列 | 通常版 | 追加映像 | Deluxe Edition |
 | --- | --- | --- | --- |
@@ -19,14 +19,24 @@ ID・金額・URLは説明用です。実際の商品へ読み替えてくださ
 | タイトル(jp) | 通常版 | 追加映像 | Deluxe Edition |
 | parent_content_id | NULL | 1 | NULL |
 | 重複 | MY_PROJECT | NULL | MY_PROJECT |
-| included_addon_ids | `{}` | `{}` | `{5}` |
+| included_addon_ids | `[]` | `[]` | `[5]` |
 | 価格 | 通常版の価格 | 追加分の価格 | セット全体の価格 |
 | show/ hide | show | show | show |
 | Action_url | 本編のZIP URL／JSON | 完全なYouTube URL／追加ファイルのJSON | 本編のZIP URL／JSON |
 
 Deluxe版のAction_urlには、通常版と同じ本編ファイルを設定します。追加分のURLは追加行だけに保存します。追加行のURLをDeluxe版へ複製する必要はありません。別の商品グループの追加分・通常版自体・別の同梱版を同梱IDへ指定することはできません。
 
-複数同梱する場合、Supabaseのbigint配列には `{5,6}`、管理者コンソールの新しい「同梱する追加コンテンツID」欄には `5, 6` を入力します。最大50件です。コンソールで空欄は変更なし、`[]` は同梱解除です。新規の通常版・追加行は空欄で構いません。
+入力場所によって表記が異なります。通常版・単体の追加コンテンツには同梱IDを設定しません。
+
+| 入力場所 | 通常版・単体の追加コンテンツ | 追加ID 5を同梱 | 追加ID 5と6を同梱 |
+| --- | --- | --- | --- |
+| Supabase Table Editor／API | `[]` | `[5]` | `[5, 6]` |
+| このサイトの管理者コンソール | `[]` | `5` | `5, 6` |
+| SQL EditorのSQL式 | `'{}'::bigint[]` | `ARRAY[5]::bigint[]` | `ARRAY[5, 6]::bigint[]` |
+
+Supabaseの行編集画面では、`{}`・`{5}`・`{5,6}` は入力しないでください。`expected JSON array` と `included_addon_ids` が表示された場合は、通常版なら `[]`、同梱版なら `[5]` などへ直して保存します。数値を引用符で囲む必要はありません。DBの列型は `bigint[]` のままで、変更やSQLの再適用は不要です。[Supabase公式の配列入力例](https://supabase.com/docs/guides/database/arrays)も参照できます。
+
+同梱は最大50件です。このサイトの管理者コンソールでは空欄は変更なし、`[]` は同梱解除です。新規の通常版・追加行は空欄でもDBの既定値で空配列になります。Supabaseの行編集画面で直接入力するときは `[]` を指定してください。
 
 管理画面で登録する場合、通常版とDeluxe版に同じ「重複（グループID）」を指定します。タイトル・説明・画像・価格・解禁時間はそれぞれの商品行で設定できます。コードはDeluxe行のIDを指定してONCE／MULTIPLEとして発行し、POINTは使いません。
 
