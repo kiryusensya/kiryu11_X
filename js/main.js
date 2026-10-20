@@ -933,7 +933,12 @@ function setupEventListeners() {
   }
 
   setListener(els.closeAuth, 'click', closeAuthModal);
-  setListener(els.btnPreviewClose, 'click', closeAuthModal);
+  setListener(els.btnPreviewClose, 'click', () => {
+      if(pointPurchasePending || codeAuthPending)return;
+      const product = purchaseBackProduct;
+      closeAuthModal();
+      if(product)void window.KiryuEditionStore?.open(product);
+  });
   setListener(els.btnSuccessClose, 'click', closeAuthModal);
   setListener(els.btnErrorClose, 'click', closeAuthModal);
 
@@ -1106,11 +1111,15 @@ function showPurchaseError(userPts, price) {
     refreshContentIcons();
 }
 
-function showPurchasePreview(item, price) {
+let purchaseBackProduct = null;
+function showPurchasePreview(item, price, options = {}) {
     if (pointPurchasePending || codeAuthPending) return;
     const t = TRANSLATIONS[CURRENT_LANG];
     currentAuthRequestId++;
-    currentContentData = { ...item }; 
+    currentContentData = { ...item };
+    purchaseBackProduct = options.backProduct || null;
+    els.btnPreviewClose.removeAttribute('data-translate');
+    els.btnPreviewClose.textContent = window.KiryuEditionStore?.copy().back || '戻る';
     currentAuthTime = getFormattedCurrentTime(CURRENT_LANG);
     
     els.authModal.classList.add('active');
@@ -1156,6 +1165,8 @@ function showPurchasePreview(item, price) {
     });
     
     els.phasePreview.style.display = 'flex';
+    els.previewTitle.setAttribute('tabindex','-1');
+    els.previewTitle.focus({preventScroll:true});
     setTimeout(() => els.phasePreview.style.opacity = '1', 50);
 }
   
@@ -1207,7 +1218,10 @@ async function buyItemWithPoints(contentId, price) {
             app_tier: 'enterprise', // ★ここを追加！
             _t: Date.now()
         });
-        if (!data.success) await presentation.settle(false);
+        if (!data.success) {
+            await presentation.settle(false);
+            if(data.message === 'Already owned' && currentUser?.userId === purchaseUserId) await fetchUserHistory();
+        }
         if (thisRequestId !== currentAuthRequestId) return;
         
         if (data.success) {
@@ -1489,8 +1503,10 @@ async function openAuthModal(){
 
 function closeAuthModal(){ 
   if (pointPurchasePending || codeAuthPending) return;
+  purchaseBackProduct = null;
   els.authModal.classList.remove('active'); 
-  setTimeout(()=> { 
+  setTimeout(()=> {
+      if(els.authModal.classList.contains('active'))return; 
       els.modalCon.classList.remove('is-wide'); 
       els.modalCon.classList.remove('is-input-wide'); 
   }, 500); 
@@ -1498,7 +1514,10 @@ function closeAuthModal(){
 
 function resetAuthModal(){
   if (pointPurchasePending || codeAuthPending) return;
-  currentAuthRequestId++; 
+  currentAuthRequestId++;
+  purchaseBackProduct = null;
+  els.btnPreviewClose.setAttribute('data-translate','btn_close');
+  els.btnPreviewClose.textContent = TRANSLATIONS[CURRENT_LANG].btn_close;
   els.phaseInput.style.display = 'flex'; els.phaseInput.style.opacity = '1';
   els.phasePreview.style.display = 'none'; els.phasePreview.style.opacity = '0';
   els.phaseSuccess.style.display = 'none'; els.phaseSuccess.style.opacity = '0';
@@ -2139,6 +2158,9 @@ function showCodeRedeemError(data) {
 }
 
 function showCodeContentPreview(data, code) {
+    purchaseBackProduct = null;
+    els.btnPreviewClose.setAttribute('data-translate','btn_close');
+    els.btnPreviewClose.textContent = TRANSLATIONS[CURRENT_LANG].btn_close;
     const t = TRANSLATIONS[CURRENT_LANG];
     currentContentData = {
         bundleLabel: data.bundleLabel || 'Unknown Bundle',
@@ -2308,6 +2330,7 @@ function setHeroButtonState(state, forceUnlock = false) {
     const t = TRANSLATIONS[CURRENT_LANG];
     
     stopHeroButtonLoading();
+    window.KiryuEditionStore?.clearHero();
     btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer'; btn.classList.remove('is-download'); 
 
     if (state === 'owned') {
@@ -2347,7 +2370,9 @@ function setHeroButtonState(state, forceUnlock = false) {
         btn.classList.remove('is-download');
         currentHeroContext = 'available';
 
-        if(selectedHeroItem && selectedHeroItem.price > 0) {
+        if(window.KiryuEditionStore?.renderHero(selectedHeroItem)) {
+            if(buyBtn)buyBtn.style.display='none';
+        } else if(selectedHeroItem && selectedHeroItem.price > 0) {
             if(buyBtn) {
                 buyBtn.style.display = 'inline-flex';
                 gId('heroBuyBtnText').textContent = `${selectedHeroItem.price}`;
@@ -2456,6 +2481,7 @@ function stopHeroButtonLoading() {
 }
 
 function resetHeroToDefault() {
+    window.KiryuEditionStore?.clearHero();
     const t = TRANSLATIONS[CURRENT_LANG];
     selectedHeroItem = null;
     stopHeroButtonLoading();
@@ -2614,7 +2640,8 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
     if (!mobileList) return;
 
     const isActuallyOwned = typeof item.isOwned === 'boolean' ? item.isOwned : ((item.groupId && ownedGroups.has(item.groupId)) || (!item.groupId && ownedCodes.has(item.code)) || (item.title && ownedTitles.has(item.title)));
-    const isFree = (!item.price || item.price <= 0);
+    const hasEditionChoice = item.editions?.length > 1;
+    const isFree = (!item.price || item.price <= 0) && !hasEditionChoice;
     const treatAsOwned = isActuallyOwned || isFree;
 
     const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja;
@@ -2624,7 +2651,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
     
     let btnHtml = '';
     let checkMarkHtml = '';
-    let priceText = item.price > 0 ? `${item.price} pt` : (t.status_owned || `所有済み`);
+    let priceText = hasEditionChoice ? `${window.KiryuEditionStore.price(item.price)}+ pt` : item.price > 0 ? `${item.price} pt` : (t.status_owned || `所有済み`);
 
     const releaseDate = item.releaseDateIso ? new Date(item.releaseDateIso) : null;
     const expireDate = item.expireDateIso ? new Date(item.expireDateIso) : null; // 未定義エラーを防ぐために追加
@@ -2635,7 +2662,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
         checkMarkHtml = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle; flex-shrink:0;"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
         btnHtml = `<button class="mobile-store-btn is-owned-download"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" style="margin-right: 4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>${escapeHTML(item.downloadLabel || item.buttonLabel || t.btn_download || "ダウンロード")}</button>`;
     } else {
-        btnHtml = `<button class="mobile-store-btn">${item.price} pt</button>`;
+        btnHtml = `<button class="mobile-store-btn">${hasEditionChoice ? window.KiryuEditionStore.price(item.price)+"+" : item.price} pt</button>`;
     }
     
     mDiv.innerHTML = `
@@ -2733,7 +2760,8 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
             mBtn.onclick = (e) => {
                 e.stopPropagation();
                 if (!currentUser) { toggleDropdown(true); return; }
-                showPurchasePreview(item, item.price);
+                if(hasEditionChoice)void window.KiryuEditionStore.open(item, mBtn);
+                else showPurchasePreview(item, item.price);
             };
         }
     }
@@ -2787,15 +2815,16 @@ async function fetchAvailableContent() {
         }
 
         if(d.success && d.items && d.items.length > 0) {
-            d.items.forEach((item, index) => {
+            const products = window.KiryuEditionStore?.groupItems(d.items) || d.items;
+            products.forEach((item, index) => {
                 const isOwned = typeof item.isOwned === 'boolean' ? item.isOwned : ((item.groupId && ownedGroups.has(item.groupId)) || (!item.groupId && ownedCodes.has(item.code)) || (item.title && ownedTitles.has(item.title)));
                 
-                if (!isOwned) {
+                if (!isOwned && item.isPurchasable !== false) {
                     renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles);
                     hasMobileItems = true;
                 }
 
-                if (isOwned) return; 
+                if (isOwned || item.isPurchasable === false) return; 
                 
                 hasItems = true;
                 const div = document.createElement('div');
@@ -2819,6 +2848,11 @@ async function fetchAvailableContent() {
                     div.classList.add('active');
                 }
             });
+            if(currentHeroContext === 'available' && selectedHeroItem){
+                const product=products.find(p=>String(p.code)===String(selectedHeroItem.code)||p.editions?.some(e=>String(e.code)===String(selectedHeroItem.code)));
+                if(product)updateHeroView(product,false);
+                else {const owned=currentUser?.history?.find(h=>h.groupId&&h.groupId===selectedHeroItem.groupId);if(owned)updateHeroView(owned,true);else resetHeroToDefault();}
+            }
         } 
         
         const totalItems = (currentUser && currentUser.history ? currentUser.history.length : 0) + (hasItems ? 1 : 0); // ← 途切れていた閉じカッコ
