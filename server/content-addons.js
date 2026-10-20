@@ -3,6 +3,8 @@
 export function createAddonService({ db, maskActionUrl, actionUrlEntries, languageSuffix }) {
  const parentId=c=>c?.parent_content_id==null?null:String(c.parent_content_id);
  const id=c=>String(c?.id),group=c=>String(c?.['重複']||'');
+ const includedIds=c=>Array.isArray(c?.included_addon_ids)?c.included_addon_ids.map(String):[];
+ const isBundle=c=>includedIds(c).length>0;
  const expired=c=>Boolean(c?.['有効時間']&&new Date(c['有効時間']).getTime()<=Date.now());
  const isExternal=value=>{try{const u=new URL(value);return u.protocol==='https:'&&['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtu.be'].includes(u.hostname.toLowerCase());}catch{return false;}};
  const locked=c=>Boolean(c?.['解禁時間']&&new Date(c['解禁時間']).getTime()>Date.now());
@@ -22,12 +24,15 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
   return kids.map(c=>({...c,_addonParentGroup:group(roots.get(parentId(c)))}));
  }
  const related=(child,root)=>parentId(child)===id(root)||Boolean(group(root)&&child._addonParentGroup===group(root));
- function owns(rows,c){return rows.some(r=>{const owned=r.codes?.contents;return r.codes&&(String(r.codes.content_id)===id(c)||(!parentId(c)&&owned&&!parentId(owned)&&group(c)&&group(c)===group(owned)));});}
+ function sources(rows,c){return rows.map(r=>r.codes?.contents).filter(owned=>owned&&(id(owned)===id(c)||(!expired(owned)&&!parentId(owned)&&((parentId(c)&&includedIds(owned).includes(id(c)))||(!parentId(c)&&!isBundle(c)&&group(c)&&group(c)===group(owned))))));}
+ function owns(rows,c){return sources(rows,c).length>0;}
+ function entitlementRelease(rows,c){const dates=sources(rows,c).map(owned=>owned['解禁時間']?new Date(owned['解禁時間']).getTime():0).filter(Number.isFinite);const earliest=dates.length?Math.min(...dates):0;return earliest>Date.now()?new Date(earliest).toISOString():null;}
+ async function bundleInfo(c,lang){if(!isBundle(c))return [];const items=await all(()=>db.from('contents').select('*').in('id',includedIds(c).map(Number)).order('id',{ascending:true}));return items.map(item=>({contentId:item.id,title:text(item,'タイトル',lang)}));}
  async function requireParent(c,rows){if(!parentId(c))return null;const p=await content(parentId(c));if(!p||parentId(p)||expired(p)||!owns(rows,p))throw parentError(c);return p;}
  // Old JSON references to a now-paid row are omitted, including matching URLs.
  function baseAction(c,kids){const blocked=new Set(kids.flatMap(k=>actionUrlEntries(k.Action_url).map(e=>e.url))),ids=new Set(kids.map(id));const entries=actionUrlEntries(c.Action_url).filter(e=>!ids.has(String(e.metadata?.content_id))&&!blocked.has(e.url));return entries.length?JSON.stringify(entries.map(e=>({...e.metadata,url:e.url}))):null;}
  function masked(c,kids=[]){const raw=parentId(c)?c.Action_url:baseAction(c,kids);return maskActionUrl(raw)||(kids.length?'[]':null);}
- async function resolve(userId,input){const rows=await ownership(userId),key=String(input||''),normalized=key.replace(/[^a-z0-9]/gi,'').toUpperCase();const row=rows.find(r=>r.codes&&String(r.codes['アクティベーションコード']||'').replace(/[^a-z0-9]/gi,'').toUpperCase()===normalized);const c=row?.codes?.contents||(/^\d+$/.test(key)?await content(key):null);if(!c||!owns(rows,c))throw error('Content is not owned',{status:403});await requireParent(c,rows);if(expired(c))throw error('Content expired',{status:403});if(locked(c))throw error('Content is not released',{status:403});return {c,rows};}
+ async function resolve(userId,input){const rows=await ownership(userId),key=String(input||''),normalized=key.replace(/[^a-z0-9]/gi,'').toUpperCase();const row=rows.find(r=>r.codes&&String(r.codes['アクティベーションコード']||'').replace(/[^a-z0-9]/gi,'').toUpperCase()===normalized);const c=row?.codes?.contents||(/^\d+$/.test(key)?await content(key):null);if(!c||!owns(rows,c))throw error('Content is not owned',{status:403});await requireParent(c,rows);if(expired(c))throw error('Content expired',{status:403});if(locked(c)||entitlementRelease(rows,c))throw error('Content is not released',{status:403});return {c,rows};}
  async function authorizeDownload(userId,input,target='',preferYoutube=false){
   const {c}=await resolve(userId,input),kids=parentId(c)?[]:await children([c.id]);const raw=parentId(c)?c.Action_url:baseAction(c,kids),entries=actionUrlEntries(raw);let selected;
   if(preferYoutube)selected=entries.find(e=>/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(e.url));
@@ -43,11 +48,13 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
    entries.forEach((entry,i)=>{const meta=entry.metadata,isLocked=locked(item)||locked({'解禁時間':meta.releaseDateIso}),isExpired=expired(item)||expired({'有効時間':meta.expireDateIso});items.push({contentId:item.id,downloadCode:item.id,isAddon,isOwned:true,title:localized(meta.title,lang,text(item,'タイトル',lang)),type:localized(meta.type,lang,text(item,'メッセージ',lang)),buttonLabel:localized(meta.buttonLabel,lang,text(item,'ダウンロード',lang)||text(item,'ボタン',lang)),url:isLocked||isExpired?null:(isExternal(entry.url)?'__MASKED_URL__:'+entry.index:maskedEntries[i]?.url),mediaType:isExternal(entry.url)?'external':maskedEntries[i]?.mediaType||null,releaseDateIso:locked(item)?item['解禁時間']:meta.releaseDateIso||item['解禁時間']||null,expireDateIso:expired(item)?item['有効時間']:meta.expireDateIso||item['有効時間']||null,price:Number(item['価格'])||0});});
   };
   addEntries(c,baseAction(c,kids),false);
-  for(const child of kids){const own=owns(rows,child),visible=String(child['show/ hide']||'').toLowerCase()==='show';if((!visible||expired(child))&&!own)continue;if(own)addEntries(child,child.Action_url,true);else items.push({contentId:child.id,downloadCode:child.id,parentContentId:c.id,isAddon:true,isOwned:false,title:text(child,'タイトル',lang),type:text(child,'メッセージ',lang),extraInfo:text(child,'詳細',lang),imageUrl:child.Imag_Url||null,buttonLabel:text(child,'ボタン',lang),price:Number(child['価格'])||0,releaseDateIso:child['解禁時間']||null,expireDateIso:child['有効時間']||null,url:null});}
+  for(const child of kids){const own=owns(rows,child),visible=String(child['show/ hide']||'').toLowerCase()==='show';if((!visible||expired(child))&&!own)continue;if(own){const inheritedRelease=entitlementRelease(rows,child);const effective=inheritedRelease&&(!child['解禁時間']||new Date(inheritedRelease)>new Date(child['解禁時間']))?{...child,'解禁時間':inheritedRelease}:child;addEntries(effective,child.Action_url,true);}else items.push({contentId:child.id,downloadCode:child.id,parentContentId:c.id,isAddon:true,isOwned:false,title:text(child,'タイトル',lang),type:text(child,'メッセージ',lang),extraInfo:text(child,'詳細',lang),imageUrl:child.Imag_Url||null,buttonLabel:text(child,'ボタン',lang),price:Number(child['価格'])||0,releaseDateIso:child['解禁時間']||null,expireDateIso:child['有効時間']||null,url:null});}
   return {success:true,parentContentId:c.id,items};
  }
  async function transact(name,params){const {data,error:e}=await db.rpc(name,params);if(e){if(String(e.message).includes('PARENT_CONTENT_REQUIRED'))throw error('Parent content required',{requiresParent:true});if(String(e.message).includes('ADDON_ALREADY_OWNED'))return {success:false,message:'Already owned',isAlreadyOwned:true};throw error('Add-on transaction unavailable',{status:503});}if(data?.success)return data;const reason=data?.reason;if(reason==='parent_required')throw error('Parent content required',{requiresParent:true,parentContentId:data.parentContentId});return {success:false,message:({already_owned:'Already owned',points_required:'Not enough points',used:'This code has already been used.',invalid:'Invalid code',unavailable:'Item not available'})[reason]||'Item not available',...(reason==='already_owned'?{isAlreadyOwned:true}:{})};}
- return {parentId,related,expired,locked,ownership,content,children,owns,requireParent,baseAction,masked,authorizeDownload,downloadItems,
+ return {parentId,isBundle,includedIds,bundleInfo,related,expired,locked,ownership,content,children,owns,requireParent,baseAction,masked,authorizeDownload,downloadItems,
+  purchaseBundle:(userId,contentId)=>transact('purchase_content_bundle',{p_user_id:userId,p_content_id:Number(contentId)}),
+  redeemBundle:(userId,activationCode)=>transact('redeem_content_bundle',{p_user_id:userId,p_code:activationCode}),
   purchase:(userId,contentId)=>transact('purchase_content_addon',{p_user_id:userId,p_content_id:Number(contentId)}),
   redeem:(userId,activationCode)=>transact('redeem_content_addon',{p_user_id:userId,p_code:activationCode})};
 }
