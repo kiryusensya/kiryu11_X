@@ -316,7 +316,7 @@ async function updateUserByIdentifier(identifier, patch, returning = 'id,email')
 
 const CONTENT_FIELDS = new Set([
   'target_tier', 'show/ hide', '価格', '解禁時間', '有効時間', 'アイコン', '重複',
-  'Action_url', 'Imag_Url', 'is_rare', 'parent_content_id',
+  'Action_url', 'Imag_Url', 'is_rare', 'parent_content_id', 'included_addon_ids',
   ...['ボタン', 'ダウンロード', 'バンドル', 'メッセージ', 'タイトル', '詳細'].flatMap(field =>
     ['jp', 'en', 'zh', 'zh-TW', 'ko', 'ru'].map(language => `${field}(${language})`))
 ]);
@@ -333,6 +333,9 @@ function sanitizeContentPayload(payload) {
       const id = Number(value);
       if (!Number.isSafeInteger(id) || id < 1) return null;
       clean.id = id;
+    } else if (key === 'included_addon_ids') {
+      if (!Array.isArray(value) || value.length > 50 || value.some(id => typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1) || new Set(value).size !== value.length) return null;
+      clean.included_addon_ids = value;
     } else if (key === 'parent_content_id') {
       const parent = value === null || value === '' ? null : Number(value);
       if (parent !== null && (!Number.isSafeInteger(parent) || parent < 0)) return null;
@@ -686,6 +689,14 @@ async function handleAdmin(type, params, res, authUserId) {
       const parent=await addons.content(payload.parent_content_id);
       if(!parent || parent.parent_content_id != null || payload.id === payload.parent_content_id) return badRequest('親コンテンツIDには通常コンテンツを指定してください。');
     }
+    const candidate = { ...(payload.id ? await addons.content(payload.id) : {}), ...payload };
+    if (addons.isBundle(candidate)) {
+      if (candidate.parent_content_id != null || !candidate['重複']) return badRequest('同梱版には通常版と同じグループIDを設定してください。');
+      for (const includedId of candidate.included_addon_ids) {
+        const child=await addons.content(includedId), parent=child?.parent_content_id!=null?await addons.content(child.parent_content_id):null;
+        if (!child || !parent || parent.parent_content_id!=null || addons.isBundle(parent) || parent['重複']!==candidate['重複']) return badRequest('同梱IDには同じ本編グループの追加コンテンツを指定してください。');
+      }
+    }
     let result;
     if (payload.id) {
       const id = payload.id;
@@ -713,9 +724,9 @@ async function handleAdmin(type, params, res, authUserId) {
     if (!['ONCE', 'MULTIPLE', 'MULTI', 'POINT'].includes(codeType)) return badRequest('コードタイプが不正です。');
     if (!Number.isSafeInteger(points) || points < 0) return badRequest('付与ポイントは0以上の整数で指定してください。');
     if (!['all', 'standard', 'enterprise', 's', 'x'].includes(requestedTier)) return badRequest('対象Tierが不正です。');
-    const { data: content, error: contentError } = await supabase.from('contents').select('id,parent_content_id').eq('id', contentId).maybeSingle();
+    const { data: content, error: contentError } = await supabase.from('contents').select('id,parent_content_id,included_addon_ids').eq('id', contentId).maybeSingle();
     if (contentError || !content) return badRequest('対象コンテンツが見つかりません。');
-    if(content.parent_content_id != null && codeType === 'POINT') return badRequest('追加コンテンツにはPOINTコードを使用できません。');
+    if((content.parent_content_id != null || addons.isBundle(content)) && codeType === 'POINT') return badRequest('追加コンテンツ・同梱版にはPOINTコードを使用できません。');
     const { error } = await supabase.from('codes').insert([{
       content_id: contentId,
       'アクティベーションコード': code,
@@ -1080,18 +1091,7 @@ async function handler(req, res) {
       const targetId = !params.userId || params.userId === 'GUEST' ? null : authUserId;
       const { data: allContents, error } = await supabase.from('contents').select('*').order('id', { ascending: true }).limit(2000);
       if (error) return fail(res, 500, 'コンテンツを取得できませんでした。');
-      const ownedIds = new Set(); const ownedGroupIds = new Set();
-      if (targetId) {
-        const { data: histories, error: historyError } = await supabase.from('histories').select('codes(content_id)').eq('user_id', targetId);
-        if (historyError) return fail(res, 500, '購入履歴を取得できませんでした。');
-        const contentIds = (histories || []).map(row => row.codes?.content_id).filter(value => value != null);
-        contentIds.forEach(id => ownedIds.add(String(id)));
-        if (contentIds.length) {
-          const { data: groups, error: groupError } = await supabase.from('contents').select('id,重複,parent_content_id').in('id', contentIds);
-          if (groupError) return fail(res, 500, '購入履歴を取得できませんでした。');
-          (groups || []).filter(item => item.parent_content_id == null).map(item => item['重複']).filter(Boolean).forEach(group => ownedGroupIds.add(String(group)));
-        }
-      }
+      const ownedRows = targetId ? await addons.ownership(targetId) : [];
       const relatedAddons = await addons.children((allContents || []).filter(content => content.parent_content_id == null).map(content => content.id));
       const suffix = languageSuffix(params.lang); const now = Date.now();
       const visibleContents = (allContents || []).filter(content => {
@@ -1099,9 +1099,8 @@ async function handler(req, res) {
         const expiry = content['有効時間'] ? new Date(content['有効時間']).getTime() : null;
         return content.parent_content_id == null && visible && (!expiry || !Number.isFinite(expiry) || expiry > now);
       });
-      const items = visibleContents.map(content => {
-        const groupId = content['重複'] == null ? '' : String(content['重複']);
-        const isOwned = ownedIds.has(String(content.id)) || Boolean(groupId && ownedGroupIds.has(groupId));
+      const items = await Promise.all(visibleContents.map(async content => {
+        const isOwned = addons.owns(ownedRows, content);
         const release = content['解禁時間'] ? new Date(content['解禁時間']).getTime() : null;
         const locked = Number.isFinite(release) && release > now;
         return {
@@ -1115,9 +1114,9 @@ async function handler(req, res) {
           icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
           buttonLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
           downloadLabel: getContentDownloadLabel(content, suffix),
-          price: Number(content['価格']) || 0, isOwned
+          price: Number(content['価格']) || 0, isOwned, isBundle: addons.isBundle(content), includedAddons: await addons.bundleInfo(content, params.lang)
         };
-      });
+      }));
       return json(res, 200, { success: true, items });
     }
 
@@ -1138,7 +1137,7 @@ async function handler(req, res) {
         const locked = Number.isFinite(release) && release > now;
         const expired = Number.isFinite(expiry) && expiry <= now;
         return {
-          code: code['アクティベーションコード'], contentId: content.id, date: item.created_at,
+          code: code['アクティベーションコード'], contentId: content.id, date: item.created_at, isOwned: true, isBundle: addons.isBundle(content),
           title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
           message: content[`メッセージ(${suffix})`] || content['メッセージ(jp)'] || '',
           url: locked || expired ? null : addons.masked(content, relatedAddons.filter(child => addons.related(child, content))),
@@ -1158,6 +1157,7 @@ async function handler(req, res) {
       if (!Number.isSafeInteger(contentId) || contentId < 1) return fail(res, 200, 'Item not found');
       const { data: content, error: contentError } = await supabase.from('contents').select('*').eq('id', contentId).maybeSingle();
       if (contentError || !content) return fail(res, 200, 'Item not found');
+      if (addons.isBundle(content)) return json(res, 200, { ...await addons.purchaseBundle(authUserId, contentId), isBundle: true });
       if (content.parent_content_id != null) {
         const owned = await addons.ownership(authUserId);
         await addons.requireParent(content, owned);
@@ -1168,12 +1168,7 @@ async function handler(req, res) {
       if (!Number.isSafeInteger(price) || price < 0) return fail(res, 200, 'Invalid price');
       const { data: user, error: userError } = await supabase.from('users').select('points,app_tier').eq('id', authUserId).maybeSingle();
       if (userError || !user) return fail(res, 401, 'Unauthorized');
-      const { data: existing, error: historyError } = await supabase.from('histories').select('codes(content_id,contents(重複))').eq('user_id', authUserId);
-      if (historyError) return fail(res, 500, 'Could not check existing purchases.');
-      if ((existing || []).some(row => row.codes && (
-        String(row.codes.content_id) === String(contentId) ||
-        Boolean(content['重複'] && row.codes.contents?.['重複'] === content['重複'])
-      ))) return fail(res, 200, 'Already owned');
+      if (addons.owns(await addons.ownership(authUserId), content)) return fail(res, 200, 'Already owned');
       if (Number(user.points) < price) return fail(res, 200, 'Not enough points');
       // Optimistic balance update prevents concurrent requests from spending the same points twice.
       const nextPoints = Number(user.points) - price;
@@ -1227,14 +1222,26 @@ async function handler(req, res) {
         title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
         desc: content[`詳細(${suffix})`] || content['詳細(jp)'] || ''
       };
+      if (addons.isBundle(content)) {
+        translated.bundle ||= translated.title;
+        translated.message ||= translated.title;
+      }
       if (mode === 'check') {
         return json(res, 200, {
           success: true, bundleLabel: translated.bundle, message: translated.message,
           detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel,
           downloadLabel: translated.downloadLabel,
           imageUrl: content.Imag_Url || null, icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
-          isRare: Boolean(content.is_rare)
+          isRare: Boolean(content.is_rare), isBundle: addons.isBundle(content), includedAddons: await addons.bundleInfo(content, params.lang)
         });
+      }
+      if (addons.isBundle(content)) {
+        if (!authUserId) return fail(res, 401, 'Login required');
+        if (codeType === 'POINT') return fail(res, 200, 'Invalid code');
+        const granted=await addons.redeemBundle(authUserId,safeCode);
+        if (!granted.success) return json(res,200,granted);
+        const released=!addons.locked(content);
+        return json(res,200,{success:true,isBundle:true,contentId:content.id,actionUrl:released?addons.masked(content,await addons.children([content.id])):null,bundleLabel:translated.bundle,message:translated.message,detailedTitle:translated.title,detailedDesc:translated.desc,buttonLabel:translated.btnLabel,downloadLabel:translated.downloadLabel,imageUrl:content.Imag_Url||null,isReleaseDateReached:released,releaseDateIso:content['解禁時間']||null,expireDateIso:content['有効時間']||null,groupId:content['重複']||null});
       }
       if (content.parent_content_id != null && codeType === 'POINT') return fail(res, 200, 'Invalid code');
       if (content.parent_content_id != null) {
@@ -1276,14 +1283,7 @@ async function handler(req, res) {
       }
 
       if (authUserId) {
-        const { data: existingHistory, error: ownedError } = await supabase.from('histories')
-          .select('codes(content_id,contents(重複))').eq('user_id', authUserId);
-        if (ownedError) return fail(res, 500, 'Could not check ownership.');
-        const owned = (existingHistory || []).some(row => {
-          const ownedCode = row.codes;
-          return ownedCode && (String(ownedCode.content_id) === String(content.id) ||
-            Boolean(content['重複'] && ownedCode.contents?.['重複'] === content['重複']));
-        });
+        const owned = addons.owns(await addons.ownership(authUserId), content);
         if (owned) return fail(res, 200, 'Already owned', { isAlreadyOwned: true });
       }
 
