@@ -243,11 +243,11 @@ button, input, textarea, a { font-family: var(--font-stack); }
 .spotlight-hover:hover::before { opacity: 1; }
 .spotlight-hover > * { position: relative; z-index: 1; }
 </style>
-<link rel="stylesheet" href="css/site-header.css?v=20261020-mobile-header-2">
+<link rel="stylesheet" href="css/site-header.css?v=20261020-mobile-header-3">
 <style id="mobileHeaderFallback">
 @media(max-width:768px){
- .support-brand-header .site-brand-separator,.support-brand-header .site-support-link{display:none}
- .support-brand-header .rgl-brand{font-size:20px;gap:12px}
+ .support-brand-header .site-brand-separator,.support-brand-header .site-support-link{display:inline}
+ .support-brand-header .rgl-brand{font-size:20px;gap:12px;flex-wrap:wrap;row-gap:8px}.support-brand-header .site-brand-label{gap:8px;flex-shrink:0}
  .support-brand-header .rgl-brand-area{gap:8px;padding-right:14px}
  .support-brand-header .brand-header-actions{gap:6px}
  .support-brand-header .brand-header-actions .theme-pill{width:36px;height:36px}
