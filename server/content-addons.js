@@ -11,10 +11,12 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
  const localized=(value,lang,fallback='')=>typeof value==='string'?value:(value?.[lang]||value?.ja||value?.jp||value?.en||fallback);
  const text=(c,name,lang)=>c?.[`${name}(${languageSuffix(lang)})`]||c?.[`${name}(jp)`]||'';
  const error=(message,extra={})=>Object.assign(new Error(message),{addonError:true,status:200,...extra});
- const parentError=c=>error('Parent content required',{requiresParent:true,parentContentId:parentId(c)});
+ const parentInfo=(c,p)=>({requiresParent:true,parentContentId:parentId(c),parentContentTitles:p?Object.fromEntries(['ja','en','zh','zh-TW','ko','ru'].map(lang=>[lang,text(p,'タイトル',lang)])):{}});
+ const parentError=(c,p)=>error('Parent content required',parentInfo(c,p));
  async function all(build){const result=[];for(let offset=0;;){const {data,error:e}=await build().range(offset,offset+199);if(e)throw e;const rows=data||[];result.push(...rows);if(rows.length<200)return result;offset+=rows.length;}}
  async function ownership(userId){return userId?all(()=>db.from('histories').select('id,codes(*,contents(*))').eq('user_id',userId).order('id',{ascending:true})):[];}
  async function content(contentId){const {data,error:e}=await db.from('contents').select('*').eq('id',Number(contentId)).maybeSingle();if(e)throw e;return data;}
+ async function parentRequirement(c){return parentInfo(c,parentId(c)?await content(parentId(c)):null);}
  async function children(ids){
   ids=[...new Set(ids.map(Number).filter(Number.isSafeInteger))];if(!ids.length)return [];
   const parents=await all(()=>db.from('contents').select('*').in('id',ids).order('id',{ascending:true})),groups=[...new Set(parents.filter(c=>!parentId(c)).map(group).filter(Boolean))];
@@ -29,7 +31,7 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
  function ownsEditionGroup(rows,c){return rows.some(r=>{const owned=r.codes?.contents;return owned&&!parentId(owned)&&(id(owned)===id(c)||Boolean(group(c)&&group(c)===group(owned)));});}
  function entitlementRelease(rows,c){const dates=sources(rows,c).map(owned=>owned['解禁時間']?new Date(owned['解禁時間']).getTime():0).filter(Number.isFinite);const earliest=dates.length?Math.min(...dates):0;return earliest>Date.now()?new Date(earliest).toISOString():null;}
  async function bundleInfo(c,lang){if(!isBundle(c))return [];const items=await all(()=>db.from('contents').select('*').in('id',includedIds(c).map(Number)).order('id',{ascending:true}));return items.map(item=>({contentId:item.id,title:text(item,'タイトル',lang)}));}
- async function requireParent(c,rows){if(!parentId(c))return null;const p=await content(parentId(c));if(!p||parentId(p)||expired(p)||!owns(rows,p))throw parentError(c);return p;}
+ async function requireParent(c,rows){if(!parentId(c))return null;const p=await content(parentId(c));if(!p||parentId(p)||expired(p)||!owns(rows,p))throw parentError(c,p);return p;}
  // Old JSON references to a now-paid row are omitted, including matching URLs.
  function baseAction(c,kids){const blocked=new Set(kids.flatMap(k=>actionUrlEntries(k.Action_url).map(e=>e.url))),ids=new Set(kids.map(id));const entries=actionUrlEntries(c.Action_url).filter(e=>!ids.has(String(e.metadata?.content_id))&&!blocked.has(e.url));return entries.length?JSON.stringify(entries.map(e=>({...e.metadata,url:e.url}))):null;}
  function masked(c,kids=[]){const raw=parentId(c)?c.Action_url:baseAction(c,kids);return maskActionUrl(raw)||(kids.length?'[]':null);}
@@ -52,11 +54,11 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
   for(const child of kids){const own=owns(rows,child),visible=String(child['show/ hide']||'').toLowerCase()==='show';if((!visible||expired(child))&&!own)continue;if(own){const inheritedRelease=entitlementRelease(rows,child);const effective=inheritedRelease&&(!child['解禁時間']||new Date(inheritedRelease)>new Date(child['解禁時間']))?{...child,'解禁時間':inheritedRelease}:child;addEntries(effective,child.Action_url,true);}else items.push({contentId:child.id,downloadCode:child.id,parentContentId:c.id,isAddon:true,isOwned:false,title:text(child,'タイトル',lang),type:text(child,'メッセージ',lang),extraInfo:text(child,'詳細',lang),imageUrl:child.Imag_Url||null,buttonLabel:text(child,'ボタン',lang),price:Number(child['価格'])||0,releaseDateIso:child['解禁時間']||null,expireDateIso:child['有効時間']||null,url:null});}
   return {success:true,parentContentId:c.id,items};
  }
- async function transact(name,params){const {data,error:e}=await db.rpc(name,params);if(e){if(String(e.message).includes('PARENT_CONTENT_REQUIRED'))throw error('Parent content required',{requiresParent:true});if(String(e.message).includes('ADDON_ALREADY_OWNED'))return {success:false,message:'Already owned',isAlreadyOwned:true};throw error('Content transaction unavailable',{status:503});}if(data?.success)return data;const reason=data?.reason;if(reason==='parent_required')throw error('Parent content required',{requiresParent:true,parentContentId:data.parentContentId});return {success:false,message:({already_owned:'Already owned',points_required:'Not enough points',used:'This code has already been used.',invalid:'Invalid code',unavailable:'Item not available'})[reason]||'Item not available',...(reason==='already_owned'?{isAlreadyOwned:true}:{})};}
- return {parentId,isBundle,includedIds,bundleInfo,related,expired,locked,ownership,content,children,owns,ownsEditionGroup,requireParent,baseAction,masked,authorizeDownload,downloadItems,
+ async function transact(name,params,contentId=params.p_content_id){const {data,error:e}=await db.rpc(name,params);if(String(e?.message||'').includes('PARENT_CONTENT_REQUIRED')||(!e&&data?.reason==='parent_required')){const c=contentId?await content(contentId):null;throw error('Parent content required',await parentRequirement(c||{parent_content_id:data?.parentContentId}));}if(e){if(String(e.message).includes('ADDON_ALREADY_OWNED'))return {success:false,message:'Already owned',isAlreadyOwned:true};throw error('Content transaction unavailable',{status:503});}if(data?.success)return data;const reason=data?.reason;return {success:false,message:({already_owned:'Already owned',points_required:'Not enough points',used:'This code has already been used.',invalid:'Invalid code',unavailable:'Item not available'})[reason]||'Item not available',...(reason==='already_owned'?{isAlreadyOwned:true}:{})};}
+ return {parentId,isBundle,includedIds,bundleInfo,related,expired,locked,ownership,content,children,owns,ownsEditionGroup,requireParent,parentRequirement,baseAction,masked,authorizeDownload,downloadItems,
   purchaseEdition:(userId,contentId)=>transact('purchase_content_edition',{p_user_id:userId,p_content_id:Number(contentId)}),
   purchaseBundle:(userId,contentId)=>transact('purchase_content_bundle',{p_user_id:userId,p_content_id:Number(contentId)}),
   redeemBundle:(userId,activationCode)=>transact('redeem_content_bundle',{p_user_id:userId,p_code:activationCode}),
   purchase:(userId,contentId)=>transact('purchase_content_addon',{p_user_id:userId,p_content_id:Number(contentId)}),
-  redeem:(userId,activationCode)=>transact('redeem_content_addon',{p_user_id:userId,p_code:activationCode})};
+  redeem:(userId,activationCode,contentId)=>transact('redeem_content_addon',{p_user_id:userId,p_code:activationCode},contentId)};
 }
