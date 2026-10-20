@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id),ACCOUNT_HASHES=['#accout','#account','#account-page'];
- const EN={list:'Error Codes',intro:'Browse all Errors in Code order.',search:'Search',label:'Search by Error Code',detail:'Error details',back:'Back to all errors',loading:'Loading…',empty:'No Error Codes are registered.',unavailable:'Unable to load the Error Codes. Please try again.',retry:'Retry',invalid:'Enter a numeric Error Code.',notFound:'This Error Code could not be found.',count:n=>`${n.toLocaleString()} error codes`,code:c=>`Error Code ${c}`};
+ const EN={list:'Error Codes',intro:'Browse all Errors in Code order.',search:'Search',label:'Search by Error Code',detail:'Error details',back:'Back to all Errors',loading:'Loading…',empty:'No Error Codes are registered.',unavailable:'Unable to load the Error Codes. Please try again.',retry:'Retry',invalid:'Enter a numeric Error Code.',notFound:'This Error Code could not be found.',count:n=>`${n.toLocaleString()} error codes`,code:c=>`Error Code ${c}`};
  const DICT={
   ja:{list:'エラー一覧',intro:'エラーコード順にすべてのエラーを表示します。',search:'検索',label:'エラーコードを検索',detail:'エラーの詳細',back:'一覧に戻る',loading:'読み込み中…',empty:'登録されているエラーはありません。',unavailable:'エラー情報を取得できませんでした。もう一度お試しください。',retry:'再試行',invalid:'エラーコードを数字で入力してください。',notFound:'このエラーコードは見つかりませんでした。',count:n=>`${n.toLocaleString()}件のエラー`,code:c=>`エラーコード ${c}`},
   zh:{list:'错误代码列表',intro:'按代码顺序查看所有错误。',search:'查询',label:'按错误代码查询',detail:'错误详情',back:'返回列表',loading:'加载中…',empty:'暂无错误代码。',unavailable:'无法加载错误信息，请重试。',retry:'重试',invalid:'请输入数字错误代码。',notFound:'未找到此错误代码。',count:n=>`${n.toLocaleString()} 个错误代码`,code:c=>`错误代码 ${c}`},
