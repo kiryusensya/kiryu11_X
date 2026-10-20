@@ -243,6 +243,8 @@ button, input, textarea, a { font-family: var(--font-stack); }
 .spotlight-hover:hover::before { opacity: 1; }
 .spotlight-hover > * { position: relative; z-index: 1; }
 </style>
+<link rel="stylesheet" href="css/support-account.css?v=20261020-account-toggle">
+<script src="js/support-account.js?v=20261020-account-toggle" defer></script>
 <link rel="stylesheet" href="css/site-header.css?v=20261020-mobile-header-3">
 <style id="mobileHeaderFallback">
 @media(max-width:768px){
@@ -255,7 +257,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
 }
 </style>
 </head>
-<body class="support-brand-header">
+<body class="support-brand-header" data-support-context="error">
 
 <canvas id="particleCanvas" width="1125" height="605"></canvas>
 
@@ -299,7 +301,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
                     <button class="theme-pill" id="themeToggle" type="button" aria-label="テーマを切り替える">
                         <i data-lucide="moon"></i>
                     </button>
-                    <a class="theme-pill header-account-button" id="supportAccountToggle" href="support.html#account-page" aria-label="アカウント詳細 / Account details" title="アカウント詳細 / Account details"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></a>
+                    <a class="theme-pill header-account-button" id="supportAccountToggle" href="#accout" aria-label="アカウント詳細 / Account details" title="アカウント詳細 / Account details"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></a>
                 </div>
             </div>
         </div>
@@ -339,8 +341,10 @@ button, input, textarea, a { font-family: var(--font-stack); }
     <main class="rgl-main">
 
         <div class="support-content">
+            <p id="supportNotice" class="support-notice" role="status" aria-live="polite" hidden></p>
+            <div id="supportHomeView" class="support-error-home">
             <div class="page-title-area">
-                <h1 class="page-title" data-translate="page_title">Support Center</h1>
+                <h1 class="page-title" id="supportHomeTitle" tabindex="-1" data-translate="page_title">Support Center</h1>
                 <div class="page-sub" data-translate="page_sub">エラーコード検索</div>
             </div>
 
@@ -368,6 +372,21 @@ button, input, textarea, a { font-family: var(--font-stack); }
                     </div>
                 </div>
             </div>
+            </div>
+            <section id="account-page" class="support-account-page" aria-labelledby="supportAccountTitle" hidden>
+             <header class="support-account-page-head"><div><div class="support-account-kicker">SUPPORT ACCOUNT</div><h1 id="supportAccountTitle" tabindex="-1" data-support-i18n="accountTitle"></h1></div></header>
+             <section id="supportAccountIdentity" class="support-profile" aria-label="Support account"></section>
+            <section id="supportWorkspace" class="support-workspace" hidden>
+             <div class="support-workspace-head"><h2 data-support-i18n="accountTitle"></h2><button type="button" class="support-button secondary" id="supportRefresh" data-support-i18n="refresh"></button></div>
+             <div class="support-tabs" role="tablist" aria-label="Support account">
+              <button type="button" id="supportTab-account" role="tab" aria-controls="supportPanel" data-view="account" data-support-i18n="profile"></button>
+              <button type="button" id="supportTab-tickets" role="tab" aria-controls="supportPanel" data-view="tickets" data-support-i18n="tickets"></button>
+              <button type="button" id="supportTab-searches" role="tab" aria-controls="supportPanel" data-view="searches" data-support-i18n="searches"></button>
+              <button type="button" id="supportTab-redemptions" role="tab" aria-controls="supportPanel" data-view="redemptions" data-support-i18n="redemptions"></button>
+             </div>
+             <div id="supportPanel" role="tabpanel" tabindex="0"></div>
+            </section>
+            </section>
         </div>
     </main>
 </div>
@@ -440,6 +459,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
         if(lbl) lbl.textContent = langMap[lang] || 'Language';
         if(mlbl) mlbl.textContent = langMap[lang] || 'Language';
         
+        document.dispatchEvent(new Event('supportlanguagechange'));
         return t;
     }
 
