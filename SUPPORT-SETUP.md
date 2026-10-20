@@ -44,3 +44,11 @@ SQL の実行や本番へのデプロイは、このコード更新の作成・�
 ## アカウント画面の開閉
 
 support.htmlはユーザーアイコンで `#account-page` を開き、再度押すとトップへ戻ります。error.htmlは同じページ内の `#accout` でアカウント詳細・各履歴を表示し、アイコンを再度押すと検索画面へ戻ります。「サポートへ戻る」ボタンは両ページから削除しました。検索入力と表示済みの検索結果は保持します。`error.html#account` と `#account-page` も `#accout` へ正規化します。戻る／進む・直接リンク・再読み込みにも対応します。HTML2枚と `js/support-account.js`・`css/support-account.css` を一緒に更新してください。
+
+## エラー一覧と詳細ページ
+
+`error.html` の最初の画面はエラーコード順の一覧です。右上の検索、一覧の行、indexのエラーリンクから詳細へ移動します。`/error?code=2011` と `error.html?code=2011` は `/error/#error-code_2011` に変換します。詳細の「一覧に戻る」で全件表示へ戻れます。ブラウザーの戻る／進む・直接URL・再読み込み・6言語に対応します。アカウント詳細は引き続き `#accout` で開き、アイコンの再クリックで直前のエラー一覧／詳細へ戻ります。
+
+`error_list` APIを200件ずつ最後まで取得してから、文字列順ではなくコードの数値順（2 → 10 → 100）で表示します。APIは一般公開されているコードと選択言語の説明だけを返し、一覧閲覧をユーザーの検索履歴へ大量登録しません。詳細を開いた際は既存の `error_search` APIを使い、ログイン中の閲覧を従来の検索履歴へ記録します。取得失敗時は空の一覧や成功表示にせず、再試行を表示します。
+
+新しい `css/error-directory.css`・`js/error-directory.js` と、更新されたHTML・`api/proxy.js`・`js/support-account.js`・`js/main.js` を一緒に配置してください。追加のSQLは不要です。API検証は `npm run test:errors`、既存サポートAPI検証は `npm run test:support` で実行できます。

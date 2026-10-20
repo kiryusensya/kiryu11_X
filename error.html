@@ -2,6 +2,7 @@
 <html lang="ja" data-theme="dark">
 <head>
 <meta charset="UTF-8">
+<base href="/">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>kiryu11 X | Error Search</title>
 <link rel="icon" type="image/svg+xml" href="./kiryu11.svg">
@@ -244,7 +245,9 @@ button, input, textarea, a { font-family: var(--font-stack); }
 .spotlight-hover > * { position: relative; z-index: 1; }
 </style>
 <link rel="stylesheet" href="css/support-account.css?v=20261020-account-toggle">
-<script src="js/support-account.js?v=20261020-account-toggle" defer></script>
+<script src="js/support-account.js?v=20261020-error-directory" defer></script>
+<link rel="stylesheet" href="css/error-directory.css?v=20261020-directory">
+<script src="js/error-directory.js?v=20261020-directory" defer></script>
 <link rel="stylesheet" href="css/site-header.css?v=20261020-mobile-header-3">
 <style id="mobileHeaderFallback">
 @media(max-width:768px){
@@ -343,35 +346,19 @@ button, input, textarea, a { font-family: var(--font-stack); }
         <div class="support-content">
             <p id="supportNotice" class="support-notice" role="status" aria-live="polite" hidden></p>
             <div id="supportHomeView" class="support-error-home">
-            <div class="page-title-area">
-                <h1 class="page-title" id="supportHomeTitle" tabindex="-1" data-translate="page_title">Support Center</h1>
-                <div class="page-sub" data-translate="page_sub">エラーコード検索</div>
-            </div>
-
-            <div class="search-card-wrapper">
-                <div class="search-card spotlight-hover">
-                    <i data-lucide="search" style="color:var(--primary); width:48px; height:48px; margin-bottom:20px;"></i>
-                    <h2 class="search-title" data-translate="error_modal_title">エラーコード検索</h2>
-                    <p class="search-sub" data-translate="error_modal_sub">サポートが必要なエラーコードを入力してください。</p>
-
-                    <div class="search-input-group">
-                        <input type="text" id="errorCodeInput" class="code-search-field" placeholder="" autocomplete="off" inputmode="numeric">
-                        <button id="btnErrorCheck" class="btn-search-code" onclick="searchErrorCode()"><span data-translate="btn_search">検索する</span></button>
-                        <div id="errorSearchStatus" style="color:#FF3B30; font-size:13px; min-height:20px; text-align:center;"></div>
-                    </div>
-
-                    <div id="searchResultArea" class="search-result-area">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                            <h3 style="margin:0; font-size:18px; font-weight:800;" data-translate="error_result_title">検索結果</h3>
-                            <button onclick="resetSearch()" style="background:transparent; border:none; color:var(--modal-text-sub); cursor:pointer; font-size:14px; text-decoration:underline;" data-translate="btn_back">クリア</button>
-                        </div>
-                        <div class="result-box">
-                            <h4 class="result-code-title" id="resultErrorCode">Error: ----</h4>
-                            <p class="result-message" id="resultErrorMessage"></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+             <header class="error-directory-head">
+              <div class="error-directory-heading"><p class="error-directory-kicker">SUPPORT / ERROR CODES</p><h1 class="page-title" id="supportHomeTitle" tabindex="-1">エラー一覧</h1><p id="errorDirectorySubtitle" class="page-sub"></p></div>
+              <form id="errorSearchForm" class="error-directory-search" role="search">
+               <label for="errorCodeInput" id="errorSearchLabel">エラーコードを検索</label>
+               <div class="error-search-controls"><input type="text" id="errorCodeInput" class="code-search-field" inputmode="numeric" maxlength="100" autocomplete="off" placeholder="2011" aria-describedby="errorSearchStatus"><button id="btnErrorCheck" type="submit" class="btn-search-code"><span id="errorSearchButtonLabel">検索</span></button></div>
+               <p id="errorSearchStatus" class="error-directory-status" role="status" aria-live="polite"></p>
+              </form>
+             </header>
+             <section id="errorDirectoryView" aria-labelledby="supportHomeTitle"><p id="errorDirectoryStatus" class="error-directory-status" role="status" aria-live="polite"></p><div id="errorDirectoryList" class="error-directory-list"></div><button type="button" id="errorDirectoryRetry" class="support-button secondary" hidden>再試行</button></section>
+             <article id="searchResultArea" class="error-detail" hidden>
+              <a id="errorListBack" class="error-list-back" href="/error/">← 一覧に戻る</a>
+              <div class="error-detail-card"><span class="error-code-badge" id="resultErrorCode"></span><h2 id="errorDetailTitle">エラーの詳細</h2><p id="errorDetailStatus" class="error-directory-status" role="status" aria-live="polite"></p><p id="resultErrorMessage" class="result-message"></p><button type="button" id="errorDetailRetry" class="support-button secondary" hidden>再試行</button></div>
+             </article>
             </div>
             <section id="account-page" class="support-account-page" aria-labelledby="supportAccountTitle" hidden>
              <header class="support-account-page-head"><div><div class="support-account-kicker">SUPPORT ACCOUNT</div><h1 id="supportAccountTitle" tabindex="-1" data-support-i18n="accountTitle"></h1></div></header>
@@ -571,90 +558,6 @@ button, input, textarea, a { font-family: var(--font-stack); }
                 applyTheme(next);
                 localStorage.setItem('user_theme', next);
             });
-        }
-      const errorCodeInput = document.getElementById('errorCodeInput');
-
-        // 1. 入力欄を半角数字のみに制限（全角数字は半角に自動変換）
-        errorCodeInput.addEventListener('input', function() {
-            this.value = this.value
-                .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)) // 全角数字を半角に
-                .replace(/[^0-9]/g, ''); // 半角数字以外を削除
-        });
-
-        // 2. URLパラメータ (?code=XXXX) の取得と自動検索
-        const urlParams = new URLSearchParams(window.location.search);
-        const codeParam = urlParams.get('code');
-        
-        if (codeParam) {
-            // パラメータの値も念のため半角数字のみにクレンジングしてセット
-            errorCodeInput.value = codeParam
-                .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
-                .replace(/[^0-9]/g, '');
-            
-            // 値が正しくセットされていれば自動で検索を実行
-            if (errorCodeInput.value !== '') {
-                // UIや翻訳の初期化が完了するのを待つため、わずかに遅延させて実行
-                setTimeout(() => {
-                    searchErrorCode();
-                }, 100);
-            }
-        }
-    });
-
-    // Error Search Logic
-    const SUPABASE_API_URL = "/api/proxy"; // Standard Vercel API Route
-
-    window.resetSearch = function() {
-        document.getElementById('errorCodeInput').value = '';
-        document.getElementById('errorSearchStatus').textContent = '';
-        document.getElementById('searchResultArea').style.display = 'none';
-        document.getElementById('errorCodeInput').focus();
-    };
-
-    window.searchErrorCode = async function() {
-        const code = document.getElementById('errorCodeInput').value.trim();
-        const statusEl = document.getElementById('errorSearchStatus');
-        const btn = document.getElementById('btnErrorCheck');
-        const resultArea = document.getElementById('searchResultArea');
-        const lang = localStorage.getItem('user_lang') || 'ja';
-        const t = TRANSLATIONS[lang] || TRANSLATIONS.ja;
-
-        resultArea.style.display = 'none';
-
-        if (!code) {
-            statusEl.textContent = t.error_empty || "エラーコードを入力してください。";
-            return;
-        }
-
-        btn.disabled = true;
-        btn.innerHTML = `<i data-lucide="loader" style="animation: spin 1s linear infinite;"></i>`; 
-        lucide.createIcons();
-        statusEl.textContent = "";
-
-        try {
-            const res = await fetch(`${SUPABASE_API_URL}?type=error_search&code=${encodeURIComponent(code)}&lang=${lang}`);
-            const data = await res.json();
-
-            if (data.success) {
-                document.getElementById('resultErrorCode').textContent = "Error: " + data.code;
-                document.getElementById('resultErrorMessage').textContent = data.errorMessage;
-                resultArea.style.display = 'flex';
-            } else {
-                statusEl.textContent = data.message === "Error code not found" ? (t.error_not_found || "見つかりません。") : data.message;
-            }
-        } catch (e) {
-            statusEl.textContent = "Network Error: 接続に失敗しました。";
-        } finally {
-            btn.disabled = false;
-            btn.innerHTML = `<span data-translate="btn_search">${t.btn_search}</span>`;
-        }
-    };
-    
-    // Trigger search on Enter key
-    document.getElementById('errorCodeInput').addEventListener('keydown', function(e) {
-        if(e.key === 'Enter') {
-            e.preventDefault();
-            searchErrorCode();
         }
     });
 </script>

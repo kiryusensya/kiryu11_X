@@ -1010,7 +1010,7 @@ function showLockedError() {
     const t = TRANSLATIONS[CURRENT_LANG];
     currentAuthRequestId++; // 他のモーダルアニメーションをキャンセル
 
-    els.errorCodeText.innerHTML = `<a href="error.html?code=3001" target="_blank" style="color: inherit; text-decoration: underline;">3001</a>`;
+    els.errorCodeText.innerHTML = `<a href="/error/#error-code_3001" target="_blank" style="color: inherit; text-decoration: underline;">3001</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
     els.errorMessage.textContent = t.error_locked_msg || "このコンテンツは解禁していません。";
     
@@ -1038,7 +1038,7 @@ function showExpiredError() {
     const t = TRANSLATIONS[CURRENT_LANG];
     currentAuthRequestId++; // 他のアニメーションをキャンセル
 
-    els.errorCodeText.innerHTML = `<a href="error.html?code=3002" target="_blank" style="color: inherit; text-decoration: underline;">3002</a>`;
+    els.errorCodeText.innerHTML = `<a href="/error/#error-code_3002" target="_blank" style="color: inherit; text-decoration: underline;">3002</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
     els.errorMessage.textContent = t.error_expired_msg || "このコンテンツは有効期限が切れています。";
     
@@ -1064,7 +1064,7 @@ function showExpiredError() {
 
 function showPurchaseError(userPts, price) {
     const t = TRANSLATIONS[CURRENT_LANG];
-    els.errorCodeText.innerHTML = `<a href="error.html?code=2011" target="_blank" style="color: inherit; text-decoration: underline;">2011</a>`;
+    els.errorCodeText.innerHTML = `<a href="/error/#error-code_2011" target="_blank" style="color: inherit; text-decoration: underline;">2011</a>`;
     els.errorTime.textContent = getFormattedCurrentTime(CURRENT_LANG);
     els.errorMessage.textContent = t.error_points_msg || "ポイントが不足しています。";
     
@@ -2066,7 +2066,7 @@ function showCodeRedeemError(data) {
     } else if (code === '1012') {
         main = t.msg_invalid;
     }
-    els.errorCodeText.innerHTML = `<a href="error.html?code=${code}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${code}</a>`;
+    els.errorCodeText.innerHTML = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${code}</a>`;
     els.errorMessage.textContent = main;
     els.errorTime.textContent = currentAuthTime;
     els.errorSubMessage.textContent = sub;
