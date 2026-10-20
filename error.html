@@ -248,7 +248,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
 <script src="js/support-account.js?v=20261020-error-directory" defer></script>
 <link rel="stylesheet" href="css/error-directory.css?v=20261020-directory">
 <script src="js/error-messages.js?v=20261020-error-summary" defer></script>
-<script src="js/error-directory.js?v=20261020-error-summary" defer></script>
+<script src="js/error-directory.js?v=20261020-clear-search" defer></script>
 <link rel="stylesheet" href="css/site-header.css?v=20261020-mobile-header-3">
 <style id="mobileHeaderFallback">
 @media(max-width:768px){
@@ -337,7 +337,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
                  </ul>
             </div>
             <div style="margin-top:20px; font-size:10px; opacity:0.3; text-align:center;">
-                © 2026 kiryu-sensya V 7.4.2
+                © 2026 kiryu-sensya V7.0
            </div>
         </div>
     </aside>
@@ -351,7 +351,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
               <div class="error-directory-heading"><p class="error-directory-kicker">SUPPORT / ERROR CODES</p><h1 class="page-title" id="supportHomeTitle" tabindex="-1">エラー一覧</h1><p id="errorDirectorySubtitle" class="page-sub"></p></div>
               <form id="errorSearchForm" class="error-directory-search" role="search">
                <label for="errorCodeInput" id="errorSearchLabel">エラーコードを検索</label>
-               <div class="error-search-controls"><input type="text" id="errorCodeInput" class="code-search-field" inputmode="numeric" maxlength="100" autocomplete="off" placeholder="XXXX" aria-describedby="errorSearchStatus"><button id="btnErrorCheck" type="submit" class="btn-search-code"><span id="errorSearchButtonLabel">検索</span></button></div>
+               <div class="error-search-controls"><input type="text" id="errorCodeInput" class="code-search-field" inputmode="numeric" maxlength="100" autocomplete="off" placeholder="2011" aria-describedby="errorSearchStatus"><button id="btnErrorCheck" type="submit" class="btn-search-code"><span id="errorSearchButtonLabel">検索</span></button></div>
                <p id="errorSearchStatus" class="error-directory-status" role="status" aria-live="polite"></p>
               </form>
              </header>
@@ -393,9 +393,9 @@ button, input, textarea, a { font-family: var(--font-stack); }
         en: { 
             brand_name: "kiryu11 X",
             tab_home: "Home", tab_support: "Support",
-            page_title: "Support Center", page_sub: "Search for error Codes to find solutions", 
-            error_modal_title: "Error Search", error_modal_sub: "Enter the error Code you need support with.",
-            btn_search: "Search", error_empty: "Please enter an Error Code.", error_not_found: "Error Code not found.",
+            page_title: "Support Center", page_sub: "Search for error codes to find solutions", 
+            error_modal_title: "Error Search", error_modal_sub: "Enter the error code you need support with.",
+            btn_search: "Search", error_empty: "Please enter an error code.", error_not_found: "Error code not found.",
             error_result_title: "Result", btn_back: "Clear"
         },
         zh: { 
