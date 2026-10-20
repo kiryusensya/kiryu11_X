@@ -8,7 +8,6 @@ import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-
 /*
  * Vercel serverless API proxy for the kiryu11 dashboard and client application.
  * Required environment variables:
