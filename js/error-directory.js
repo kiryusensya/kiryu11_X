@@ -65,7 +65,7 @@
   const code=detailCode(),on=Boolean(code);$('errorDirectoryView').hidden=on;$('searchResultArea').hidden=!on;$('errorSearchStatus').textContent='';
   $('supportHomeTitle').textContent=on?T().code(code):T().list;$('errorDirectorySubtitle').textContent=on?T().detail:T().intro;document.title=(on?T().code(code):T().list)+' | kiryu11 X';
   document.querySelector('.rgl-main').scrollTop=0;$('supportHomeTitle').focus({preventScroll:true});
-  if(on){$('errorCodeInput').value=code;loadDetail(code);}else{detailGeneration++;detailController?.abort();busy(false);loadList();}
+  if(on){$('errorCodeInput').value=code;loadDetail(code);}else{$('errorCodeInput').value='';detailGeneration++;detailController?.abort();busy(false);loadList();}
  }
  function navigate(hash){
   const url=canonicalURL(hash);if(location.pathname+location.search+location.hash===url){syncRoute(true);return;}
