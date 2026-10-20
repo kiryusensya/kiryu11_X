@@ -492,6 +492,7 @@
               <div class="form-field full"><label>対象階層（Tier）</label><select class="content-input" data-col="target_tier"><option value="all">All supported</option><option value="enterprise">X</option></select></div>
               <div class="form-field"><label>表示設定</label><select class="content-input" data-col="show/ hide"><option value="show">show</option><option value="hide">hide</option></select></div>
               <div class="form-field full"><label>親コンテンツID（追加コンテンツのみ。0で通常コンテンツに戻す）</label><input type="number" min="0" step="1" class="content-input" data-col="parent_content_id" placeholder="親のcontents ID。空欄は変更しない"></div>
+              <div class="form-field full"><label>同梱する追加コンテンツID（Deluxe版など。カンマ区切り、[]で解除）</label><input type="text" class="content-input" data-col="included_addon_ids" placeholder="例: 5, 6。通常版と同じグループIDを設定。空欄は変更しない"></div>
               <div class="form-field"><label>価格（ポイント）</label><input type="number" class="content-input" data-col="価格" placeholder="0"></div>
               <div class="form-field"><label>解禁時間</label><input type="datetime-local" class="content-input" data-col="解禁時間"></div>
               <div class="form-field"><label>有効時間</label><input type="datetime-local" class="content-input" data-col="有効時間"></div>
@@ -1168,7 +1169,7 @@
 
     document.getElementById('btnSaveContent').addEventListener('click', async () => {
       const payload = {};
-      document.querySelectorAll('.content-input').forEach(input => { const value = input.value.trim(); const field = input.dataset.col; if (value !== '') payload[field] = input.type === 'number' ? (field === 'parent_content_id' ? Number(value) : (parseInt(value, 10) || 0)) : value; });
+      document.querySelectorAll('.content-input').forEach(input => { const value = input.value.trim(); const field = input.dataset.col; if (value !== '') payload[field] = field === 'included_addon_ids' ? (value === '[]' ? [] : value.split(',').map(id => /^\d+$/.test(id.trim()) ? Number(id.trim()) : null)) : input.type === 'number' ? (field === 'parent_content_id' ? Number(value) : (parseInt(value, 10) || 0)) : value; });
       setMessage('contentManageResult', 'コンテンツを保存しています…');
       try { const response = await safeFetch({ type: 'admin_save_content', payload }); if (!response?.success) throw new Error(response?.message || '保存できませんでした。'); setMessage('contentManageResult', `登録しました（コンテンツID: ${response.contentId}）`, 'success'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
       catch (error) { setMessage('contentManageResult', `エラー: ${error.message || '通信エラー'}`, 'danger'); }
@@ -1286,6 +1287,7 @@
         ['対象階層: ', 'Target tier: ', '适用等级：', '適用等級：', '대상 등급: ', 'Целевой уровень: '],
         ['このコンテンツ', 'This content', '此内容', '此內容', '이 콘텐츠', 'Этот контент'],
         ['表示設定','Visibility','显示设置','顯示設定','표시 설정','Видимость'],
+        ['同梱する追加コンテンツID（Deluxe版など。カンマ区切り、[]で解除）','Included add-on IDs (Deluxe editions; comma-separated, [] clears)','包含的附加内容ID（豪华版等；逗号分隔，[]清除）','內含附加內容ID（豪華版等；逗號分隔，[]清除）','포함할 추가 콘텐츠 ID (디럭스 등; 쉼표로 구분, []로 해제)','ID включённых дополнений (Deluxe; через запятую, [] очищает)'],
         ['親コンテンツID（追加コンテンツのみ。0で通常コンテンツに戻す）','Main content ID (add-ons only; 0 removes the link)','主内容ID（仅附加内容；0取消关联）','主內容ID（僅附加內容；0取消關聯）','기본 콘텐츠 ID (추가 콘텐츠만; 0으로 연결 해제)','ID основного контента (только дополнения; 0 удаляет связь)'],
         ['価格（ポイント）','Price (points)','价格（积分）','價格（點數）','가격 (포인트)','Цена (баллы)'],
         ['解禁時間','Release time','解锁时间','解鎖時間','공개 시간','Время открытия'],
