@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { handleSupport, recordSupportSearch, SUPPORT_WRITES } from '../server/support-service.js';
+import { createAddonService } from '../server/content-addons.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
@@ -315,7 +316,7 @@ async function updateUserByIdentifier(identifier, patch, returning = 'id,email')
 
 const CONTENT_FIELDS = new Set([
   'target_tier', 'show/ hide', '価格', '解禁時間', '有効時間', 'アイコン', '重複',
-  'Action_url', 'Imag_Url', 'is_rare',
+  'Action_url', 'Imag_Url', 'is_rare', 'parent_content_id',
   ...['ボタン', 'ダウンロード', 'バンドル', 'メッセージ', 'タイトル', '詳細'].flatMap(field =>
     ['jp', 'en', 'zh', 'zh-TW', 'ko', 'ru'].map(language => `${field}(${language})`))
 ]);
@@ -332,6 +333,10 @@ function sanitizeContentPayload(payload) {
       const id = Number(value);
       if (!Number.isSafeInteger(id) || id < 1) return null;
       clean.id = id;
+    } else if (key === 'parent_content_id') {
+      const parent = value === null || value === '' ? null : Number(value);
+      if (parent !== null && (!Number.isSafeInteger(parent) || parent < 0)) return null;
+      clean.parent_content_id = parent || null;
     } else if (CONTENT_FIELDS.has(key)) {
       if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) clean[key] = value;
     }
@@ -432,38 +437,9 @@ async function streamDedicatedVideo(req, res, startUrl) {
   }
 }
 
+const addons = createAddonService({ db: supabase, maskActionUrl, actionUrlEntries, languageSuffix });
 async function getActionUrlForOwnedCode(userId, codeOrContentId, targetToken = '', preferYoutube = false) {
-  const { data: rows, error } = await supabase.from('histories')
-    .select('id, codes(id, content_id, アクティベーションコード, contents(Action_url, "有効時間", "解禁時間"))')
-    .eq('user_id', userId);
-  if (error) throw error;
-  const input = asString(codeOrContentId, 200);
-  const cleanedInput = input.replace(/[^a-z0-9]/gi, '').toUpperCase();
-  const row = (rows || []).find(history => {
-    const code = history.codes;
-    if (!code?.contents) return false;
-    return String(code.content_id) === input || String(code['アクティベーションコード'] || '').replace(/[^a-z0-9]/gi, '').toUpperCase() === cleanedInput;
-  });
-  if (!row?.codes?.contents) return null;
-  const content = row.codes.contents;
-  const now = Date.now();
-  if (content['有効時間'] && new Date(content['有効時間']).getTime() <= now) return null;
-  if (content['解禁時間'] && new Date(content['解禁時間']).getTime() > now) return null;
-  const entries = actionUrlEntries(content.Action_url);
-  if (!entries.length) return null;
-  if (preferYoutube) {
-    return entries.find(entry => getYoutubeEmbedUrl(entry.url))?.url || null;
-  }
-  let selected;
-  if (targetToken) {
-    const decoded = asString(targetToken, 200);
-    const match = decoded.match(/^__MASKED_URL__:(\d+)$/);
-    if (!match) return null;
-    selected = entries.find(entry => entry.index === Number(match[1]));
-  } else {
-    selected = entries[0];
-  }
-  return selected?.url || null;
+  return addons.authorizeDownload(userId, codeOrContentId, targetToken, preferYoutube);
 }
 
 async function claimUnusedCode(codeRow) {
@@ -706,6 +682,10 @@ async function handleAdmin(type, params, res, authUserId) {
   if (type === 'admin_save_content') {
     const payload = sanitizeContentPayload(params.payload);
     if (!payload || Object.keys(payload).length === 0) return badRequest('有効なコンテンツデータがありません。');
+    if(payload.parent_content_id != null){
+      const parent=await addons.content(payload.parent_content_id);
+      if(!parent || parent.parent_content_id != null || payload.id === payload.parent_content_id) return badRequest('親コンテンツIDには通常コンテンツを指定してください。');
+    }
     let result;
     if (payload.id) {
       const id = payload.id;
@@ -733,8 +713,9 @@ async function handleAdmin(type, params, res, authUserId) {
     if (!['ONCE', 'MULTIPLE', 'MULTI', 'POINT'].includes(codeType)) return badRequest('コードタイプが不正です。');
     if (!Number.isSafeInteger(points) || points < 0) return badRequest('付与ポイントは0以上の整数で指定してください。');
     if (!['all', 'standard', 'enterprise', 's', 'x'].includes(requestedTier)) return badRequest('対象Tierが不正です。');
-    const { data: content, error: contentError } = await supabase.from('contents').select('id').eq('id', contentId).maybeSingle();
+    const { data: content, error: contentError } = await supabase.from('contents').select('id,parent_content_id').eq('id', contentId).maybeSingle();
     if (contentError || !content) return badRequest('対象コンテンツが見つかりません。');
+    if(content.parent_content_id != null && codeType === 'POINT') return badRequest('追加コンテンツにはPOINTコードを使用できません。');
     const { error } = await supabase.from('codes').insert([{
       content_id: contentId,
       'アクティベーションコード': code,
@@ -858,8 +839,10 @@ async function handler(req, res) {
       'admin_ban_user', 'admin_set_points', 'admin_set_tier', 'admin_delete_user', 'admin_revoke_content',
       'admin_save_content', 'admin_create_code', 'admin_reset_code', 'purchase', 'redeem', ...SUPPORT_WRITES
     ]);
+    const isMutation = mutationTypes.has(type) || (type === 'check' && asString(params.mode, 20).toLowerCase() === 'redeem');
+    if (isMutation && req.method !== 'POST') return fail(res, 405, 'This action requires POST.');
     const cookieAuthenticated = Boolean(cookies[ADMIN_SESSION_COOKIE] || cookies[SESSION_COOKIE]);
-    if (cookieAuthenticated && mutationTypes.has(type)) {
+    if (cookieAuthenticated && isMutation) {
       const origin = asString(req.headers.origin, 500);
       if (!origin || !requestOriginAllowed(origin)) return fail(res, 403, 'Request origin validation failed.');
     }
@@ -870,11 +853,11 @@ async function handler(req, res) {
       if (!authUserId) return json(res, 200, { success: false, isBanned: false, message: 'Unauthorized' });
       return json(res, 200, { success: true, isBanned });
     }
-    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'stream_video', 'get_available', 'get_history', 'get_account_details', 'download']);
+    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'stream_video', 'get_available', 'get_history', 'get_account_details', 'download', 'get_download_items']);
     if (isBanned && restrictedActions.has(type)) return fail(res, type === 'download' ? 403 : 200, 'アクセスが禁止されています。', { isBanned: true });
 
     const userAgent = asString(req.headers['user-agent'], 500) || 'unknown';
-    const ignoredLogActions = new Set(['get_history', 'error_search', 'error_list', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
+    const ignoredLogActions = new Set(['get_history', 'get_download_items', 'error_search', 'error_list', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
     if (!ignoredLogActions.has(type) && !type.startsWith('support_')) {
       const targetCode = ['check', 'redeem'].includes(type) ? asString(params.code || params.key, 120) :
         type === 'get_birthday_card' ? asString(params.key, 120) : null;
@@ -1077,6 +1060,11 @@ async function handler(req, res) {
       return fail(res, 410, 'Contact support through a ticket.', { error: 'support_contact_retired', supportPath: '/support.html?view=new' });
     }
 
+    if (type === 'get_download_items') {
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      return json(res, 200, await addons.downloadItems(authUserId, params.code || params.contentId, params.lang));
+    }
+
     if (type === 'get_available') {
       // Existing client contract: only expose ownership when the client explicitly identifies an authenticated user.
       const targetId = !params.userId || params.userId === 'GUEST' ? null : authUserId;
@@ -1089,16 +1077,17 @@ async function handler(req, res) {
         const contentIds = (histories || []).map(row => row.codes?.content_id).filter(value => value != null);
         contentIds.forEach(id => ownedIds.add(String(id)));
         if (contentIds.length) {
-          const { data: groups, error: groupError } = await supabase.from('contents').select('id,重複').in('id', contentIds);
+          const { data: groups, error: groupError } = await supabase.from('contents').select('id,重複,parent_content_id').in('id', contentIds);
           if (groupError) return fail(res, 500, '購入履歴を取得できませんでした。');
-          (groups || []).map(item => item['重複']).filter(Boolean).forEach(group => ownedGroupIds.add(String(group)));
+          (groups || []).filter(item => item.parent_content_id == null).map(item => item['重複']).filter(Boolean).forEach(group => ownedGroupIds.add(String(group)));
         }
       }
+      const relatedAddons = await addons.children((allContents || []).filter(content => content.parent_content_id == null).map(content => content.id));
       const suffix = languageSuffix(params.lang); const now = Date.now();
       const visibleContents = (allContents || []).filter(content => {
         const visible = String(content['show/ hide'] || '').trim().toLowerCase() === 'show';
         const expiry = content['有効時間'] ? new Date(content['有効時間']).getTime() : null;
-        return visible && (!expiry || !Number.isFinite(expiry) || expiry > now);
+        return content.parent_content_id == null && visible && (!expiry || !Number.isFinite(expiry) || expiry > now);
       });
       const items = visibleContents.map(content => {
         const groupId = content['重複'] == null ? '' : String(content['重複']);
@@ -1111,7 +1100,7 @@ async function handler(req, res) {
           message: content[`メッセージ(${suffix})`] || content['メッセージ(jp)'] || '',
           extraInfo: content[`詳細(${suffix})`] || content['詳細(jp)'] || '',
           imageUrl: content.Imag_Url || null,
-          url: isOwned && !locked ? maskActionUrl(content.Action_url) : null,
+          url: isOwned && !locked ? addons.masked(content, relatedAddons.filter(child => addons.related(child, content))) : null,
           releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null,
           icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
           buttonLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
@@ -1130,18 +1119,19 @@ async function handler(req, res) {
         .eq('user_id', authUserId).order('created_at', { ascending: false }).limit(500);
       if (error) return fail(res, 500, 'History fetch failed');
       const suffix = languageSuffix(params.lang); const now = Date.now();
+      const relatedAddons = await addons.children((histories || []).map(row => row.codes?.contents?.id || row.codes?.content_id).filter(value => value != null));
       const history = (histories || []).map(item => {
         const code = item.codes; const content = code?.contents;
-        if (!code || !content) return null;
+        if (!code || !content || content.parent_content_id != null) return null;
         const release = content['解禁時間'] ? new Date(content['解禁時間']).getTime() : null;
         const expiry = content['有効時間'] ? new Date(content['有効時間']).getTime() : null;
         const locked = Number.isFinite(release) && release > now;
         const expired = Number.isFinite(expiry) && expiry <= now;
         return {
-          code: code['アクティベーションコード'], date: item.created_at,
+          code: code['アクティベーションコード'], contentId: content.id, date: item.created_at,
           title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
           message: content[`メッセージ(${suffix})`] || content['メッセージ(jp)'] || '',
-          url: locked || expired ? null : maskActionUrl(content.Action_url),
+          url: locked || expired ? null : addons.masked(content, relatedAddons.filter(child => addons.related(child, content))),
           imageUrl: content.Imag_Url || null, icon: content['アイコン'] || 'download',
           releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null,
           extraInfo: content[`詳細(${suffix})`] || content['詳細(jp)'] || '',
@@ -1158,6 +1148,11 @@ async function handler(req, res) {
       if (!Number.isSafeInteger(contentId) || contentId < 1) return fail(res, 200, 'Item not found');
       const { data: content, error: contentError } = await supabase.from('contents').select('*').eq('id', contentId).maybeSingle();
       if (contentError || !content) return fail(res, 200, 'Item not found');
+      if (content.parent_content_id != null) {
+        const owned = await addons.ownership(authUserId);
+        await addons.requireParent(content, owned);
+        return json(res, 200, { ...await addons.purchase(authUserId, contentId), isAddon: true, parentContentId: content.parent_content_id });
+      }
       if (String(content['show/ hide'] || '').toLowerCase() !== 'show') return fail(res, 200, 'Item not available');
       const price = Number(content['価格']) || 0;
       if (!Number.isSafeInteger(price) || price < 0) return fail(res, 200, 'Invalid price');
@@ -1201,6 +1196,10 @@ async function handler(req, res) {
       const { data: master, error } = await supabase.from('codes').select('*,contents(*)').eq('アクティベーションコード', safeCode).maybeSingle();
       if (error || !master?.contents) return fail(res, 200, 'Invalid code');
       const content = master.contents;
+      if (content.parent_content_id != null) {
+        if (!authUserId) return fail(res, 401, 'Login required', { requiresParent: true, parentContentId: content.parent_content_id });
+        await addons.requireParent(content, await addons.ownership(authUserId));
+      }
       if (!isTruthy(master['有効/無効'])) return fail(res, 200, 'Invalid code');
       const now = new Date();
       const expiry = content['有効時間'] ? new Date(content['有効時間']) : null;
@@ -1226,6 +1225,13 @@ async function handler(req, res) {
           imageUrl: content.Imag_Url || null, icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
           isRare: Boolean(content.is_rare)
         });
+      }
+      if (content.parent_content_id != null && codeType === 'POINT') return fail(res, 200, 'Invalid code');
+      if (content.parent_content_id != null) {
+        const granted = await addons.redeem(authUserId, safeCode);
+        if (!granted.success) return json(res, 200, granted);
+        const released = !content['解禁時間'] || new Date(content['解禁時間']) <= now;
+        return json(res, 200, { success: true, actionUrl: released ? maskActionUrl(content.Action_url) : null, bundleLabel: translated.bundle, message: translated.message, detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel, downloadLabel: translated.downloadLabel, imageUrl: content.Imag_Url || null, releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null, isReleaseDateReached: released, parentContentId: content.parent_content_id, isAddon: true, parentGroupId: (await addons.content(content.parent_content_id))?.['重複'] || null });
       }
       if (codeType === 'POINT') {
         if (!authUserId) return fail(res, 401, 'Login required');
@@ -1273,7 +1279,7 @@ async function handler(req, res) {
 
       const release = content['解禁時間'] ? new Date(content['解禁時間']) : null;
       const isReleased = !release || release <= now;
-      const actionUrl = isReleased ? maskActionUrl(content.Action_url) : null;
+      const actionUrl = isReleased ? addons.masked(content, await addons.children([content.id])) : null;
       if (isOnce) {
         const { claimed, error: claimError } = await claimUnusedCode(master);
         if (claimError) return fail(res, 500, 'Could not verify code status. Please try again.');
@@ -1299,6 +1305,7 @@ async function handler(req, res) {
 
     return fail(res, 404, 'Invalid request');
   } catch (error) {
+    if (error?.addonError) return fail(res, error.status || 200, error.message, { requiresParent: Boolean(error.requiresParent), parentContentId: error.parentContentId || null });
     console.error('API request failed:', error?.message || error);
     const status = Number(error?.status) || (error?.message?.includes('service unavailable') ? 503 : 500);
     return fail(res, status, status === 413 ? 'Request body is too large.' : status === 400 ? 'Invalid request.' : 'Internal Server Error');

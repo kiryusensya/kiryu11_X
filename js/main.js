@@ -52,6 +52,9 @@ const CODE_AUTH_TEXT = {
     ru: { checking: 'Проверка кода активации', processing: 'Обработка активации', license: 'Проверка лицензии', valid: 'Действительна', granting: 'Добавление в аккаунт', finalizing: 'Завершение обработки', passed: 'Проверка пройдена', complete: 'Завершено', failed: 'Ошибка', used: 'Код использован', owned: 'Уже в аккаунте', invalid: 'Недействителен', connection: 'Ошибка подключения', network: 'Ошибка связи. Повторите попытку позже.' }
 };
 
+const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行"},"en":{"required":"You must own the main content to use this add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry"},"zh":{"required":"必须拥有主内容才能使用此附加内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试"},"zh-TW":{"required":"必須擁有主內容才能使用此附加內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도"},"ru":{"required":"Для этого дополнения необходимо владеть основным контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить"}};
+for(const language of Object.keys(CODE_AUTH_TEXT)) CODE_AUTH_TEXT[language].parent = ADDON_TEXT[language].parent;
+
 // Shared presentation only; API responses determine every success/error branch.
 function startPointPurchasePresentation(price, options = {}) {
     const panel = gId('purchaseProcessingDialog');
@@ -78,7 +81,7 @@ function startPointPurchasePresentation(price, options = {}) {
         panel.dataset.state = isError ? 'error' : isSuccess ? 'success' : '';
         titleText.textContent = text[next.replace(/-error$/, '')] || text.title;
         clearInterval(dotsTimer);
-        dots.hidden = ['complete', 'failed', 'passed', 'valid', 'used-error', 'owned-error', 'invalid-error', 'connection-error'].includes(next);
+        dots.hidden = ['complete', 'failed', 'passed', 'valid', 'used-error', 'owned-error', 'invalid-error', 'connection-error', 'parent-error'].includes(next);
         dots.textContent = dots.hidden ? '' : '.';
         if (!dots.hidden) {
             let count = 1;
@@ -1207,8 +1210,9 @@ async function buyItemWithPoints(contentId, price) {
             // ★ スマホ版とPC版で表示を分ける＆UIの更新
             if (window.innerWidth <= 768) {
                 // スマホ版：ダウンロードボタン付きの専用モーダル関数に任せる
-                const boughtItem = currentUser.history.length > 0 ? currentUser.history[0] : currentContentData;
+                const boughtItem = currentContentData.parentContentId ? (currentUser.history.find(row=>String(row.contentId)===String(currentContentData.parentContentId)) || currentUser.history[0]) : (currentUser.history[0] || currentContentData);
                 showMobileItemDetail(boughtItem, true);
+                if(currentContentData.isAddon){els.successTitleUnderImg.textContent=currentContentData.title;els.successBundleName.textContent=currentContentData.title;els.successImage.src=currentContentData.imageUrl||boughtItem.imageUrl||'';}
                 
                 // タイトルや文言を購入完了用に上書き
                 const successTops = els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title');
@@ -1240,12 +1244,13 @@ async function buyItemWithPoints(contentId, price) {
 
                 // ★ PC版のHeroエリア（背景とダウンロードボタン）を即座に更新！
                 if (currentUser.history.length > 0) {
-                    updateHeroView(currentUser.history[0], true); 
+                    const parent=currentContentData.parentContentId?currentUser.history.find(row=>String(row.contentId)===String(currentContentData.parentContentId)):null;
+                    updateHeroView(parent||currentUser.history[0], true); 
                 }
             }
             try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
         } else {
-            let specificErrorCode = generateErrorCode();
+            let specificErrorCode = data.requiresParent ? 'PARENT_CONTENT_REQUIRED' : generateErrorCode();
             if (data.message === "Already owned") specificErrorCode = "1011";
             els.errorCodeText.textContent = specificErrorCode;
             els.errorTime.textContent = currentAuthTime;
@@ -1263,6 +1268,7 @@ async function buyItemWithPoints(contentId, price) {
             els.btnErrorClose.style.flex = "none";
             els.btnErrorClose.style.width = "100%";
             
+            if(data.requiresParent){errorMainText=(ADDON_TEXT[CURRENT_LANG]||ADDON_TEXT.ja).required;errorSubText='';}
             els.errorMessage.textContent = errorMainText;
             if(showInfoBox && errorSubText) {
                 els.errorSubMessage.innerHTML = escapeHTML(errorSubText).replace(/\n/g, '<br>');
@@ -1610,7 +1616,24 @@ async function openOwnedDownload(item, trigger) {
     }
 }
 
-function openManageModal(item) {
+let downloadManagerVersion = 0;
+async function openManageModal(item) {
+    const version = ++downloadManagerVersion, userId = currentUser?.userId;
+    if(window.manageModalTimer) clearInterval(window.manageModalTimer);
+    const copy = ADDON_TEXT[CURRENT_LANG] || ADDON_TEXT.ja;
+    els.manageContentList.textContent = copy.loading;
+    els.authModal.classList.remove('active');
+    els.manageModal.classList.add('active');
+    const data = await safeFetch({type:'get_download_items',code:item.code,lang:CURRENT_LANG});
+    if(version !== downloadManagerVersion || !els.manageModal.classList.contains('active') || currentUser?.userId !== userId) return;
+    if(!data?.success){
+        els.manageContentList.textContent = data?.requiresParent ? copy.required : copy.unavailable;
+        const retry = document.createElement('button');retry.className='btn-download-small';retry.textContent=copy.retry;retry.onclick=()=>openManageModal(item);els.manageContentList.appendChild(retry);return;
+    }
+    if(!Array.isArray(data.items)||!data.items.length){els.manageContentList.textContent=copy.unavailable;return;}
+    renderManageModal(item,data.items);
+}
+function renderManageModal(item, providedItems) {
     if (window.manageModalTimer) clearInterval(window.manageModalTimer);
     const list = els.manageContentList;
     list.innerHTML = '';
@@ -1620,7 +1643,7 @@ function openManageModal(item) {
     
     let subItems = [];
     const targetUrl = item.url || item.actionUrl;
-    try { subItems = JSON.parse(targetUrl); } catch(e) { showDownloadInfoError(); return; }
+    try { subItems = providedItems || JSON.parse(targetUrl); } catch(e) { showDownloadInfoError(); return; }
     if (!Array.isArray(subItems) || subItems.length === 0) { showDownloadInfoError(); return; }
     
     const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja; 
@@ -1650,7 +1673,9 @@ function openManageModal(item) {
         row.className = 'manage-item-row';
         
         const localizedTitle = getLocalizedText(sub.title, item.title);
-        const localizedType = getLocalizedText(sub.type, 'アドオン');
+        const localizedType = getLocalizedText(sub.type, (ADDON_TEXT[CURRENT_LANG] || ADDON_TEXT.ja).addon);
+        const downloadCode = sub.downloadCode || item.code;
+        row.dataset.contentId = String(sub.contentId || '');
         const typeStrForIcon = typeof sub.type === 'string' ? sub.type : (sub.type ? (sub.type['ja'] || sub.type['en'] || '') : '');
         
         // アイコンの判定 兼 デフォルトボタン名の判定（「ゲーム」か「Game」が含まれているか）
@@ -1673,6 +1698,13 @@ function openManageModal(item) {
 
         const actionBtn = document.createElement('button');
         actionBtn.className = 'btn-download-small';
+        if(sub.unavailable){actionBtn.disabled=true;actionBtn.textContent=(ADDON_TEXT[CURRENT_LANG]||ADDON_TEXT.ja).unavailable;row.append(infoDiv,actionBtn);list.appendChild(row);return;}
+        if(sub.isAddon && !sub.isOwned){
+            row.dataset.addonOffer='true';actionBtn.textContent=Number(sub.price).toLocaleString(CURRENT_LANG)+' pt';
+            actionBtn.onclick=()=>{els.manageModal.classList.remove('active');if(window.manageModalTimer)clearInterval(window.manageModalTimer);showPurchasePreview({...sub,code:sub.contentId,parentContentId:sub.parentContentId,imageUrl:sub.imageUrl||item.imageUrl,title:sub.title,message:sub.type,isAddon:true},sub.price);};
+            row.append(infoDiv,actionBtn);list.appendChild(row);return;
+        }
+
 
         const subReleaseDate = sub.releaseDateIso ? new Date(sub.releaseDateIso) : null;
         const subExpireDate = sub.expireDateIso ? new Date(sub.expireDateIso) : null;
@@ -1685,6 +1717,7 @@ function openManageModal(item) {
                 expireDate: subExpireDate,
                 url: sub.url,
                 mediaType: sub.mediaType,
+                downloadCode,
                 label: btnLabel 
             });
         } else {
@@ -1692,11 +1725,11 @@ function openManageModal(item) {
             actionBtn.innerHTML = btnLabel;
             actionBtn.onclick = () => {
                 if (sub.mediaType === 'video') {
-                    openDedicatedVideo(item.code, sub.url);
+                    openDedicatedVideo(downloadCode, sub.url);
                 } else if (sub.url && (sub.url.includes('youtube.com') || sub.url.includes('youtu.be'))) {
                     window.open(sub.url, '_blank', 'noopener,noreferrer');
                 } else {
-                    const dlUrl = `/api/proxy?type=download&code=${item.code}&target=${encodeURIComponent(sub.url)}`;
+                    const dlUrl = `/api/proxy?type=download&code=${encodeURIComponent(downloadCode)}&target=${encodeURIComponent(sub.url)}`;
                     window.open(dlUrl, '_blank', 'noopener,noreferrer');
                 }
             };
@@ -1727,6 +1760,7 @@ function openManageModal(item) {
             } else if (tData.releaseDate) {
                 const diff = tData.releaseDate - now;
                 if (diff <= 0) {
+                    if(!tData.url){openManageModal(item);return;}
                     // 解禁完了
                     tData.btn.style.background = '';
                     tData.btn.style.color = '';
@@ -1735,11 +1769,11 @@ function openManageModal(item) {
                     tData.btn.innerHTML = tData.label; 
                     tData.btn.onclick = () => {
                     if (tData.mediaType === 'video') {
-                        openDedicatedVideo(item.code, tData.url);
+                        openDedicatedVideo(tData.downloadCode, tData.url);
                     } else if (tData.url && (tData.url.includes('youtube.com') || tData.url.includes('youtu.be'))) {
                         window.open(tData.url, '_blank', 'noopener,noreferrer');
                     } else {
-                        const dlUrl = `/api/proxy?type=download&code=${item.code}&target=${encodeURIComponent(tData.url)}`;
+                        const dlUrl = `/api/proxy?type=download&code=${encodeURIComponent(tData.downloadCode)}&target=${encodeURIComponent(tData.url)}`;
                         window.open(dlUrl, '_blank', 'noopener,noreferrer');
                     }
                 };
@@ -1781,11 +1815,11 @@ function openManageModal(item) {
                 tData.btn.innerHTML = tData.label; 
                 tData.btn.onclick = () => {
                         if (tData.mediaType === 'video') {
-                            openDedicatedVideo(item.code, tData.url);
+                            openDedicatedVideo(tData.downloadCode, tData.url);
                         } else if (tData.url && (tData.url.includes('youtube.com') || tData.url.includes('youtu.be'))) {
                             window.open(tData.url, '_blank', 'noopener,noreferrer');
                         } else {
-                            const dlUrl = `/api/proxy?type=download&code=${item.code}&target=${encodeURIComponent(tData.url)}`;
+                            const dlUrl = `/api/proxy?type=download&code=${encodeURIComponent(tData.downloadCode)}&target=${encodeURIComponent(tData.url)}`;
                             window.open(dlUrl, '_blank', 'noopener,noreferrer');
                         }
                     };
@@ -2071,7 +2105,8 @@ function showCodeRedeemError(data) {
         main = t.msg_invalid;
     }
     els.errorCodeText.innerHTML = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${code}</a>`;
-    els.errorMessage.textContent = errorSummary(code, main);
+    if(data.requiresParent){main=(ADDON_TEXT[CURRENT_LANG]||ADDON_TEXT.ja).required;sub='';els.errorCodeText.textContent='PARENT_CONTENT_REQUIRED';}
+    els.errorMessage.textContent = data.requiresParent ? main : errorSummary(code, main);
     els.errorTime.textContent = currentAuthTime;
     els.errorSubMessage.textContent = sub;
     els.errorInfoBox.style.display = sub ? 'flex' : 'none';
@@ -2120,6 +2155,10 @@ function showCodeRedeemSuccess(data, code) {
         els.successTitleUnderImg.textContent = data.message;
         els.successBundleName.textContent = currentContentData.message || data.message;
         els.successMessageText.textContent = '';
+    } else if(data.isAddon && window.innerWidth <= 768){
+        const parent=currentUser?.history?.find(row=>String(row.contentId)===String(data.parentContentId)||(data.parentGroupId&&row.groupId===data.parentGroupId));
+        if(parent)showMobileItemDetail(parent,true);else{showCodeRedeemError({requiresParent:true});return;}
+        els.successTitleUnderImg.textContent=data.detailedTitle||data.bundleLabel;els.successBundleName.textContent=data.bundleLabel||data.message;return;
     } else if (window.innerWidth <= 768) {
         showMobileItemDetail({
             code, title: data.bundleLabel || data.message, message: data.message,
@@ -2133,7 +2172,7 @@ function showCodeRedeemSuccess(data, code) {
         els.successTitleUnderImg.textContent = currentContentData.message;
         els.successBundleName.textContent = currentContentData.bundleLabel;
         els.successMessageText.innerHTML = t.success_msg_box.replace(/\n/g, '<br>');
-        if (currentUser?.history?.length) updateHeroView(currentUser.history[0], true);
+        if (currentUser?.history?.length) {const parent=data.isAddon?currentUser.history.find(row=>String(row.contentId)===String(data.parentContentId)||(data.parentGroupId&&row.groupId===data.parentGroupId)):null;updateHeroView(parent||currentUser.history[0], true);}
     }
     els.successTime.textContent = currentAuthTime;
     els.btnSuccessClose.style.flex = 'none';
@@ -2154,7 +2193,8 @@ async function performAuth(code, mode = 'check') {
     const fail = async data => {
         if (mode === 'redeem') {
             const errorCode = getCodeAuthErrorCode(data);
-            if (errorCode === '1011') {
+            if(data.requiresParent){await presentation.advance('parent-error');}
+            else if (errorCode === '1011') {
                 await presentation.advance('valid');
                 await presentation.advance('granting');
                 await presentation.advance('owned-error');
@@ -2167,7 +2207,7 @@ async function performAuth(code, mode = 'check') {
         await presentation.advance('failed');
         await presentation.hold();
         if (thisRequestId !== currentAuthRequestId) return;
-        if (mode === 'check') showCodeCheckError(data.message, !isValidFormat);
+        if (mode === 'check') {showCodeCheckError(data.message, !isValidFormat);if(data.requiresParent){const copy=(ADDON_TEXT[CURRENT_LANG]||ADDON_TEXT.ja).required;[els.pcInputDesc,els.mobileInputDesc].filter(Boolean).forEach(n=>{const message=document.createElement('span');message.style.color='#FF3B30';message.textContent=copy;n.replaceChildren(message);});}} 
         else showCodeRedeemError(data);
     };
     els.code.disabled = true;
@@ -2499,6 +2539,7 @@ function startLibraryTimer() {
 }
 
 async function saveUnlockedItemLocal(data, code) {
+  if(data.isAddon){await fetchUserHistory();return;}
   if (!currentUser) {
       currentUser = { userId: "GUEST", email: "Guest", history: [], points: 0 };
   }
