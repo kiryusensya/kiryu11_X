@@ -1211,6 +1211,7 @@ async function handler(req, res) {
       if (addons.isBundle(content)) {
         if (!authUserId) return fail(res, 401, 'Login required');
         if (codeType === 'POINT') return fail(res, 200, 'Invalid code');
+        if (addons.ownsEditionGroup(await addons.ownership(authUserId), content)) return fail(res, 200, 'Already owned', { isAlreadyOwned: true });
         const granted=await addons.redeemBundle(authUserId,safeCode);
         if (!granted.success) return json(res,200,granted);
         const released=!addons.locked(content);
