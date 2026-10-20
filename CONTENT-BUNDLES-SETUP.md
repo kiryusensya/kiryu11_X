@@ -70,3 +70,5 @@ npm run test:support
 ```
 
 SQLテストはPGliteの使い捨てDBで行います。本番DBへの接続や実ポイント消費はしません。単一接続でのトランザクション・ロールバック検証であり、実PostgreSQLの複数セッション負荷試験は含みません。
+
+通常版取得後のDeluxeコード引き換え拒否には、`DELUXE-CODE-REDEMPTION-SETUP.md` と追加SQL `202610210002_bundle_redemption.sql` を使用します。有効なコード確認の後、認証時に所有済みエラー1011で停止し、未使用コードは消費しません。

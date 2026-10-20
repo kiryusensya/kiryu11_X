@@ -15,7 +15,9 @@ async function createBundleHarness(){
    const receipt={id:crypto.randomUUID(),content_id:c.id,'アクティベーションコード':'STORE-BUY-'+crypto.randomUUID(),'USED?':true,'有効/無効':true,Types:'ONCE'};
    h.tables.codes.push(receipt);h.own(receipt.id,user.id);return{data:{success:true,remainingPoints:user.points},error:null};
   }
-  if(!license['有効/無効'])return fail('invalid');if(license['USED?'])return fail('used');license['USED?']=true;h.own(license.id,user.id);return{data:{success:true},error:null};
+  if(!license['有効/無効'])return fail('invalid');if(license['USED?'])return fail('used');
+  if(h.tables.histories.some(r=>{const owned=h.tables.contents.find(x=>x.id===h.tables.codes.find(k=>k.id===r.code_id)?.content_id);return r.user_id===user.id&&owned&&owned.parent_content_id==null&&(owned.id===c.id||Boolean(c['重複']&&c['重複']===owned['重複']));}))return fail('already_owned');
+  license['USED?']=true;h.own(license.id,user.id);return{data:{success:true},error:null};
  };
  return h;
 }
