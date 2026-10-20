@@ -53,6 +53,8 @@ const CODE_AUTH_TEXT = {
 };
 
 const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行"},"en":{"required":"You must own the main content to use this add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry"},"zh":{"required":"必须拥有主内容才能使用此附加内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试"},"zh-TW":{"required":"必須擁有主內容才能使用此附加內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도"},"ru":{"required":"Для этого дополнения необходимо владеть основным контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить"}};
+const BUNDLE_LABEL = {"ja": "同梱内容", "en": "Included add-ons", "zh": "包含的附加内容", "zh-TW": "內含附加內容", "ko": "포함된 추가 콘텐츠", "ru": "Включённые дополнения"};
+function bundleDescription(data,description){return [description,data.includedAddons?.length?`${BUNDLE_LABEL[CURRENT_LANG]||BUNDLE_LABEL.ja}:\n${data.includedAddons.map(item=>'• '+item.title).join('\n')}`:''].filter(Boolean).join('\n\n');}
 for(const language of Object.keys(CODE_AUTH_TEXT)) CODE_AUTH_TEXT[language].parent = ADDON_TEXT[language].parent;
 
 // Shared presentation only; API responses determine every success/error branch.
@@ -1116,8 +1118,9 @@ function showPurchasePreview(item, price) {
     els.previewTitleUnderImg.textContent = item.title;
     els.previewTitle.textContent = item.title;
     
-    if (item.extraInfo) {
-        els.previewWarningText.innerHTML = escapeHTML(item.extraInfo).replace(/\n/g, '<br>');
+    const description = bundleDescription(item,item.extraInfo);
+    if (description) {
+        els.previewWarningText.innerHTML = escapeHTML(description).replace(/\n/g, '<br>');
         els.previewWarningBox.style.display = 'flex';
     } else {
         els.previewWarningText.innerHTML = "";
@@ -2127,7 +2130,7 @@ function showCodeContentPreview(data, code) {
         bundleLabel: data.bundleLabel || 'Unknown Bundle',
         message: data.message || 'Unknown Message',
         detailedTitle: data.detailedTitle || 'Unknown Title',
-        detailedDesc: data.detailedDesc || '',
+        detailedDesc: bundleDescription(data,data.detailedDesc),
         imageUrl: data.imageUrl || 'https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg',
         buttonLabel: data.buttonLabel,
         downloadLabel: data.downloadLabel
@@ -2545,7 +2548,7 @@ function startLibraryTimer() {
 }
 
 async function saveUnlockedItemLocal(data, code) {
-  if(data.isAddon){await fetchUserHistory();return;}
+  if(data.isAddon || data.isBundle){await fetchUserHistory();return;}
   if (!currentUser) {
       currentUser = { userId: "GUEST", email: "Guest", history: [], points: 0 };
   }
@@ -2580,7 +2583,7 @@ async function saveUnlockedItemLocal(data, code) {
       const isGroupMatch = (newItem.groupId && g == newItem.groupId);
       const isTitleMatch = (tAttr && newItem.title && tAttr.trim() === newItem.title.trim());
 
-      if (isCodeMatch || isGroupMatch || isTitleMatch) {
+      if (isCodeMatch || (!el.hasAttribute('data-bundle') && (isGroupMatch || isTitleMatch))) {
           el.remove();
       }
   });
@@ -2596,7 +2599,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
     const mobileList = gId('mobileStoreGrid');
     if (!mobileList) return;
 
-    const isActuallyOwned = (item.groupId && ownedGroups.has(item.groupId)) || (!item.groupId && ownedCodes.has(item.code)) || (item.title && ownedTitles.has(item.title));
+    const isActuallyOwned = typeof item.isOwned === 'boolean' ? item.isOwned : ((item.groupId && ownedGroups.has(item.groupId)) || (!item.groupId && ownedCodes.has(item.code)) || (item.title && ownedTitles.has(item.title)));
     const isFree = (!item.price || item.price <= 0);
     const treatAsOwned = isActuallyOwned || isFree;
 
@@ -2765,7 +2768,7 @@ async function fetchAvailableContent() {
 
         if(d.success && d.items && d.items.length > 0) {
             d.items.forEach((item, index) => {
-                const isOwned = (item.groupId && ownedGroups.has(item.groupId)) || (!item.groupId && ownedCodes.has(item.code)) || (item.title && ownedTitles.has(item.title));
+                const isOwned = typeof item.isOwned === 'boolean' ? item.isOwned : ((item.groupId && ownedGroups.has(item.groupId)) || (!item.groupId && ownedCodes.has(item.code)) || (item.title && ownedTitles.has(item.title)));
                 
                 if (!isOwned) {
                     renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles);
@@ -2778,6 +2781,7 @@ async function fetchAvailableContent() {
                 const div = document.createElement('div');
                 div.className = 'sidebar-game-item';
                 div.setAttribute('data-code', item.code);
+                if(item.isBundle) div.setAttribute('data-bundle', 'true');
                 if(item.groupId) div.setAttribute('data-group-id', item.groupId);
                 if(item.title) div.setAttribute('data-title', item.title);
                 
