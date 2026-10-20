@@ -1175,7 +1175,7 @@ async function handler(req, res) {
       if (error || !master?.contents) return fail(res, 200, 'Invalid code');
       const content = master.contents;
       if (content.parent_content_id != null) {
-        if (!authUserId) return fail(res, 401, 'Login required', { requiresParent: true, parentContentId: content.parent_content_id });
+        if (!authUserId) return fail(res, 401, 'Login required', await addons.parentRequirement(content));
         await addons.requireParent(content, await addons.ownership(authUserId));
       }
       if (!isTruthy(master['有効/無効'])) return fail(res, 200, 'Invalid code');
@@ -1218,7 +1218,7 @@ async function handler(req, res) {
       }
       if (content.parent_content_id != null && codeType === 'POINT') return fail(res, 200, 'Invalid code');
       if (content.parent_content_id != null) {
-        const granted = await addons.redeem(authUserId, safeCode);
+        const granted = await addons.redeem(authUserId, safeCode, content.id);
         if (!granted.success) return json(res, 200, granted);
         const released = !content['解禁時間'] || new Date(content['解禁時間']) <= now;
         return json(res, 200, { success: true, actionUrl: released ? maskActionUrl(content.Action_url) : null, bundleLabel: translated.bundle, message: translated.message, detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel, downloadLabel: translated.downloadLabel, imageUrl: content.Imag_Url || null, releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null, isReleaseDateReached: released, parentContentId: content.parent_content_id, isAddon: true, parentGroupId: (await addons.content(content.parent_content_id))?.['重複'] || null });
@@ -1288,7 +1288,7 @@ async function handler(req, res) {
 
     return fail(res, 404, 'Invalid request');
   } catch (error) {
-    if (error?.addonError) return fail(res, error.status || 200, error.message, { requiresParent: Boolean(error.requiresParent), parentContentId: error.parentContentId || null });
+    if (error?.addonError) return fail(res, error.status || 200, error.message, { requiresParent: Boolean(error.requiresParent), parentContentId: error.parentContentId || null, ...(error.requiresParent ? { parentContentTitles: error.parentContentTitles || {} } : {}) });
     console.error('API request failed:', error?.message || error);
     const status = Number(error?.status) || (error?.message?.includes('service unavailable') ? 503 : 500);
     return fail(res, status, status === 413 ? 'Request body is too large.' : status === 400 ? 'Invalid request.' : 'Internal Server Error');
