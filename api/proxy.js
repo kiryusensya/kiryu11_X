@@ -874,7 +874,7 @@ async function handler(req, res) {
     if (isBanned && restrictedActions.has(type)) return fail(res, type === 'download' ? 403 : 200, 'アクセスが禁止されています。', { isBanned: true });
 
     const userAgent = asString(req.headers['user-agent'], 500) || 'unknown';
-    const ignoredLogActions = new Set(['get_history', 'error_search', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
+    const ignoredLogActions = new Set(['get_history', 'error_search', 'error_list', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
     if (!ignoredLogActions.has(type) && !type.startsWith('support_')) {
       const targetCode = ['check', 'redeem'].includes(type) ? asString(params.code || params.key, 120) :
         type === 'get_birthday_card' ? asString(params.key, 120) : null;
@@ -1000,6 +1000,20 @@ async function handler(req, res) {
         tier: accountTypeLabel(user.app_tier, user.is_admin === true), isAdmin: user.is_admin === true,
         isBanned: banned, bannedUntil: user.banned_until || null, isPermanent: permanent, history
       });
+    }
+
+    // Public directory: page through the catalogue without returning other table columns.
+    if (type === 'error_list') {
+      const offset = Number(params.offset ?? 0), pageSize = 200;
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 10000000) return fail(res, 400, 'Invalid directory offset.');
+      const { data, error, count } = await supabase.from('errors').select('*', { count: 'exact' })
+        .order('code', { ascending: true }).range(offset, offset + pageSize - 1);
+      if (error) return fail(res, 503, 'Error directory unavailable.');
+      const suffix = languageSuffix(params.lang), column = suffix === 'zh-TW' ? 'zh_TW' : suffix;
+      const errors = (data || []).map(row => ({ code: String(row.code), errorMessage: row[column] || row.ja || row.message || 'エラー詳細が見つかりません。' }));
+      const nextOffset = offset + errors.length;
+      return json(res, 200, { success: true, errors, nextOffset, total: count ?? null,
+        hasMore: errors.length > 0 && (count == null ? errors.length === pageSize : nextOffset < count) });
     }
 
     if (type === 'error_search') {
