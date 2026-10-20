@@ -4,6 +4,8 @@
 
 Deluxe Editionなど、本編と追加分をまとめて販売する場合は `CONTENT-BUNDLES-SETUP.md` と追加の `202610200003_content_bundles.sql` を使用します。`included_addon_ids` で同梱する追加分を明示します。
 
+最新の版選択画面、通常版取得後のDeluxe版非表示、ポイント購入の共通トランザクションは `EDITION-STORE-SETUP.md` と `202610210001_edition_purchase.sql` を使用します。
+
 ## 導入順序
 
 1. 既存DBのバックアップを確認し、Supabase SQL Editorで `supabase/migrations/202610200002_content_addons.sql` を実行します。`contents.id` は整数系、`users.id` はUUIDの既存構成を使用します。SQLはトランザクション内で、親ID列・外部キー・検証トリガー・購入／引き換えRPCを追加します。既存のURL・価格・所有履歴は書き換えません。
@@ -60,7 +62,7 @@ YouTubeの項目をメインのJSONへ追加する必要はありません。追
 
 `get_download_items` はHttpOnlyセッションの本人について親の所有を確認し、メインファイルと追加行の状態を返します。未所有の追加分についてはURLを返しません。`get_history` と `get_available` からも有料の追加リンクを無料で渡しません。download・動画アクセスでも所有、親所有、解禁・期限を再確認します。YouTubeの「開く」はURLをキャッシュして直接開かず、open_content APIでクリック時に再確認してから移動します。
 
-追加行の購入は `purchase_content_addon`、引き換えは `redeem_content_addon` を使います。ユーザー行とコードをロックし、親所有の再確認・付与・コード消費・ポイント消費を1トランザクションで行います。保存が失敗した場合はまとめて取り消します。異なるコードで同じ追加分を二重付与しないため、historiesにも親所有・重複の検証を入れています。RPCはservice_role専用で、ブラウザーへサービスキーを渡しません。従来の通常コンテンツの購入処理は既存方式を使用します。
+追加行の購入は `purchase_content_addon`、引き換えは `redeem_content_addon` を使います。ユーザー行とコードをロックし、親所有の再確認・付与・コード消費・ポイント消費を1トランザクションで行います。保存が失敗した場合はまとめて取り消します。異なるコードで同じ追加分を二重付与しないため、historiesにも親所有・重複の検証を入れています。RPCはservice_role専用で、ブラウザーへサービスキーを渡しません。最新の版選択を導入した場合、通常版・Deluxe版のポイント購入も `purchase_content_edition` の1トランザクションを使用します。
 
 ## 検証
 

@@ -1,0 +1,9 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const c=vm.createContext({window:{},CURRENT_LANG:'ja'});new vm.Script(fs.readFileSync(path.join(__dirname,'../js/edition-store.js'),'utf8')).runInContext(c);const store=c.window.KiryuEditionStore;
+const main={code:1,title:'Main',price:3850,groupId:'PROJECT',isBundle:false,isOwned:false,isPurchasable:true},deluxe={code:3,title:'Deluxe',price:7700,groupId:'PROJECT',isBundle:true,isOwned:false,isPurchasable:true};
+const group=store.groupItems([deluxe,main]);assert.equal(group.length,1);assert.equal(group[0].code,1);assert.equal(group[0].price,3850);assert.deepEqual(Array.from(group[0].editions,i=>i.code),[1,3]);assert.doesNotThrow(()=>JSON.stringify(group));console.log('PASS group by edition family and display the main content with the minimum price');
+assert.equal(store.groupItems([{...main,isOwned:true},{...deluxe,isPurchasable:false}]).length,0);console.log('PASS owned and blocked editions never create a purchase card');
+const independent=store.groupItems([main,deluxe,{...main,code:6,groupId:null},{...main,code:7,groupId:null}]);assert.equal(independent.length,3);console.log('PASS unrelated ungrouped products remain separate');
+assert.equal(store.groupItems([main,{...main,code:9},deluxe])[0].editions.length,2);console.log('PASS main-content aliases do not create duplicate standard edition options');
+assert.equal(store.groupItems([{...main,price:4000},{...deluxe,price:8000}])[0].price,4000);console.log('PASS pricing comes from supplied catalogue values');
+for(const lang of ['ja','en','zh','zh-TW','ko','ru']){c.CURRENT_LANG=lang;assert.ok(store.copy().back);assert.ok(store.copy().standard);assert.ok(store.copy().deluxe);assert.ok(store.copy().title);assert.ok(store.price(3850));}console.log('PASS edition labels and price formatting support all six languages');

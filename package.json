@@ -11,7 +11,9 @@
     "test:addons:sql": "node tests/content-addons-sql.test.cjs",
     "test:bundles": "node tests/content-bundles-api.test.cjs",
     "test:bundles:sql": "node tests/content-bundles-sql.test.cjs",
-    "test:library": "node tests/library-store-api.test.cjs"
+    "test:library": "node tests/library-store-api.test.cjs",
+    "test:editions": "node tests/edition-store-api.test.cjs",
+    "test:editions:ui": "node tests/edition-store-ui.test.cjs"
   },
   "dependencies": {
     "next": "latest",
