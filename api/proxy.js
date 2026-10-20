@@ -1222,6 +1222,10 @@ async function handler(req, res) {
         title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
         desc: content[`詳細(${suffix})`] || content['詳細(jp)'] || ''
       };
+      if (addons.isBundle(content)) {
+        translated.bundle ||= translated.title;
+        translated.message ||= translated.title;
+      }
       if (mode === 'check') {
         return json(res, 200, {
           success: true, bundleLabel: translated.bundle, message: translated.message,
