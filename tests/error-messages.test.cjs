@@ -10,8 +10,9 @@ for(const [lang,t]of Object.entries(translations)){
 }
 const helper=source.slice(source.indexOf('function errorSummary('),source.indexOf('function showLockedError('));
 const purchase=source.slice(source.indexOf('function showPurchaseError('),source.indexOf('function showPurchasePreview('));
+const renderIcons=source.slice(source.indexOf('function refreshContentIcons('),source.indexOf('// トークン付きで安全に fetch'));
 const element=()=>({style:{},textContent:'',innerHTML:''});const els=Object.fromEntries(['errorCodeText','errorTime','errorMessage','errorSubMessage','errorInfoBox','btnErrorClose','phasePreview','phaseSuccess','phaseError'].map(k=>[k,element()]));
-const display=vm.createContext({window:{KiryuErrorMessages:catalogue},TRANSLATIONS:translations,CURRENT_LANG:'ja',els,getFormattedCurrentTime:()=>'',escapeHTML:String});new vm.Script(helper+purchase).runInContext(display);
+const display=vm.createContext({window:{KiryuErrorMessages:catalogue},TRANSLATIONS:translations,CURRENT_LANG:'ja',els,getFormattedCurrentTime:()=>'',escapeHTML:String});new vm.Script(renderIcons+helper+purchase).runInContext(display);
 for(const lang of Object.keys(translations)){display.CURRENT_LANG=lang;vm.runInContext('showPurchaseError(0,100)',display);assert.equal(els.errorMessage.textContent,catalogue.get('2011',lang));}
 assert.equal(catalogue.get('2011','ja'),'ポイントが不足しています。');assert.equal(catalogue.get('9999','ja'),'');assert.equal(catalogue.fallback('ja'),'詳細を確認する');assert.equal(catalogue.get('2011','unknown'),catalogue.get('2011','ja'));
 console.log('PASS shared messages match all 7 index codes in all 6 languages');

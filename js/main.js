@@ -225,6 +225,20 @@ const escapeHTML = (str) => {
   });
 };
 
+// Draw the default action icon immediately, without depending on CDN initialization.
+function contentIconHTML(value, size = 20) {
+  const requested = String(value || '').trim().toLowerCase();
+  const name = /^[a-z][a-z0-9-]*$/.test(requested) ? requested : 'download';
+  const fallback = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" aria-hidden="true" style="flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>`;
+  return name === 'download' ? fallback : `<i data-lucide="${name}" aria-hidden="true" style="display:inline-flex;width:${size}px;height:${size}px;flex-shrink:0">${fallback}</i>`;
+}
+
+function refreshContentIcons() {
+  const library = globalThis.lucide;
+  if (typeof library?.createIcons !== 'function') return;
+  try { library.createIcons(library.icons ? { icons: library.icons } : undefined); } catch {}
+}
+
 // トークン付きで安全に fetch するためのラッパー関数
 async function safeFetch(bodyObj) {
   try {
@@ -718,7 +732,7 @@ document.addEventListener('DOMContentLoaded', () => {
     manageContentList: gId('manageContentList')
   };
 
-  try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+  refreshContentIcons();
 
   // コード認証ボタン：ログイン状態(currentUser)が確定するまではローディング表示にし、押せないようにする
   startHeroButtonLoading();
@@ -1040,7 +1054,7 @@ function showLockedError() {
     els.phaseError.style.display = 'flex';
     setTimeout(() => els.phaseError.style.opacity = '1', 50);
     
-    try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+    refreshContentIcons();
 }
 
 function showExpiredError() {
@@ -1068,7 +1082,7 @@ function showExpiredError() {
     els.phaseError.style.display = 'flex';
     setTimeout(() => els.phaseError.style.opacity = '1', 50);
     
-    try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+    refreshContentIcons();
 }
 
 function showPurchaseError(userPts, price) {
@@ -1089,7 +1103,7 @@ function showPurchaseError(userPts, price) {
     els.phaseError.style.display = 'flex';
     els.phaseError.style.opacity = '1';
     
-    try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+    refreshContentIcons();
 }
 
 function showPurchasePreview(item, price) {
@@ -1251,7 +1265,7 @@ async function buyItemWithPoints(contentId, price) {
                     updateHeroView(parent||currentUser.history[0], true); 
                 }
             }
-            try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+            refreshContentIcons();
         } else {
             let specificErrorCode = data.requiresParent ? 'PARENT_CONTENT_REQUIRED' : generateErrorCode();
             if (data.message === "Already owned") specificErrorCode = "1011";
@@ -1324,7 +1338,7 @@ function setInitialLanguage(lang, immediate = false){
 
 function showMainContent(){
  gId('mainContainer').style.opacity = '1'; 
- try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+ refreshContentIcons();
 
  const urlCode = new URLSearchParams(window.location.search).get('code');
  if (urlCode) {
@@ -1514,7 +1528,7 @@ function resetAuthModal(){
   const successLabel = els.phaseSuccess.querySelector('.modal-label');
   if(successLabel) successLabel.textContent = t.success_desc;
   
-  try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+  refreshContentIcons();
 }
 
 let releasedHistoryRequest = null;
@@ -1938,16 +1952,16 @@ function showMobileItemDetail(item, isNewRedeem = false) {
 
             const btnLabel = escapeHTML(item.downloadLabel || item.buttonLabel || t.btn_download || "ダウンロード");
             const btnIcon = item.icon || "download";
-            els.btnSuccessDownload.innerHTML = `<span>${btnLabel}</span> <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="${btnIcon}" aria-hidden="true" size="18" class="lucide lucide-${btnIcon}"></svg>`;
+            els.btnSuccessDownload.innerHTML = `<span>${btnLabel}</span> ${contentIconHTML(btnIcon, 18)}`;
             
-            try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+            refreshContentIcons();
         }
     };
 
     modalDownloadTimer = setInterval(startModalTimer, 1000);
     startModalTimer();
     
-    try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+    refreshContentIcons();
 }
 
 // Keep the input form visible while checking; only its heading and button change.
@@ -2321,9 +2335,9 @@ function setHeroButtonState(state, forceUnlock = false) {
             let iconName = selectedHeroItem.icon || 'download';
             const displayLabel = escapeHTML(selectedHeroItem.downloadLabel || selectedHeroItem.buttonLabel || t.btn_hero_download);
             btn.style.background = ''; btn.style.color = ''; // リセット
-            btn.innerHTML = `<span>${displayLabel}</span> <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="${iconName}" aria-hidden="true" size="20" class="lucide lucide-${iconName}"></svg>`;
+            btn.innerHTML = `<span>${displayLabel}</span> ${contentIconHTML(iconName, 20)}`;
             btn.classList.add('is-download');
-            try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+            refreshContentIcons();
           if (expireDate && expireDate > now) {
                 startHeroCountdown(null, expireDate);
         }
@@ -2725,13 +2739,18 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
     }
 }
 
+let availableContentRequestId = 0;
 async function fetchAvailableContent() {
+    const requestId = ++availableContentRequestId;
+    const userId = currentUser?.userId || null;
+    const language = CURRENT_LANG;
     const list = els.availableListSidebar;
     const t = TRANSLATIONS[CURRENT_LANG];
+    const isCurrentRequest = () => requestId === availableContentRequestId && userId === (currentUser?.userId || null) && language === CURRENT_LANG;
 
     // ログイン状態確定に伴い、ローディング表示のままだったコード認証ボタンを解除しておく
     // （デスクトップでは後続の updateHeroView/setHeroButtonState がさらに上書きする）
-    if (els.heroActionBtn && els.heroActionBtn.disabled) {
+    if (els.heroActionBtn && els.heroActionBtn.disabled && currentHeroContext === 'default' && els.heroActionBtn.dataset.downloadResolving !== 'true') {
         stopHeroButtonLoading();
         els.heroActionBtn.disabled = false;
         els.heroActionBtn.style.opacity = '1';
@@ -2745,8 +2764,9 @@ async function fetchAvailableContent() {
     try {
         const d = await safeFetch({
             type: 'get_available',
-            lang: CURRENT_LANG
+            lang: language
         });
+        if (!isCurrentRequest()) return;
         
         list.innerHTML = '';
         if (mobileList) mobileList.innerHTML = '';
@@ -2816,6 +2836,7 @@ async function fetchAvailableContent() {
              mobileList.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px; grid-column: 1 / -1; text-align:center;">${t.msg_empty_lib || "No content"}</div>`;
         }
     } catch(e) {
+        if (!isCurrentRequest()) return;
         console.error("Fetch Error:", e);
         list.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px;">-</div>`;
         if (mobileList) mobileList.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px; grid-column: 1 / -1; text-align:center;">-</div>`;
@@ -2854,7 +2875,7 @@ async function fetchUserHistory() {
       console.error("History Fetch Error:", e);
       updateAccountUI(); 
   } finally {
-      fetchAvailableContent();
+      await fetchAvailableContent();
   }
 }
 
@@ -2878,7 +2899,7 @@ function initThemeAndParticles() {
     particleHue = theme === 'light' ? 210 : 220; 
     
     // 中身を入れ替えた後にアイコンを再生成させる
-    try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+    refreshContentIcons();
   }
 
   const saved = localStorage.getItem('user_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -3067,7 +3088,7 @@ function renderHistoryModal() {
         container.appendChild(div);
     });
     
-    try { if(typeof lucide !== 'undefined') lucide.createIcons(); } catch(e){}
+    refreshContentIcons();
 }
 
 

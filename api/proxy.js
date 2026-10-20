@@ -1087,8 +1087,8 @@ async function handler(req, res) {
     }
 
     if (type === 'get_available') {
-      // Existing client contract: only expose ownership when the client explicitly identifies an authenticated user.
-      const targetId = !params.userId || params.userId === 'GUEST' ? null : authUserId;
+      // The verified session is authoritative, including requests without userId.
+      const targetId = authUserId;
       const { data: allContents, error } = await supabase.from('contents').select('*').order('id', { ascending: true }).limit(2000);
       if (error) return fail(res, 500, 'コンテンツを取得できませんでした。');
       const ownedRows = targetId ? await addons.ownership(targetId) : [];
