@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html data-theme="dark" lang="ja"><head><meta content="text/html; charset=utf-8" http-equiv="Content-Type"/>
+<html data-theme="dark" lang="ja" data-ui-home><head><meta content="text/html; charset=utf-8" http-equiv="Content-Type"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
 <title>kiryu11 X</title>
+<script src="js/ui-release.js?v=20261027-next-unified-1"></script>
 <link href="./kiryu11.svg" rel="icon" type="image/svg+xml"/>
 <link href="https://fonts.googleapis.com/" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com/" rel="preconnect"/>
@@ -11,6 +12,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
+<link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 </head>
 <body>
 <canvas height="605" id="particleCanvas" width="1125"></canvas>
@@ -109,6 +111,7 @@
 <main class="rgl-main">
 <div class="rgl-bg-image" id="heroBgImage"></div>
 <nav class="rgl-header">
+<a class="upgrade8-support-tab" href="#support" data-translate="card3_title" hidden>Support</a>
 <div class="theme-pill" id="themeToggle">
 <svg aria-hidden="true" class="lucide lucide-moon lucide-sun" data-lucide="moon" fill="none" height="24" id="themeIcon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg>
 </div>
@@ -173,6 +176,60 @@
 </div>
 <div class="mobile-store-grid" id="mobileStoreGrid"></div>
 </div>
+<div class="upgrade8-support-modal" id="upgrade8SupportModal" data-support-dialog="support" hidden aria-hidden="true"><div class="upgrade8-support-modal-panel"><header class="upgrade8-support-topbar"><div class="upgrade8-support-brand"><span class="upgrade8-support-brand-mark">K</span><span><strong>kiryu11 X</strong><small data-up-i18n="portalLabel">ヘルプセンター</small></span></div><nav class="upgrade8-support-topnav" aria-label="Support navigation"><a href="#support" data-up-i18n="supportNav">サポート</a><a href="#error" data-up-i18n="errorNav">エラー検索</a><a href="#support-link" data-up-i18n="linksNav">サポートリンク</a></nav><button type="button" class="upgrade8-support-close" id="upgrade8SupportClose" data-support-close onclick="window.closeUpgrade8SupportModal(this)"><span aria-hidden="true">←</span><span data-up-i18n="supportClose">ストアへ戻る</span></button></header><div class="upgrade8-help-center"><section class="upgrade8-help-section" id="support" aria-labelledby="upgrade8SupportTitle">
+  <div class="upgrade8-help-heading">
+    <div class="upgrade8-help-kicker">KIRYU11 / HELP CENTER</div>
+    <h2 id="upgrade8SupportTitle" data-up-i18n="supportTitle">サポート</h2>
+    <p data-up-i18n="supportDesc">エラーコードの検索やサポートリンクをこちらからご利用いただけます。</p>
+  </div>
+  <nav class="upgrade8-help-nav" aria-label="Support sections">
+    <a href="#support" data-up-i18n="supportNav">サポート</a>
+    <a href="#error" data-up-i18n="errorNav">エラー検索</a>
+    <a href="#support-link" data-up-i18n="linksNav">サポートリンク</a>
+  </nav>
+  <div class="upgrade8-help-cards">
+    <a class="upgrade8-help-card" href="#error">
+      <span class="upgrade8-help-icon" aria-hidden="true">⌕</span>
+      <span class="upgrade8-help-card-title" data-up-i18n="errorCardTitle">エラーコードを検索</span>
+      <span class="upgrade8-help-card-desc" data-up-i18n="errorCardDesc">エラーコードの内容と対処方法を確認します。</span>
+    </a>
+    <a class="upgrade8-help-card" href="#support-link">
+      <span class="upgrade8-help-icon" aria-hidden="true">↗</span>
+      <span class="upgrade8-help-card-title" data-up-i18n="linksCardTitle">サポートリンク</span>
+      <span class="upgrade8-help-card-desc" data-up-i18n="linksCardDesc">登録済みの連絡先とサポート窓口を表示します。</span>
+    </a>
+  </div>
+</section></div></div></div>
+<div class="upgrade8-support-modal" id="upgrade8ErrorModal" data-support-dialog="error" hidden aria-hidden="true"><div class="upgrade8-support-modal-panel"><header class="upgrade8-support-topbar"><div class="upgrade8-support-brand"><span class="upgrade8-support-brand-mark">K</span><span><strong>kiryu11 X</strong><small data-up-i18n="portalLabel">ヘルプセンター</small></span></div><nav class="upgrade8-support-topnav" aria-label="Support navigation"><a href="#support" data-up-i18n="supportNav">サポート</a><a href="#error" data-up-i18n="errorNav">エラー検索</a><a href="#support-link" data-up-i18n="linksNav">サポートリンク</a></nav><button type="button" class="upgrade8-support-close" id="upgrade8ErrorClose" data-support-close onclick="window.closeUpgrade8SupportModal(this)"><span aria-hidden="true">←</span><span data-up-i18n="supportClose">ストアへ戻る</span></button></header><div class="upgrade8-help-center"><section class="upgrade8-help-section" id="error" aria-labelledby="upgrade8ErrorTitle">
+  <div class="upgrade8-help-heading">
+    <div class="upgrade8-help-kicker">ERROR LOOKUP</div>
+    <h2 id="upgrade8ErrorTitle" data-up-i18n="errorTitle">エラーコード検索</h2>
+    <p data-up-i18n="errorDesc">表示されたエラーコードを入力してください。</p>
+  </div>
+  <form class="upgrade8-error-form" id="upgrade8ErrorForm">
+    <label for="upgrade8ErrorInput" data-up-i18n="errorInputLabel">エラーコード</label>
+    <div class="upgrade8-error-controls">
+      <input id="upgrade8ErrorInput" name="code" type="text" inputmode="numeric" autocomplete="off" maxlength="32" data-up-i18n-placeholder="errorPlaceholder" placeholder="例: 3001">
+      <button type="submit" data-up-i18n="searchButton">検索</button>
+    </div>
+    <p class="upgrade8-help-status" id="upgrade8ErrorStatus" role="status" aria-live="polite"></p>
+    <article class="upgrade8-error-result" id="upgrade8ErrorResult" hidden>
+      <div data-up-i18n="resultLabel">検索結果</div>
+      <strong id="upgrade8ErrorResultCode"></strong>
+      <p id="upgrade8ErrorResultMessage"></p>
+    </article>
+  </form>
+</section></div></div></div>
+<div class="upgrade8-support-modal" id="upgrade8LinksModal" data-support-dialog="support-link" hidden aria-hidden="true"><div class="upgrade8-support-modal-panel"><header class="upgrade8-support-topbar"><div class="upgrade8-support-brand"><span class="upgrade8-support-brand-mark">K</span><span><strong>kiryu11 X</strong><small data-up-i18n="portalLabel">ヘルプセンター</small></span></div><nav class="upgrade8-support-topnav" aria-label="Support navigation"><a href="#support" data-up-i18n="supportNav">サポート</a><a href="#error" data-up-i18n="errorNav">エラー検索</a><a href="#support-link" data-up-i18n="linksNav">サポートリンク</a></nav><button type="button" class="upgrade8-support-close" id="upgrade8LinksClose" data-support-close onclick="window.closeUpgrade8SupportModal(this)"><span aria-hidden="true">←</span><span data-up-i18n="supportClose">ストアへ戻る</span></button></header><div class="upgrade8-help-center"><section class="upgrade8-help-section" id="support-link" aria-labelledby="upgrade8LinksTitle">
+  <span id="suuport-link" class="upgrade8-anchor-alias" aria-hidden="true"></span>
+  <div class="upgrade8-help-heading">
+    <div class="upgrade8-help-kicker">SUPPORT CHANNELS</div>
+    <h2 id="upgrade8LinksTitle" data-up-i18n="linksTitle">サポートリンク</h2>
+    <p data-up-i18n="linksDesc">連絡先とサポートサービスを読み込んでいます。</p>
+  </div>
+  <div class="upgrade8-support-links" id="upgrade8SupportLinks" aria-live="polite"></div>
+  <p class="upgrade8-help-status" id="upgrade8LinksStatus" role="status" aria-live="polite"></p>
+</section></div></div></div>
 </main>
 </div>
 <div class="modal-overlay" id="accountModal" style="z-index: 10005;">
@@ -327,5 +384,6 @@
 <script src="js/main.js?v=20261021-parent-title-1"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js"></script>
-<script src="js/theme-upgrade.js"></script></body>
+<script src="js/index-upgrade8.js?v=20261027-next-unified-1"></script>
+<script src="js/theme-upgrade.js?v=20261027-next-unified-1"></script></body>
 </html>
