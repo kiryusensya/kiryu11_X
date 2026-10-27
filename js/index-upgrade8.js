@@ -1,6 +1,7 @@
 /* Page-only layout and motion. Shared main.js and account-page.js remain untouched. */
 (() => {
   "use strict";
+  if (!document.documentElement.matches(".upgrade8-page")) return;
   window.closeUpgrade8SupportModal = (button) => {
     const modal = button?.closest?.(".upgrade8-support-modal");
     if (!modal) return;
@@ -13,6 +14,7 @@
     }
   };
   const ready = () => {
+    document.querySelector(".upgrade8-support-tab")?.removeAttribute("hidden");
     const header = document.querySelector(".rgl-header");
     const actions = document.getElementById("brandHeaderActions");
     if (header && actions) header.appendChild(actions);
@@ -39,14 +41,14 @@
       }
       observer.observe(card);
     };
-    const observer = new IntersectionObserver((entries) => {
+    const observer = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add("is-upgrade-visible");
           observer.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+    }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }) : null;
 
     const scan = (node) => {
       if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -282,7 +284,7 @@
       } else if (["support", "error", "support-link"].includes(route)) {
         openSupportModal(route);
       } else if (route === "store") {
-        document.getElementById(route)?.scrollIntoView({ behavior:"smooth", block:"start" });
+        document.getElementById("mobileStoreView")?.scrollIntoView({ behavior:"smooth", block:"start" });
       } else if (activeSupportModal) {
         closeSupportModal();
       }
