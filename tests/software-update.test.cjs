@@ -56,7 +56,6 @@ const flow = harness({userAgent:winUA,onLine:true,language:'ja-JP',hardwareConcu
 assert.equal(flow.elements['screen'].textContent,'1920 × 1080 px');
 assert.equal(flow.elements['viewport'].textContent,'1200 × 800 px');
 assert.equal(flow.elements['refresh-info'].disabled,false);
-assert.equal(flow.elements['demo-button'].hidden,false);
 flow.sandbox.navigator.onLine = false; flow.events.offline();
 assert.equal(flow.elements.network.textContent,'オフライン');
 flow.sandbox.window.innerWidth = 390; flow.events.resize();
@@ -64,17 +63,8 @@ assert.equal(flow.elements.viewport.textContent,'390 × 800 px');
 flow.elements['theme-toggle'].listeners.click();
 assert.equal(flow.sandbox.document.documentElement.dataset.theme,'dark');
 assert.equal(flow.elements['theme-toggle'].attrs['aria-pressed'],'true');
-flow.sandbox.startDemo(); flow.sandbox.startDemo();
-assert.equal(flow.intervals.size,1,'Repeated clicks must not create extra timers');
-const tick = [...flow.intervals.values()][0];
-for (let i=0;i<25;i++) tick();
-assert.equal(flow.elements['demo-progress'].value,100);
-assert.equal(flow.elements['demo-button'].disabled,false);
-assert.equal(flow.intervals.size,0);
-assert.match(flow.elements['demo-status'].textContent,/端末への変更はありません/);
-flow.sandbox.startDemo();
-assert.equal(flow.elements['demo-progress'].value,0);
-assert.equal(flow.intervals.size,1,'Completed demo must be repeatable');
+assert.match(html, /id="expand-next"[^>]*aria-haspopup="dialog"/);
+assert.match(html, /<dialog id="next-update-panel"/);
 
 (async () => {
   const success = harness({userAgent:winUA,userAgentData:{getHighEntropyValues:async () => ({platform:'Windows',platformVersion:'19.0.0',model:''})}});
@@ -91,5 +81,5 @@ assert.equal(flow.intervals.size,1,'Completed demo must be repeatable');
   await pending;
   assert.equal(timeout.elements.os.textContent,'Windows 10 / 11');
   assert.equal(timeout.elements['refresh-info'].disabled,false);
-  console.log('PASS: device detection, fallback, rejected/timed-out Client Hints, live dimensions/network, theme, demo completion/replay, HTML targets and no telemetry.');
+  console.log('PASS: device detection, fallback, rejected/timed-out Client Hints, live dimensions/network, theme, expandable dialog markup, HTML targets and no telemetry.');
 })().catch(error => { console.error(error);process.exitCode=1; });
