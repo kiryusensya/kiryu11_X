@@ -86,4 +86,6 @@
   window.addEventListener('pageshow',render);
   window.addEventListener('pagehide',() => clearTimeout(navigationTimer));
   render();
+  // Account details link directly to this existing full-screen update surface.
+  if (location.hash === '#next') openPanel({currentTarget:get('expand-next')});
 })();
