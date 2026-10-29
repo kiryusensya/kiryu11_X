@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:schedule": "node tests/schedule-api.test.cjs && node tests/schedule-model.test.cjs",
+    "test:schedule:sql": "node tests/schedule-sql.test.cjs",
     "test:support": "node tests/support-api.test.cjs",
     "test:errors": "node tests/error-directory-api.test.cjs",
     "test:error-messages": "node tests/error-messages.test.cjs",
@@ -26,3 +28,4 @@
     "@electric-sql/pglite": "0.5.10"
   }
 }
+
