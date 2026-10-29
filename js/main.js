@@ -754,7 +754,8 @@ document.addEventListener('DOMContentLoaded', () => {
   setInitialLanguage(sLang, true);
 
   // Authentication state comes from the server-side HttpOnly Cookie.
-  resumeSession();
+  // Mobile deep links wait for the session before opening the redemption card.
+  window.KiryuSessionReady = resumeSession();
   startBanPolling(30000);
   initThemeAndParticles();
   initCustomDropdown();
@@ -3202,3 +3203,4 @@ function stopBanPolling() {
   }
   banPollInFlight = false;
 }
+
