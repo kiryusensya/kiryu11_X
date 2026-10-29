@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { handleSupport, recordSupportSearch, SUPPORT_WRITES } from '../server/support-service.js';
 import { createAddonService } from '../server/content-addons.js';
+import { handleSchedule, SCHEDULE_WRITES } from '../server/schedule-service.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
@@ -802,7 +803,7 @@ async function handler(req, res) {
     if (!params || typeof params !== 'object' || Array.isArray(params)) return fail(res, 400, 'A JSON object is required.');
     const type = asString(params.type, 80);
     if (!type) return fail(res, 400, 'Request type is required.');
-    if (req.method === 'GET' && type.startsWith('admin_') && !['admin_verify', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes', 'admin_get_access_logs', 'admin_check_code'].includes(type)) {
+    if (req.method === 'GET' && type.startsWith('admin_') && !['admin_schedule_list', 'admin_verify', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes', 'admin_get_access_logs', 'admin_check_code'].includes(type)) {
       return fail(res, 405, 'Admin changes require POST.');
     }
 
@@ -847,7 +848,7 @@ async function handler(req, res) {
     const mutationTypes = new Set([
       'register', 'change_password', 'user_logout', 'admin_logout', 'admin_create_user', 'admin_reset_password',
       'admin_ban_user', 'admin_set_points', 'admin_set_tier', 'admin_delete_user', 'admin_revoke_content',
-      'admin_save_content', 'admin_create_code', 'admin_reset_code', 'purchase', 'redeem', ...SUPPORT_WRITES
+      'admin_save_content', 'admin_create_code', 'admin_reset_code', 'purchase', 'redeem', ...SUPPORT_WRITES, ...SCHEDULE_WRITES
     ]);
     const isMutation = mutationTypes.has(type) || (type === 'check' && asString(params.mode, 20).toLowerCase() === 'redeem');
     if (isMutation && req.method !== 'POST') return fail(res, 405, 'This action requires POST.');
@@ -859,6 +860,7 @@ async function handler(req, res) {
 
     const bannedUntil = currentUser?.banned_until ? new Date(currentUser.banned_until) : null;
     const isBanned = Boolean(bannedUntil && bannedUntil > new Date() && !isAdmin);
+    if (isBanned && ['schedule_list', 'schedule_live'].includes(type)) return fail(res, 403, 'アクセスが禁止されています。', { isBanned: true });
     if (type === 'check_ban_status') {
       if (!authUserId) return json(res, 200, { success: false, isBanned: false, message: 'Unauthorized' });
       return json(res, 200, { success: true, isBanned });
@@ -868,7 +870,7 @@ async function handler(req, res) {
 
     const userAgent = asString(req.headers['user-agent'], 500) || 'unknown';
     const ignoredLogActions = new Set(['get_history', 'get_download_items', 'error_search', 'error_list', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
-    if (!ignoredLogActions.has(type) && !type.startsWith('support_')) {
+    if (!ignoredLogActions.has(type) && !type.startsWith('support_') && !type.startsWith('schedule_')) {
       const targetCode = ['check', 'redeem'].includes(type) ? asString(params.code || params.key, 120) :
         type === 'get_birthday_card' ? asString(params.key, 120) : null;
       try {
@@ -880,6 +882,7 @@ async function handler(req, res) {
     }
 
     if (await handleSupport({ type, params, req, res, db: supabase, userId: authUserId, isAdmin, json, fail, suffix: languageSuffix(params.lang), tierLabel: accountTypeLabel })) return;
+    if (await handleSchedule({ type, params, req, res, db: supabase, userId: authUserId, isAdmin, json, fail, audit: writeAudit })) return;
 
     if (type.startsWith('admin_')) {
       if (!isAdmin || !authUserId) return fail(res, 401, '管理者権限がありません。');
@@ -1297,3 +1300,4 @@ async function handler(req, res) {
 }
 
 export default handler;
+
