@@ -4,6 +4,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'js/mobile-navigation.js'),'utf8');
+assert.doesNotMatch(source,/security-pass|mobile-store-header|rgl-hero-content/,'Do not add redemption cards or buttons to the home content');
 
 // A deferred head script is interactive BEFORE the existing auth handlers run.
 for(const state of ['loading','interactive']){
@@ -15,6 +16,13 @@ for(const state of ['loading','interactive']){
 }
 
 const openingSource=source.slice(source.indexOf('  async function open(){'),source.indexOf('  const helpHashes='));
+const pasteSource=source.slice(source.indexOf("    paste.addEventListener('click',async()=>{"),source.indexOf('    new MutationObserver(()=>paste.disabled'));
+async function testPaste({disabled=false,deny=false}={}){
+ let handler,reads=0,focused=false;const events=[];
+ const input={disabled,value:'',dispatchEvent:event=>events.push(event.type),focus:()=>focused=true},status={textContent:''};
+ vm.runInNewContext(pasteSource,{paste:{addEventListener:(_,fn)=>handler=fn},input,status,document:{documentElement:{lang:'ja'}},text:{ja:{pasteHelp:'入力欄を長押しして貼り付けてください。'}},navigator:{clipboard:{readText:async()=>{reads++;if(deny)throw new Error('denied');return '  DEMO-CODE  ';}}},Event:class{constructor(type){this.type=type;}}});
+ await handler();return {input,status,events,reads,focused};
+}
 function makeOpen({pending=false,active=false,deny=false,legacy=false}={}){
  let finish,calls=0;
  const session=pending?new Promise(resolve=>finish=resolve):Promise.resolve();
@@ -25,6 +33,9 @@ function makeOpen({pending=false,active=false,deny=false,legacy=false}={}){
 }
 
 (async()=>{
+ const pasted=await testPaste();assert.equal(pasted.input.value,'DEMO-CODE');assert.deepEqual(pasted.events,['input']);assert.equal(pasted.focused,true);
+ const unavailable=await testPaste({deny:true});assert.match(unavailable.status.textContent,/長押し/);assert.equal(unavailable.input.value,'');
+ const disabled=await testPaste({disabled:true});assert.equal(disabled.reads,0,'Never read the clipboard or modify a disabled input');
  const waiting=makeOpen({pending:true});
  const first=waiting.open();await waiting.open();
  assert.equal(waiting.calls(),0,'Do not open before the server session resolves');
@@ -54,5 +65,5 @@ function makeOpen({pending=false,active=false,deny=false,legacy=false}={}){
   assert.match(html,/css\/mobile-navigation\.css/);
   assert.match(html,/viewport-fit=cover/);
  }
- console.log('PASS: deferred initialization, session wait, double taps, active dialogs, guarded auth, legacy trigger, login-safe deep links, and shared page coverage.');
+ console.log('PASS: no home additions, clipboard success/denied/disabled, deferred initialization, session guards, legacy trigger, login-safe deep links, and shared page coverage.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
