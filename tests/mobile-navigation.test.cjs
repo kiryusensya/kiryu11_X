@@ -46,6 +46,8 @@ function makeOpen({pending=false,active=false,deny=false,legacy=false}={}){
  const response=context.middleware({url:'https://example.test/index.html?redeem=1',cookies:{has:()=>false}});
  assert.equal(new URL(response.headers.get('location')).searchParams.get('redirect'),'/index.html?redeem=1');
  assert.match(source,/href="index\.html\?redeem=1#redeem"/);
+ const pageSource=source.match(/const isHelpPage=([^\n]+);/)[0];
+ for(const pathname of ['/error/','/error.html','/support/','/support.html','/support-link.html'])assert.equal(vm.runInNewContext(pageSource+'isHelpPage()',{location:{pathname}}),true,pathname+' must highlight Support');
  for(const page of ['index.html','index-legacy.html','professional-xbox.html','support.html','error.html','terms-of-service.html','software-update.html']){
   const html=fs.readFileSync(path.join(root,page),'utf8');
   assert.match(html,/js\/mobile-navigation\.js[^>]* defer/);

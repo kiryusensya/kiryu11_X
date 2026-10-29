@@ -47,9 +47,10 @@
    }finally{opening=false;}
   }
   const helpHashes=['#support','#error','#support-link','#suuport-link'];
+  const isHelpPage=()=>/^(support|error)(?:-link)?(?:\.html)?$/i.test(location.pathname.replace(/\/+$/,'').split('/').pop());
   function sync(){
    const active=!!auth?.classList.contains('active');
-   const help=helpHashes.includes(location.hash)||/^(support|error)(?:-link)?(?:\.html)?$/i.test(location.pathname.split('/').pop());
+   const help=helpHashes.includes(location.hash)||isHelpPage();
    dock.querySelectorAll('[data-dock]').forEach(item=>{
     const current=active?'redeem':help?'support':home&&location.hash!=='#account'?'home':'';
     if(item.dataset.dock===current)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
@@ -84,6 +85,7 @@
   }
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   if(auth)new MutationObserver(sync).observe(auth,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
   document.querySelectorAll('.upgrade8-support-modal').forEach(modal=>new MutationObserver(sync).observe(modal,{attributes:true,attributeFilter:['class','hidden']}));
   mobile.addEventListener('change',sync);window.addEventListener('hashchange',onHash);window.addEventListener('pageshow',sync);
   document.addEventListener('keydown',e=>{
