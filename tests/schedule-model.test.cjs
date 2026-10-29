@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const context=vm.createContext({Date,module:{exports:{}}});new vm.Script(fs.readFileSync(path.join(__dirname,'../js/schedule-model.js'),'utf8')).runInContext(context);const M=context.module.exports;
+const context=vm.createContext({Date,module:{exports:{}}});new vm.Script(fs.readFileSync(path.join(__dirname,'../js/site-time.js'),'utf8')).runInContext(context);new vm.Script(fs.readFileSync(path.join(__dirname,'../js/schedule-model.js'),'utf8')).runInContext(context);const R=context.module.exports;const M={...R,DAY:86400000,dayKey:v=>R.dayKey(v,'Asia/Tokyo'),dayStart:k=>R.dayStart(k,'Asia/Tokyo'),monthBounds:m=>R.monthBounds(m,'Asia/Tokyo'),inputDate:v=>R.inputDate(v,'Asia/Tokyo'),inputISO:v=>R.inputISO(v,'Asia/Tokyo'),clock:v=>R.clock(v,'Asia/Tokyo'),overlapsDay:(x,k)=>R.overlapsDay(x,k,'Asia/Tokyo'),layout:(xs,k)=>R.layout(xs,k,'Asia/Tokyo')};
 const iso=Date.parse, day='2026-10-30';let passed=0;
 function check(name,fn){fn();console.log('PASS',name);passed++}
 check('JST month bounds include leap days and year transitions',()=>{assert.equal(M.monthBounds('2028-02').from,'2028-01-31T15:00:00.000Z');assert.equal(M.monthBounds('2028-02').to,'2028-02-29T15:00:00.000Z');assert.equal(M.monthBounds('2026-12').to,'2026-12-31T15:00:00.000Z')});
