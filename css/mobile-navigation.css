@@ -1,0 +1,63 @@
+/* Shared mobile dock. Desktop navigation and authentication state stay in charge. */
+.glass-dock,.glass-language,.security-pass,.security-sheet-heading{display:none}
+@media(max-width:768px){
+ :root{--dock-space:calc(100px + env(safe-area-inset-bottom,0px));--glass-ink:#f0f5ff;--glass-muted:#b0bdd0;--glass-surface:rgba(24,34,53,.88);--glass-edge:rgba(255,255,255,.24);--glass-blue:#a8d4ff}
+ :root[data-theme="light"]{--glass-ink:#162a43;--glass-muted:#52647a;--glass-surface:rgba(244,248,255,.9);--glass-edge:rgba(255,255,255,.9);--glass-blue:#075fc4}
+ html body.has-glass-dock .mobile-menu-trigger,html body.has-glass-dock #mobileNav{display:none!important}
+ html body.has-glass-dock .upgrade8-support-tab{display:none!important}
+ html body.has-glass-dock .upgrade8-support-modal{z-index:8500!important;padding:10px 10px var(--dock-space)!important}
+ html body.has-glass-dock .upgrade8-support-modal-panel,html body.has-glass-dock .upgrade8-help-center{max-height:calc(100dvh - var(--dock-space) - 20px)}
+ html body.has-glass-dock .rgl-main{padding-bottom:var(--dock-space)!important;scroll-padding-bottom:var(--dock-space)}
+ html.upgrade8-page body.has-glass-dock .mobile-store-view{padding-bottom:var(--dock-space)!important}
+ html body.has-glass-dock .account-page-view{padding-bottom:var(--dock-space)!important}
+ body.has-glass-dock .shell>main{padding-bottom:var(--dock-space)}
+ .glass-dock{position:fixed;z-index:9000;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:440px;margin-inline:auto;padding:7px;border:1px solid var(--glass-edge);border-radius:29px;background:var(--glass-surface);color:var(--glass-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(255,255,255,.06),0 12px 44px rgba(0,15,40,.25);isolation:isolate;font-family:var(--font-stack,system-ui,sans-serif)}
+ .glass-dock::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(120deg,rgba(255,255,255,.15),transparent 35%,rgba(148,198,255,.08) 70%,rgba(255,255,255,.12))}
+ .glass-dock-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:59px;padding:7px 3px;border:1px solid transparent;border-radius:22px;color:var(--glass-muted);background:transparent;font:600 11px/1.25 var(--font-stack,system-ui,sans-serif);text-decoration:none;-webkit-tap-highlight-color:transparent;transition:background .25s,color .25s,transform .25s;cursor:pointer}
+ .glass-dock-item svg{display:block;width:23px;height:23px;flex-shrink:0;stroke-width:1.8}
+ .glass-dock-item[aria-current="page"],.glass-dock-item.is-selected{color:var(--glass-blue);background:linear-gradient(135deg,rgba(120,182,255,.22),rgba(120,182,255,.07));border-color:rgba(147,197,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+ .glass-dock-item:active{transform:scale(.94)}
+ .glass-dock-item:focus-visible,.security-pass:focus-visible,.glass-language:focus-within{outline:3px solid var(--glass-blue);outline-offset:3px}
+ .glass-language{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:36px;height:36px;border:1px solid var(--glass-edge);border-radius:50%;color:var(--glass-ink);background:var(--glass-surface)}
+ .glass-language svg{width:18px;height:18px;pointer-events:none;color:inherit!important}
+ .glass-language select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+ .glass-language option{background:#fff;color:#162a43}
+ html body.has-glass-dock .rgl-brand-area{padding-left:20px}
+ .security-pass{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:112px;padding:22px;border-radius:25px;border:1px solid var(--glass-edge);background:radial-gradient(ellipse at 95% 5%,rgba(101,171,255,.2),transparent 65%),linear-gradient(130deg,rgba(255,255,255,.13),rgba(255,255,255,.03)),var(--glass-surface);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 14px 42px rgba(0,20,55,.12);color:var(--glass-ink);text-align:left;font-family:var(--font-stack,system-ui,sans-serif);cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
+ .security-pass-symbol{display:grid;place-items:center;width:45px;height:51px;flex-shrink:0;border:1px solid rgba(148,198,255,.35);border-radius:14px;background:rgba(134,188,255,.1);color:var(--glass-blue)}
+ .security-pass-symbol svg{width:26px;height:26px}
+ .security-pass-copy{display:flex;flex-direction:column;gap:7px;min-width:0}
+ .security-pass-copy small{color:var(--glass-muted);font-size:9px;letter-spacing:.14em;font-weight:600}
+ .security-pass-copy strong{font-size:18px;line-height:1.3;font-weight:700}
+ .security-pass-copy span{color:var(--glass-muted);font-size:11px;line-height:1.5}
+ .security-pass-chevron{margin-left:auto;flex-shrink:0;width:20px;height:20px;color:var(--glass-muted);transition:transform .3s}
+ .security-pass[aria-expanded="true"] .security-pass-chevron{transform:rotate(180deg)}
+ html body.has-glass-dock .mobile-store-header{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+ .mobile-store-header .security-pass{flex:0 0 100%}
+ html body.has-glass-dock .mobile-store-redeem-btn{display:none}
+ .rgl-hero-content>.security-pass{max-width:410px;margin:24px auto 0}
+ html body.has-glass-dock #authModal{align-items:flex-end;justify-content:center;padding:10px 10px max(10px,env(safe-area-inset-bottom,0px));background:rgba(3,10,23,.38);overflow:hidden;transition:opacity .32s ease;}
+ html body.has-glass-dock #authModal #modalContainer{width:100%;max-width:480px;max-height:calc(100dvh - 32px);margin:0;padding:29px 22px 24px!important;overflow-y:auto;overscroll-behavior:contain;border-radius:32px!important;border:1px solid var(--glass-edge)!important;background:var(--glass-surface)!important;color:var(--glass-ink);transform-origin:50% 100%;transform:translateY(110%) scale(.94);clip-path:none!important;opacity:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 -20px 80px rgba(0,15,40,.22);transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .3s ease}
+ html body.has-glass-dock #authModal.active #modalContainer{transform:translateY(0) scale(1);opacity:1}
+ #authModal #modalContainer::before{content:"";position:absolute;top:10px;left:calc(50% - 18px);width:36px;height:4px;border-radius:4px;background:var(--glass-muted);opacity:.55}
+ .security-sheet-heading{display:flex;align-items:center;gap:8px;color:var(--glass-muted);font:600 10px/1.5 var(--font-stack,system-ui,sans-serif);letter-spacing:.13em;margin:4px 36px 22px 0}
+ .security-sheet-heading svg{width:17px;height:17px;color:var(--glass-blue)}
+ html body.has-glass-dock #authModal .phase-input-left{display:none}
+ html body.has-glass-dock #authModal .phase-input-title{font-size:23px;line-height:1.4;text-align:left;margin-bottom:12px}
+ html body.has-glass-dock #authModal .phase-input-sub-mobile{font-size:12px;line-height:1.8;text-align:left;color:var(--glass-muted);margin-bottom:24px}
+ html body.has-glass-dock #authModal .phase-input-controls{display:flex;flex-direction:column;gap:12px}
+ html body.has-glass-dock #authModal .code-field{font-size:16px;min-height:56px;width:100%;box-sizing:border-box;border-radius:17px}
+ html body.has-glass-dock #authModal .btn-primary{width:100%;min-height:52px;border-radius:17px;margin:0}
+ html body.has-glass-dock #authModal #modalCloseBtn{display:grid;place-items:center;top:20px!important;right:18px!important;width:40px;height:40px;border:1px solid var(--glass-edge);border-radius:50%;background:rgba(128,153,190,.09)}
+ html body.has-glass-dock #authModal .modal-left-col img{border-radius:18px;height:160px}
+ html body.has-glass-dock #authModal .modal-right-col{padding:22px 0 0}
+ html body.glass-dialog-open .glass-dock{visibility:hidden;pointer-events:none}
+ html body.glass-dialog-open .rgl-wrapper{pointer-events:none}
+ html body.has-glass-dock #authModal{bottom:var(--keyboard-inset,0px)}
+ @supports(backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){
+  :root{--glass-surface:rgba(24,34,53,.64)}
+  :root[data-theme="light"]{--glass-surface:rgba(244,248,255,.7)}
+  .glass-dock,.security-pass,.glass-language,html body.has-glass-dock #authModal #modalContainer{-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%)}
+ }
+ @media(prefers-reduced-motion:reduce){.glass-dock-item,.security-pass-chevron,html body.has-glass-dock #authModal,html body.has-glass-dock #authModal #modalContainer{transition:none!important}}
+}
