@@ -18,7 +18,7 @@
   const now=()=>anchor+performance.now()-anchorTick;
   const daySeconds=()=>{const b=M.dayBounds(selected);return(b.to-b.from)/1000;};
   const calendarDate=key=>new Intl.DateTimeFormat(lang,{year:'numeric',month:'long',day:'2-digit',timeZone:'UTC'}).format(new Date(key+'T12:00:00Z'));
-  view.innerHTML=`<div class="schedule-shell"><header class="schedule-heading"><div><span class="schedule-kicker">KIRYU11 / CALENDAR</span><h1 id="scheduleTitle" data-sc="title"></h1><p data-sc="intro"></p></div><a href="index.html" class="schedule-button" data-sc="home"></a></header>
+  view.innerHTML=`<div class="schedule-shell"><header class="schedule-heading"><div><h1 id="scheduleTitle" data-sc="title"></h1><p data-sc="intro"></p></div><a href="index.html" class="schedule-button" data-sc="home"></a></header>
     <div class="schedule-settings"><label><span data-sc="language"></span><select id="scheduleLanguage"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="ru">Русский</option></select></label><label><span data-sc="timezone"></span><select id="scheduleZone"></select></label><button type="button" class="schedule-button" id="scheduleTheme" data-sc="theme"></button></div>
     <div class="schedule-sync"><span id="scheduleClock"></span><button type="button" class="schedule-button" id="scheduleReload" data-sc="reload"></button></div>
     <div id="scheduleError" class="schedule-error" role="alert" hidden></div><div id="scheduleLoading" role="status" data-sc="loading" hidden></div>
