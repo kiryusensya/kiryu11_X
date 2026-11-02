@@ -1,7 +1,10 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html data-site-page="time-for-ms365_copilot" lang="ja">
 <head>
-<meta charset="UTF-8">
+<script src="/js/site-time.js?v=20261103-live-1"></script>
+<script src="/js/site-ui.js?v=20261103-live-1"></script>
+
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HarmonyOS Clock</title>
 
 <style>
@@ -56,6 +59,7 @@ body {
   margin-top: 10px;
 }
 </style>
+<link rel="stylesheet" href="/css/site-ui.css?v=20261103-live-1">
 </head>
 
 <body>
@@ -67,7 +71,7 @@ body {
 
 <script>
 function updateClock() {
-  const now = new Date();
+  const now = new Date(SiteTime.now());
 
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -86,9 +90,9 @@ function updateClock() {
 }
 
 // 初回実行 & 1秒ごと更新
-updateClock();
-setInterval(updateClock, 1000);
+SiteTime.startTicker(updateClock);SiteTime.startSync();
 </script>
 
 </body>
 </html>
+

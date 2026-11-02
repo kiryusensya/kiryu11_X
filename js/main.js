@@ -5,7 +5,7 @@ let serverTimeOffset = 0; // サーバー時刻とローカル時刻のズレを
 
 // 常にサーバーと同期された正確な現在時刻（ミリ秒）を取得
 function getServerNow() {
-    return Date.now() + serverTimeOffset;
+    return window.SiteTime ? window.SiteTime.now() : Date.now() + serverTimeOffset;
 }
 
 // 常にサーバーと同期された正確なDateオブジェクトを取得
@@ -3202,3 +3202,4 @@ function stopBanPolling() {
   }
   banPollInFlight = false;
 }
+

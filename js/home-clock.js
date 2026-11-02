@@ -1,7 +1,9 @@
 (() => {
   'use strict';
   const T=window.SiteTime;if(!T)return;
-  const capsule=document.getElementById('homeTimeCapsule')||document.querySelector('.capsule-menu');if(!capsule)return;
+  function initialize(){
+  const capsule=document.getElementById('homeTimeCapsule')||document.querySelector('.capsule-menu');if(!capsule||capsule.querySelectorAll('a.rgl-tab').length<2)return false;
+  if(capsule.dataset.clockMounted)return true;capsule.dataset.clockMounted='true';
   let clock=document.getElementById('homeClock'),trigger=document.getElementById('homeClockTrigger'),links=document.getElementById('homeCapsuleLinks');
   // Wrap the existing nodes so their destinations, active states and listeners stay intact.
   if(!links){
@@ -21,7 +23,7 @@
     links.inert=!revealed&&!mobile.matches;links.setAttribute('aria-hidden',String(!revealed&&!mobile.matches));
   }
   function tick(){
-    if(document.hidden)return;const ms=typeof getServerNow==='function'?getServerNow():Date.now(),lang=T.language(document.documentElement.lang),labels=copy[lang]||copy.en;
+    if(document.hidden)return;const ms=T.now(),lang=T.language(document.documentElement.lang),labels=copy[lang]||copy.en;
     clock.textContent=T.clock(ms);clock.dateTime=new Date(ms).toISOString();clock.title=T.date(ms,lang);clock.setAttribute('aria-label',`${labels[0]}: ${clock.title}`);trigger.setAttribute('aria-label',`${labels[1]}: ${Array.from(links.querySelectorAll('a')).map(a=>a.textContent.trim()).join(' / ')}`);
   }
   function place(){
@@ -30,7 +32,7 @@
     else{header?.classList.remove('home-capsule-header');if(capsule.previousSibling!==origin)origin.after(capsule);}
   }
   function focusMenu(){reveal(true);links.querySelector('a')?.focus();}
-  trigger.hidden=false;capsule.classList.add('is-clock-ready');reveal(false);place();tick();
+  trigger.hidden=false;capsule.classList.add('is-clock-ready');reveal(false);place();T.startTicker(tick);T.startSync();
   trigger.addEventListener('focus',()=>{if(!suppressFocus&&!mobile.matches)reveal(true);});
   trigger.addEventListener('click',focusMenu);
   capsule.addEventListener('focusout',()=>setTimeout(()=>{if(!capsule.contains(document.activeElement))reveal(false);},0));
@@ -42,6 +44,13 @@
   },{passive:true});
   document.addEventListener('pointerdown',event=>{if(!capsule.contains(event.target))reveal(false);},{passive:true});
   document.documentElement.addEventListener('pointerleave',()=>{if(!capsule.contains(document.activeElement))reveal(false);});
-  mobile.addEventListener('change',()=>reveal(false));setInterval(tick,1000);document.addEventListener('visibilitychange',tick);window.addEventListener('kiryu-ui-upgraded',place);
+  mobile.addEventListener('change',()=>reveal(false));window.addEventListener('kiryu-ui-upgraded',place);
   new MutationObserver(()=>{place();tick();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','lang']});
+  return true;
+  }
+  if(!initialize()){
+    const observer=new MutationObserver(()=>{if(initialize())observer.disconnect();});
+    observer.observe(document.documentElement,{childList:true,subtree:true});
+    document.addEventListener('DOMContentLoaded',()=>{initialize();observer.disconnect();},{once:true});
+  }
 })();
