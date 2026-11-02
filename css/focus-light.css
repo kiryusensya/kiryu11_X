@@ -1,0 +1,28 @@
+/* Requested overrides only: no focus/selection rings, and white light-mode surfaces. */
+html:root *:is(:focus,:focus-visible,:focus-within){outline:none!important;outline-offset:0!important}
+html:root :is(a,button,input,select,textarea,[role="button"],[tabindex]):is(:focus,:focus-visible){box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+html:root :is(input,select,textarea):focus,
+html:root .code-search:focus-within{border-color:rgba(128,128,128,.35)!important;box-shadow:none!important}
+html:root :is(.user-card.selected,.code-card.selected,.nav-item.active,.content-code-card:focus-visible,.edition-choice:focus-visible,.edition-choice:hover){border-color:rgba(128,128,128,.3)!important;box-shadow:none!important;outline:none!important}
+html:root :is(.mobile-store-card:hover,.bento-card:hover,.user-card:hover,.code-card:hover,.content-code-card:hover,.support-row:hover,.nav-item:hover,.theme-pill:hover,.mobile-store-redeem-btn:hover,.upgrade8-support-tab:hover){border-color:rgba(128,128,128,.3)!important;box-shadow:none!important;outline:none!important}
+html:root .header-account-button[aria-current="page"]{box-shadow:none!important}
+html:root .schedule-date.selected{border-color:transparent!important;background:var(--sc-card)!important}
+html:root .schedule-date.selected>span{font-weight:800}
+html:root :is(a,button,input,select,textarea,[role="button"],[tabindex]){-webkit-tap-highlight-color:transparent}
+
+html:root[data-theme="light"][data-theme]{
+  --bg-color:#fff!important;--sidebar-bg:#fff!important;--card-bg:#fff!important;
+  --bg:#fff!important;--card:#fff!important;--page:#fff!important;--page-deep:#fff!important;
+  --surface:#fff!important;--surface-solid:#fff!important;--surface-raised:#fff!important;
+  --input-bg:#fff!important;--control-bg:#fff!important;--stub-bg:#fff!important;--ticket-wash:#fff!important;
+  --text-main:#111!important;--modal-text-main:#111!important;--sidebar-text:#111!important;--ink:#111!important;
+  --text-sub:#616161!important;--modal-text-sub:#616161!important;--muted:#616161!important;
+  background:#fff!important;
+}
+html:root[data-theme="light"][data-theme] :is(body,.rgl-main,.rgl-sidebar,.account-page-view,.schedule-page,.schedule-app){background:#fff!important}
+html:root[data-theme="light"][data-theme] :is(.mobile-store-card,.account-card,.support-profile,.support-workspace,.support-dialog,.tos-glass-card,.login-card,.upgrade8-help-section,.upgrade8-support-modal-panel,.modal-sheet,.schedule-item,.schedule-live,.schedule-live-item,.card){background:#fff!important}
+html:root[data-theme="light"][data-theme] .schedule-app{--sc-bg:#fff!important;--sc-card:#fff!important}
+html:root[data-theme="light"][data-theme] :is(#particleCanvas,.blob){display:none!important}
+html:root[data-theme="light"][data-theme] body::before,
+html:root[data-theme="light"][data-theme] .liquid-background::after,
+html:root[data-theme="light"][data-theme] .metric::after{display:none!important}
