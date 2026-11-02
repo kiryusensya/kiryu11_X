@@ -38,3 +38,17 @@ html:root[data-theme="light"].upgrade8-page[data-theme] .upgrade8-language .lang
 html:root[data-theme="light"] .support-home-view .bento-card{border:1px solid #e5e5e5!important;box-sizing:border-box}
 html:root[data-theme="light"] .rgl-main:has(#contactTriggerBtn){border-right:1px solid #e5e5e5!important;box-sizing:border-box}
 html:root[data-theme="light"][data-theme] .rgl-main:has(#contactTriggerBtn){background:#f5f5f5!important}
+
+/* Dark mode: suppress interaction rings only; keep surfaces and layout unchanged. */
+html:root[data-theme="dark"] *:is(:focus,:focus-visible,:focus-within){outline:none!important;outline-offset:0!important}
+html:root[data-theme="dark"] :is(a,button,input,select,textarea,summary,[role="button"],[tabindex]):is(:focus,:focus-visible){box-shadow:none!important}
+html:root[data-theme="dark"] :is(input,select,textarea):focus,
+html:root[data-theme="dark"] .code-search:focus-within{border-color:rgba(128,128,128,.35)!important;box-shadow:none!important}
+html:root[data-theme="dark"] :is(.user-card.selected,.code-card.selected,.nav-item.active,.content-code-card:focus-visible,.edition-choice:focus-visible,.edition-choice:hover){border-color:rgba(128,128,128,.3)!important;box-shadow:none!important}
+html:root[data-theme="dark"] :is(.user-card:hover,.code-card:hover,.content-code-card:hover,.support-row:hover,.error-directory-row:hover){border-color:rgba(128,128,128,.3)!important}
+html:root[data-theme="dark"].upgrade8-page :is(.mobile-store-card:hover,.theme-pill:hover,.mobile-store-redeem-btn:hover,.mobile-store-btn:hover,.upgrade8-support-tab:hover,.upgrade8-help-nav a:hover,.upgrade8-help-card:hover,.upgrade8-link-card:hover){border-color:rgba(128,128,128,.3)!important}
+html:root[data-theme="dark"].upgrade8-page .mobile-store-card:hover{box-shadow:0 36px 82px rgba(0,0,0,.39),inset 0 1px rgba(255,255,255,.17)!important}
+html:root[data-theme="dark"].upgrade8-page .theme-pill:hover{box-shadow:0 12px 34px rgba(0,0,0,.2)!important}
+html:root[data-theme="dark"] .header-account-button[aria-current="page"]{box-shadow:none!important}
+html:root[data-theme="dark"] .schedule-date.selected{border-color:transparent!important}
+html:root[data-theme="dark"] :is(a,button,input,select,textarea,summary,[role="button"],[tabindex]){-webkit-tap-highlight-color:transparent}
