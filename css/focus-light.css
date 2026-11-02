@@ -20,9 +20,19 @@ html:root[data-theme="light"][data-theme]{
   background:#fff!important;
 }
 html:root[data-theme="light"][data-theme] :is(body,.rgl-main,.rgl-sidebar,.account-page-view,.schedule-page,.schedule-app){background:#fff!important}
-html:root[data-theme="light"][data-theme] :is(.mobile-store-card,.account-card,.support-profile,.support-workspace,.support-dialog,.tos-glass-card,.login-card,.upgrade8-help-section,.upgrade8-support-modal-panel,.modal-sheet,.schedule-item,.schedule-live,.schedule-live-item,.card){background:#fff!important}
+html:root[data-theme="light"][data-theme] :is(.mobile-store-card,.account-card,.bento-card,.support-profile,.support-workspace,.support-dialog,.tos-glass-card,.login-card,.upgrade8-help-section,.upgrade8-support-modal-panel,.modal-sheet,.schedule-item,.schedule-live,.schedule-live-item,.card){background:#fff!important}
 html:root[data-theme="light"][data-theme] .schedule-app{--sc-bg:#fff!important;--sc-card:#fff!important}
 html:root[data-theme="light"][data-theme] :is(#particleCanvas,.blob){display:none!important}
 html:root[data-theme="light"][data-theme] body::before,
 html:root[data-theme="light"][data-theme] .liquid-background::after,
 html:root[data-theme="light"][data-theme] .metric::after{display:none!important}
+
+/* Persistent black boundaries for the requested panels and language controls. */
+html:root .rgl-sidebar{border:1px solid #000!important;box-sizing:border-box}
+html:root .rgl-hero{border:1px solid #000!important;box-sizing:border-box;z-index:1}
+html:root :is(#langTrigger,#mobileLangTrigger).lang-trigger-sidebar,
+html:root :is(#scheduleLanguage,#supportLanguage,#adminLanguage){border:1px solid #000!important;box-sizing:border-box}
+html:root :is(.rgl-sidebar,.mobile-nav-overlay,.upgrade8-language) .lang-list{border:1px solid #000!important;box-sizing:border-box}
+html:root.upgrade8-page[data-theme] .upgrade8-language #langTrigger,
+html:root.upgrade8-page[data-theme] .upgrade8-language .lang-list{border:1px solid #000!important;box-sizing:border-box}
+html:root .support-home-view .bento-card{border:1px solid #000!important;box-sizing:border-box}
