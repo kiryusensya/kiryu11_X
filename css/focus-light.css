@@ -1,14 +1,14 @@
-/* Requested overrides only: no focus/selection rings, and white light-mode surfaces. */
-html:root *:is(:focus,:focus-visible,:focus-within){outline:none!important;outline-offset:0!important}
-html:root :is(a,button,input,select,textarea,[role="button"],[tabindex]):is(:focus,:focus-visible){box-shadow:none!important;-webkit-tap-highlight-color:transparent}
-html:root :is(input,select,textarea):focus,
-html:root .code-search:focus-within{border-color:rgba(128,128,128,.35)!important;box-shadow:none!important}
-html:root :is(.user-card.selected,.code-card.selected,.nav-item.active,.content-code-card:focus-visible,.edition-choice:focus-visible,.edition-choice:hover){border-color:rgba(128,128,128,.3)!important;box-shadow:none!important;outline:none!important}
-html:root :is(.mobile-store-card:hover,.bento-card:hover,.user-card:hover,.code-card:hover,.content-code-card:hover,.support-row:hover,.nav-item:hover,.theme-pill:hover,.mobile-store-redeem-btn:hover,.upgrade8-support-tab:hover){border-color:rgba(128,128,128,.3)!important;box-shadow:none!important;outline:none!important}
-html:root .header-account-button[aria-current="page"]{box-shadow:none!important}
-html:root .schedule-date.selected{border-color:transparent!important;background:var(--sc-card)!important}
-html:root .schedule-date.selected>span{font-weight:800}
-html:root :is(a,button,input,select,textarea,[role="button"],[tabindex]){-webkit-tap-highlight-color:transparent}
+/* Light-mode overrides only. Dark mode keeps the original styles unchanged. */
+html:root[data-theme="light"] *:is(:focus,:focus-visible,:focus-within){outline:none!important;outline-offset:0!important}
+html:root[data-theme="light"] :is(a,button,input,select,textarea,[role="button"],[tabindex]):is(:focus,:focus-visible){box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+html:root[data-theme="light"] :is(input,select,textarea):focus,
+html:root[data-theme="light"] .code-search:focus-within{border-color:rgba(128,128,128,.35)!important;box-shadow:none!important}
+html:root[data-theme="light"] :is(.user-card.selected,.code-card.selected,.nav-item.active,.content-code-card:focus-visible,.edition-choice:focus-visible,.edition-choice:hover){border-color:rgba(128,128,128,.3)!important;box-shadow:none!important;outline:none!important}
+html:root[data-theme="light"] :is(.mobile-store-card:hover,.bento-card:hover,.user-card:hover,.code-card:hover,.content-code-card:hover,.support-row:hover,.nav-item:hover,.theme-pill:hover,.mobile-store-redeem-btn:hover,.upgrade8-support-tab:hover){border-color:rgba(128,128,128,.3)!important;box-shadow:none!important;outline:none!important}
+html:root[data-theme="light"] .header-account-button[aria-current="page"]{box-shadow:none!important}
+html:root[data-theme="light"] .schedule-date.selected{border-color:transparent!important;background:var(--sc-card)!important}
+html:root[data-theme="light"] .schedule-date.selected>span{font-weight:800}
+html:root[data-theme="light"] :is(a,button,input,select,textarea,[role="button"],[tabindex]){-webkit-tap-highlight-color:transparent}
 
 html:root[data-theme="light"][data-theme]{
   --bg-color:#fff!important;--sidebar-bg:#fff!important;--card-bg:#fff!important;
@@ -28,13 +28,13 @@ html:root[data-theme="light"][data-theme] .liquid-background::after,
 html:root[data-theme="light"][data-theme] .metric::after{display:none!important}
 
 /* Subtle boundaries; the page's top and bottom edges stay open. */
-html:root .rgl-sidebar{border:1px solid #e5e5e5!important;border-top:0!important;border-bottom:0!important;box-sizing:border-box}
-html:root .rgl-hero{border:1px solid #e5e5e5!important;border-top:0!important;border-bottom:0!important;box-sizing:border-box;z-index:1}
-html:root :is(#langTrigger,#mobileLangTrigger).lang-trigger-sidebar,
-html:root :is(#scheduleLanguage,#supportLanguage,#adminLanguage){border:1px solid #e5e5e5!important;box-sizing:border-box}
-html:root :is(.rgl-sidebar,.mobile-nav-overlay,.upgrade8-language) .lang-list{border:1px solid #e5e5e5!important;box-sizing:border-box}
-html:root.upgrade8-page[data-theme] .upgrade8-language #langTrigger,
-html:root.upgrade8-page[data-theme] .upgrade8-language .lang-list{border:1px solid #e5e5e5!important;box-sizing:border-box}
-html:root .support-home-view .bento-card{border:1px solid #e5e5e5!important;box-sizing:border-box}
-html:root .rgl-main:has(#contactTriggerBtn){border-right:1px solid #e5e5e5!important;box-sizing:border-box}
+html:root[data-theme="light"] .rgl-sidebar{border:1px solid #e5e5e5!important;border-top:0!important;border-bottom:0!important;box-sizing:border-box}
+html:root[data-theme="light"] .rgl-hero{border:1px solid #e5e5e5!important;border-top:0!important;border-bottom:0!important;box-sizing:border-box;z-index:1}
+html:root[data-theme="light"] :is(#langTrigger,#mobileLangTrigger).lang-trigger-sidebar,
+html:root[data-theme="light"] :is(#scheduleLanguage,#supportLanguage,#adminLanguage){border:1px solid #e5e5e5!important;box-sizing:border-box}
+html:root[data-theme="light"] :is(.rgl-sidebar,.mobile-nav-overlay,.upgrade8-language) .lang-list{border:1px solid #e5e5e5!important;box-sizing:border-box}
+html:root[data-theme="light"].upgrade8-page[data-theme] .upgrade8-language #langTrigger,
+html:root[data-theme="light"].upgrade8-page[data-theme] .upgrade8-language .lang-list{border:1px solid #e5e5e5!important;box-sizing:border-box}
+html:root[data-theme="light"] .support-home-view .bento-card{border:1px solid #e5e5e5!important;box-sizing:border-box}
+html:root[data-theme="light"] .rgl-main:has(#contactTriggerBtn){border-right:1px solid #e5e5e5!important;box-sizing:border-box}
 html:root[data-theme="light"][data-theme] .rgl-main:has(#contactTriggerBtn){background:#f5f5f5!important}
