@@ -41,6 +41,49 @@
   }
   const dayBounds=(key,zone)=>({from:dayStart(key,zone),to:dayStart(nextDay(key),zone)});
   function monthBounds(month,zone){const[y,m]=month.split('-').map(Number),next=new Date(Date.UTC(y,m,1)).toISOString().slice(0,10);return{from:new Date(dayStart(`${month}-01`,zone)).toISOString(),to:new Date(dayStart(next,zone)).toISOString()};}
-  root.SiteTime=Object.freeze({pad,language,localZone,validZone,parts,dayKey,clock,offset,date,inputDate,inputISO,nextDay,dayStart,dayBounds,monthBounds});
+  // Rendering never waits for a response. The wall clock keeps advancing through sleep.
+  let serverOffset=0,lastSync=0,inFlight=null,syncStarted=false;
+  const now=()=>Date.now()+serverOffset;
+  function synchronize(serverTime,roundTrip=0){
+    if(!Number.isFinite(serverTime)||serverTime<=0||serverTime>8640000000000000||!Number.isFinite(roundTrip)||roundTrip<0||roundTrip>15000)return false;
+    serverOffset=serverTime+roundTrip/2-Date.now();lastSync=Date.now();return true;
+  }
+  const isSynced=()=>lastSync>0&&Date.now()-lastSync<300000;
+  async function syncClock(){
+    if(inFlight)return inFlight;
+    if(root.document?.hidden||root.navigator?.onLine===false||typeof root.fetch!=='function')return false;
+    inFlight=(async()=>{
+      const controller=new AbortController(),timer=root.setTimeout(()=>controller.abort(),8000),start=root.performance.now();
+      try{const res=await root.fetch('/api/proxy?type=server_time',{credentials:'same-origin',cache:'no-store',signal:controller.signal});const data=await res.json();return res.ok&&data.success&&synchronize(data.serverTime,root.performance.now()-start);}
+      catch{return false;}finally{root.clearTimeout(timer);}
+    })();
+    try{return await inFlight;}finally{inFlight=null;}
+  }
+  function startSync(){
+    if(syncStarted)return;syncStarted=true;
+    let lastAttempt=-Infinity;
+    const refresh=()=>{if(root.document.hidden||root.performance.now()-lastAttempt<5000)return;lastAttempt=root.performance.now();void syncClock();};
+    refresh();root.setInterval(refresh,60000);
+    for(const event of ['pageshow','focus','online'])root.addEventListener(event,refresh);
+    root.document.addEventListener('visibilitychange',refresh);
+  }
+  // Re-align to the next second after each callback; late callbacks never accumulate drift.
+  // Resume events repaint immediately, including a page restored from the back/forward cache.
+  function startTicker(render,env=root){
+    let timer=null,stopped=false,suspended=false;
+    const clear=()=>{if(timer!==null)env.clearTimeout(timer);timer=null;};
+    const run=()=>{
+      clear();if(stopped||suspended||env.document.hidden)return;
+      try{render(now());}catch(error){env.console?.error('Clock render failed',error);}
+      finally{if(!stopped&&!suspended&&!env.document.hidden)timer=env.setTimeout(run,1000-((now()%1000+1000)%1000)+8);}
+    };
+    const resume=()=>{suspended=false;run();},pause=()=>{suspended=true;clear();};
+    env.document.addEventListener('visibilitychange',run);
+    env.document.addEventListener('resume',resume);env.document.addEventListener('freeze',pause);
+    for(const event of ['pageshow','focus','resume'])env.addEventListener(event,resume);
+    env.addEventListener('pagehide',pause);run();
+    return()=>{stopped=true;clear();env.document.removeEventListener('visibilitychange',run);env.document.removeEventListener('resume',resume);env.document.removeEventListener('freeze',pause);for(const event of ['pageshow','focus','resume'])env.removeEventListener(event,resume);env.removeEventListener('pagehide',pause);};
+  }
+  root.SiteTime=Object.freeze({pad,language,localZone,validZone,parts,dayKey,clock,offset,date,inputDate,inputISO,nextDay,dayStart,dayBounds,monthBounds,now,synchronize,isSynced,syncClock,startSync,startTicker});
   if(typeof module!=='undefined'&&module.exports)module.exports=root.SiteTime;
 })(typeof window==='undefined'?globalThis:window);
