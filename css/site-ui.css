@@ -9,8 +9,8 @@ html[data-site-page]{
   color-scheme:light;background:var(--ui-bg);scroll-padding-top:28px;
 }
 html[data-site-page][data-theme="dark"],html[data-site-page^="time-for-"],html[data-site-page="0010"]{
-  --ui-bg:#0d1420;--ui-surface:#151f2e;--ui-raised:#1e2b3e;--ui-text:#edf2fa;
-  --ui-muted:#a6b6cc;--ui-line:#2d3c51;--ui-accent:#8db9ff;--ui-soft:#1b3152;
+  --ui-bg:#000;--ui-surface:#000;--ui-raised:#141414;--ui-text:#fafafa;
+  --ui-muted:#b5b5b5;--ui-line:#303030;--ui-accent:#8db9ff;--ui-soft:#1b1b1b;
   --ui-shadow:0 8px 28px rgba(0,0,0,.14);color-scheme:dark;
 }
 html[data-site-page] body{font-family:var(--font-stack,system-ui),"Segoe UI","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;accent-color:var(--ui-accent)}
@@ -69,6 +69,30 @@ html[data-site-page].upgrade8-page .mobile-store-card{background:var(--ui-surfac
 html[data-site-page].upgrade8-page .mobile-store-card:hover{transform:translateY(-3px)!important;border-color:var(--ui-accent)!important}
 html[data-site-page].upgrade8-page .theme-pill,html[data-site-page].upgrade8-page .upgrade8-language #langTrigger,html[data-site-page].upgrade8-page .rgl-header .home-time-capsule{background:var(--ui-surface)!important;border-color:var(--ui-line)!important;color:var(--ui-text)!important;box-shadow:none}
 html[data-site-page].upgrade8-page .home-clock{font-size:17px}
+/* Titles always sit on a solid, theme-matched surface, independent of artwork. */
+html[data-site-page] .mobile-store-card{color:var(--ui-text)}
+html[data-site-page] .mobile-store-title,html[data-site-page] .sidebar-game-title{color:var(--ui-text)!important;opacity:1;text-shadow:none}
+html[data-site-page] .mobile-store-title>span{color:inherit!important;opacity:1}
+html[data-site-page] .rgl-hero-content{background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:20px;padding:clamp(20px,3vw,32px);box-shadow:var(--ui-shadow);text-shadow:none;box-sizing:border-box}
+html[data-site-page] .rgl-logo-text{color:var(--ui-text)!important;text-shadow:none}
+/* Black page and panel backgrounds; gray raised controls keep their boundaries visible. */
+html[data-site-page][data-theme="dark"] body{background:#000!important}
+html[data-site-page][data-theme="dark"] :is(.rgl-main,.rgl-sidebar,.liquid-background){background:#000!important}
+html[data-site-page][data-theme="dark"] :is(#particleCanvas,.blob){display:none!important}
+html[data-site-page][data-theme="dark"] .liquid-background::after,
+html[data-site-page][data-theme="dark"] .mobile-store-card::before,
+html[data-site-page][data-theme="dark"] .metric::after,
+html[data-site-page][data-theme="dark"] .user-card::after,
+html[data-site-page][data-theme="dark"] .code-card::after{display:none}
+html[data-site-page="0010"] body{background:#000!important}
+html[data-site-page][data-theme="dark"] :is(.account-dropdown,.lang-list,.modal-sheet,.upgrade8-help-section,.upgrade8-support-modal-panel){background:#000!important;border-color:var(--ui-line)!important}
+html[data-site-page][data-theme="dark"] :is(.mobile-store-btn,.mobile-store-redeem-btn){background:#141414!important;border-color:var(--ui-line)!important;color:var(--ui-text)!important}
+html[data-site-page][data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea){background-color:#111;color:var(--ui-text)}
+html[data-site-page][data-theme="dark"].upgrade8-page .account-card{background:#000!important;border-color:var(--ui-line)!important}
+html[data-site-page][data-theme="dark"] .schedule-block{background:#171717;border-color:#737373}
+html[data-site-page][data-theme="dark"] .schedule-block.todo{background:#121c17;border-color:#70ad8a}
+html[data-site-page][data-theme="dark"][data-site-page^="Access"]{--control-bg:#000;--input-bg:#111;--ticket-wash:#000;--stub-bg:#080808;--door-bg:linear-gradient(#181818,#080808)}
+html[data-site-page][data-theme="dark"][data-site-page^="Access"] body::before{display:none}
 /* Calendar: a readable time display and two balanced work areas. */
 html[data-site-page] .schedule-app{--sc-bg:var(--ui-bg);--sc-card:var(--ui-surface);--sc-text:var(--ui-text);--sc-muted:var(--ui-muted);--sc-line:var(--ui-line);--sc-accent:var(--ui-accent)}
 html[data-site-page] .schedule-page{background:var(--ui-bg);color:var(--ui-text)}
