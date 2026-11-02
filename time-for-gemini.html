@@ -1,6 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html data-site-page="time-for-gemini" lang="ja">
 <head>
+<script src="/js/site-time.js?v=20261103-live-1"></script>
+<script src="/js/site-ui.js?v=20261103-live-1"></script>
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HarmonyOS Clock/Gemini</title>
@@ -63,6 +66,7 @@
       .time { font-size: 5rem; }
     }
   </style>
+<link rel="stylesheet" href="/css/site-ui.css?v=20261103-live-1">
 </head>
 <body>
 
@@ -73,7 +77,7 @@
 
   <script>
     function updateClock() {
-      const now = new Date();
+      const now = new Date(SiteTime.now());
       
       // 日付の取得と0埋め
       const year = now.getFullYear();
@@ -91,9 +95,9 @@
     }
 
     // 初回実行と1秒ごとのループ設定
-    updateClock();
-    setInterval(updateClock, 1000);
+    SiteTime.startTicker(updateClock);SiteTime.startSync();
   </script>
 
 </body>
 </html>
+
