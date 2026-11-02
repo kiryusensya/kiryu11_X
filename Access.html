@@ -77,6 +77,10 @@ button,input,a{-webkit-tap-highlight-color:transparent}button,input{font:inherit
 .gate-leaf{transition:transform var(--gate-ms) cubic-bezier(.45,0,.2,1)!important}
 .route-plane{transition:left var(--plane-ms) cubic-bezier(.25,.6,.3,1)!important}
 .gate-interior svg{transition:opacity 1.2s ease 1s!important}
+/* Dark mode: suppress focus rings without changing the standalone design. */
+html:root[data-theme="dark"] *:is(:focus,:focus-visible,:focus-within){outline:none!important;outline-offset:0!important}
+html:root[data-theme="dark"] :is(a,button,input,[tabindex]):is(:focus,:focus-visible){box-shadow:none!important}
+html:root[data-theme="dark"] input:focus{border-color:var(--card-border)!important}
 </style>
 <link rel="stylesheet" href="css/site-header.css">
 </head>
@@ -441,4 +445,3 @@ bindForm('forcePasswordForm',forceSliderObj);
 </script>
 </body>
 </html>
-
