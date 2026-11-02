@@ -814,6 +814,9 @@ async function handler(req, res) {
       return fail(res, 429, 'リクエストが多すぎます。しばらく待ってから再試行してください。');
     }
 
+    // Time contains no account data and must stay available while database reads are slow.
+    if (type === 'server_time') return json(res, 200, { success: true });
+
     const cookies = parseCookies(req.headers.cookie);
     let token = cookies[ADMIN_SESSION_COOKIE] || cookies[SESSION_COOKIE] || '';
     const authHeader = asString(req.headers.authorization, 5000);
