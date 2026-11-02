@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#10121d">
 <title>Access Control | kiryu11 X</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -77,13 +77,6 @@ button,input,a{-webkit-tap-highlight-color:transparent}button,input{font:inherit
 .gate-leaf{transition:transform var(--gate-ms) cubic-bezier(.45,0,.2,1)!important}
 .route-plane{transition:left var(--plane-ms) cubic-bezier(.25,.6,.3,1)!important}
 .gate-interior svg{transition:opacity 1.2s ease 1s!important}
-
-/* Keep the standalone boarding-pass layout and use neutral black surfaces in dark mode. */
-html[data-theme="dark"]{
- --bg-color:#000;--control-bg:#000;--input-bg:#111;--text-main:#fafafa;--text-sub:#b5b5b5;
- --card-border:#303030;--ticket-wash:#000;--stub-bg:#080808;--door-bg:linear-gradient(#181818,#080808);
-}
-html[data-theme="dark"] body::before{display:none}
 </style>
 <link rel="stylesheet" href="css/site-header.css">
 </head>
