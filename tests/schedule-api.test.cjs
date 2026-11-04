@@ -14,7 +14,8 @@ const { createHarness } = require('./helpers/support-harness.cjs');
   });
   let item;
   await check('admin creates one shared item with exact seconds and server-side author', async () => {
-    const r = await save({...valid,created_by:'FORGED'}); assert.equal(r.status,200); item=r.body.item;
+    const r = await save({...valid,category:'work',created_by:'FORGED'}); assert.equal(r.status,200); item=r.body.item;
+    assert.equal(item.category,'work');
     assert.equal(item.starts_at,'2026-10-30T05:30:15.000Z'); assert.equal(Date.parse(item.ends_at)-Date.parse(item.starts_at),5000);
     assert.equal(h.tables.schedule_items[0].created_by,h.ids.admin); assert.equal(h.tables.admin_audit_logs.length,1);
   });
@@ -22,6 +23,7 @@ const { createHarness } = require('./helpers/support-harness.cjs');
     const build=(start,end,title)=>({...valid,id:crypto.randomUUID(),starts_at:start,ends_at:end,title,updated_at:new Date().toISOString()});
     h.tables.schedule_items.push(build('2026-09-29T15:00:00.000Z','2026-10-01T00:00:00.000Z','crosses start'),build('2026-10-31T14:00:00.000Z','2026-11-02T00:00:00.000Z','crosses end'),build('2026-09-01T00:00:00.000Z','2026-09-30T15:00:00.000Z','ends at start'),build('2026-10-31T15:00:00.000Z','2026-11-01T00:00:00.000Z','starts at end'));
     const r=await h.request({type:'schedule_list',...range});assert.deepEqual(r.body.items.map(x=>x.title),['crosses start',valid.title,'crosses end']);
+    assert.equal(r.body.items.find(x=>x.id===item.id).category,'work');
   });
   await check('drafts are admin-only; published Todo and cancelled/completed states share the list', async () => {
     await save({...valid,title:'PRIVATE DRAFT',published:false});await save({...valid,title:'Todo',kind:'todo',status:'completed'});
@@ -46,12 +48,25 @@ const { createHarness } = require('./helpers/support-harness.cjs');
   await check('optimistic updates/deletes reject stale revisions and bind IDs', async () => {
     const revision=item.updated_at;
     const r=await save({...valid,title:'Updated'},'admin',{id:item.id,updatedAt:revision});assert.equal(r.status,200);item=r.body.item;assert.notEqual(item.updated_at,revision);
+    assert.equal(item.category,'work');
     assert.equal((await save(valid,'admin',{id:item.id,updatedAt:revision})).status,409);
     assert.equal((await save(valid,'admin',{id:item.id})).status,400);
     assert.equal((await h.request({type:'admin_schedule_delete',id:item.id,updatedAt:revision},'admin')).status,409);
     assert.equal((await h.request({type:'admin_schedule_delete',id:item.id,updatedAt:item.updated_at},'alice')).status,403);
     assert.equal((await h.request({type:'admin_schedule_delete',id:item.id,updatedAt:item.updated_at},'admin')).status,200);
     assert.equal(h.tables.schedule_items.some(x=>x.id===item.id),false);
+  });
+  await check('categories can be changed or cleared and unknown keys are rejected', async () => {
+    assert.equal((await save({...valid,category:'仕事'})).status,400);
+    const created=await save({...valid,category:'school',kind:'todo'});
+    assert.equal(created.status,200);
+    const updateCategory=(row,category)=>save({...valid,kind:'todo',category},'admin',{id:row.id,updatedAt:row.updated_at});
+    const updated=await updateCategory(created.body.item,'travel');
+    assert.equal(updated.status,200);
+    assert.equal(updated.body.item.category,'travel');
+    const cleared=await updateCategory(updated.body.item,null);
+    assert.equal(cleared.status,200);
+    assert.equal(cleared.body.item.category,null);
   });
   await check('pagination does not truncate after 200 or 1000 records', async () => {
     h.tables.schedule_items=Array.from({length:1205},(_,i)=>({...valid,id:`00000000-0000-4000-8000-${String(i).padStart(12,'0')}`,starts_at:'2026-10-30T05:30:15.000Z',ends_at:'2026-10-30T05:30:20.000Z'}));

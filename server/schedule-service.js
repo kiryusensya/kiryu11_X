@@ -1,7 +1,8 @@
 // Shared event/Todo storage. Authorization always comes from proxy.js's verified session.
 export const SCHEDULE_WRITES = new Set(['admin_schedule_save', 'admin_schedule_delete']);
 const ACTIONS = new Set(['schedule_list', 'schedule_live', 'admin_schedule_list', ...SCHEDULE_WRITES]);
-const FIELDS = 'id,title,description,location,kind,status,published,starts_at,ends_at,updated_at';
+const FIELDS = 'id,title,description,location,kind,category,status,published,starts_at,ends_at,updated_at';
+const CATEGORIES = new Set(['work', 'school', 'travel']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE_SIZE = 200;
 
@@ -60,6 +61,8 @@ export async function handleSchedule({ type, params, req, res, db, userId, isAdm
     }
     const p = params.item;
     if (!p || typeof p !== 'object' || Array.isArray(p)) return bad();
+    const hasCategory = Object.hasOwn(p, 'category');
+    if (hasCategory && p.category !== null && !CATEGORIES.has(p.category)) return bad();
     const starts = instant(p.starts_at), ends = instant(p.ends_at);
     if (typeof p.title !== 'string' || !p.title.trim() || p.title.trim().length > 200 ||
         typeof p.description !== 'string' || p.description.length > 5000 ||
@@ -69,6 +72,8 @@ export async function handleSchedule({ type, params, req, res, db, userId, isAdm
     const payload = { title: p.title.trim(), description: p.description.trim(), location: p.location.trim(),
       kind: p.kind, status: p.status, published: p.published,
       starts_at: new Date(starts).toISOString(), ends_at: new Date(ends).toISOString() };
+    // Older editors omit this field; preserve the stored category in that case.
+    if (hasCategory) payload.category = p.category;
     const query = id
       ? db.from('schedule_items').update(payload).eq('id', id).eq('updated_at', params.updatedAt)
       : db.from('schedule_items').insert([{ ...payload, created_by: userId }]);
