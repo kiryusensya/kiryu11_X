@@ -1,3 +1,10 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/redeem",
+      "destination": "/index?redeem=1",
+      "permanent": false
+    }
+  ]
 }

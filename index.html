@@ -13,13 +13,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261105-code-redemption-2">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261103-light-only-4">
-<link rel="stylesheet" href="css/code-redemption.css?v=20261105">
+<link rel="stylesheet" href="css/code-redemption.css?v=20261105-2">
 </head>
 <body>
 <canvas height="605" id="particleCanvas" width="1125"></canvas>
@@ -303,9 +303,12 @@
 </section>
 <div id="modalCloseBtn" style="position:absolute; top:20px; right:20px; cursor:pointer; z-index:10;"><svg aria-hidden="true" class="lucide lucide-x" data-lucide="x" fill="none" height="24" size="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></div>
 <div id="phase-input" style="display: flex; opacity: 1;">
+<div class="redemption-ticket-header">
 <div class="redemption-ticket-brand">
 <strong>kiryu11 <span>X</span></strong>
 <span class="redemption-ticket-kicker" lang="en">Digital Content Redemption</span>
+</div>
+<span class="redemption-ticket-badge" data-translate="redemption_badge">コード引き換え</span>
 </div>
 <h2 class="modal-title phase-input-title"><span class="redemption-title-pc" data-translate="modal_title">アクティベーションコード</span><span class="redemption-title-mobile" data-translate="redemption_title">コンテンツの引き換え</span></h2>
 <p class="modal-sub phase-input-sub-mobile" data-translate="modal_sub" id="mobileInputDesc" aria-live="polite">アクティベーションコードを使用すると、コンテンツにアクセスできます。アクティベーションコードを利用するには、以下の入力欄に入力してください。</p>
@@ -323,15 +326,19 @@
 </div>
 </div>
 </div>
-<section class="redemption-ticket-guide" aria-labelledby="redemptionGuideTitle">
-<h3 id="redemptionGuideTitle" data-translate="redemption_guide">引き換え手順</h3>
-<ol>
-<li data-translate="redemption_step_code">アクティベーションコードを入力します。</li>
-<li data-translate="redemption_step_check">「確認」を押して、対象コンテンツを確認します。</li>
-<li data-translate="redemption_step_redeem">「認証」を押して引き換えます。</li>
-</ol>
+<section class="redemption-ticket-formats" aria-labelledby="redemptionFormatsTitle">
+<h3 id="redemptionFormatsTitle"><span data-translate="redemption_formats">コードフォーマット方式</span></h3>
+<ul>
+<li><code>AAAA-BBBB-CCCC</code></li>
+<li><code>AAAA-BBBB-CCCC-DDDD</code></li>
+<li><code>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</code></li>
+</ul>
 </section>
-<div class="redemption-ticket-stub" aria-hidden="true"><span>AAAA-BBBB-CCCC</span></div>
+<div class="redemption-ticket-stub">
+<strong>kiryu11 X</strong>
+<a href="/redeem">kiryu11-x.vercel.app/redeem</a>
+<span class="redemption-ticket-barcode" aria-hidden="true"></span>
+</div>
 </div>
 <div class="new-modal-layout" id="phase-preview" style="display: none; opacity: 0;">
 <h2 class="modal-title-top" data-translate="preview_title">コンテンツ確認</h2>
@@ -404,7 +411,7 @@
 </div>
 
 <script src="js/error-messages.js?v=20261020-error-summary"></script>
-<script src="js/main.js?v=20261105-code-redemption"></script>
+<script src="js/main.js?v=20261105-code-redemption-2"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js"></script>
 <script src="js/index-upgrade8.js?v=20261027-next-unified-1"></script>

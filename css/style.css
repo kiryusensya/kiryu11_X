@@ -1145,6 +1145,28 @@ button, input, textarea { font-family: var(--font-stack); }
 .phase-input-body { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .phase-input-controls { width: 100%; display: flex; flex-direction: column; }
 
+/* Use the same activation controls at every viewport width. */
+.modal-sheet.is-input-wide .phase-input-controls {
+  flex-direction: row;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.modal-sheet.is-input-wide .phase-input-controls .code-field {
+  margin-top: 0;
+  flex: 1;
+  height: 56px;
+  text-align: left;
+  padding: 0 20px;
+  border-radius: 50px;
+}
+.modal-sheet.is-input-wide .phase-input-controls .btn-primary {
+  margin-top: 0;
+  width: 120px;
+  height: 56px;
+  border-radius: 50px !important;
+}
+
 @media (min-width: 769px) {
   .modal-sheet.is-input-wide {
     max-width: 980px;
@@ -1184,26 +1206,6 @@ button, input, textarea { font-family: var(--font-stack); }
     display: flex;
     flex-direction: column;
     min-width: 0;
-  }
-  .modal-sheet.is-input-wide .phase-input-controls {
-    flex-direction: row;
-    gap: 12px;
-    align-items: center;
-    margin-bottom: 24px;
-  }
-  .modal-sheet.is-input-wide .phase-input-controls .code-field {
-    margin-top: 0;
-    flex: 1;
-    height: 56px;
-    text-align: left;
-    padding: 0 20px;
-    border-radius: 50px; /* ★修正 */
-  }
-  .modal-sheet.is-input-wide .phase-input-controls .btn-primary {
-    margin-top: 0;
-    width: 120px;
-    height: 56px;
-    border-radius: 50px !important; /* ★修正 */
   }
   .modal-sheet.is-input-wide .phase-input-desc-pc {
     display: flex;
