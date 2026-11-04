@@ -11,6 +11,18 @@ html[data-theme] #activationCode {
   display: none;
 }
 
+@media (min-width: 769px) {
+  html[data-theme="dark"] #modalContainer.is-input-wide:not(.is-wide, .is-purchasing) {
+    background: #323232 !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html.upgrade8-page[data-theme="dark"] #modalContainer.is-input-wide:not(.is-wide, .is-purchasing) {
+    background: #0a1322 !important;
+  }
+}
+
 @media (max-width: 768px) {
   /* The wide preview, result and purchase dialogs keep their own styles. */
   html[data-theme] #authModal .modal-sheet.is-input-wide:not(.is-wide) {
