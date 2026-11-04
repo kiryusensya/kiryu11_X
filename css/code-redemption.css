@@ -12,14 +12,18 @@ html[data-theme] #activationCode {
 }
 
 @media (min-width: 769px) {
-  html[data-theme="dark"] #modalContainer.is-input-wide:not(.is-wide, .is-purchasing) {
-    background: #323232 !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  html.upgrade8-page #modalContainer {
+    --desktop-code-dialog-background: #0a1322;
   }
 
-  html.upgrade8-page[data-theme="dark"] #modalContainer.is-input-wide:not(.is-wide, .is-purchasing) {
-    background: #0a1322 !important;
+  /* The code and purchase flows share the preview and success panels. */
+  html[data-theme="dark"] #modalContainer:not(.is-purchasing):is(
+    .is-input-wide:not(.is-wide),
+    :has(> :is(#phase-preview, #phase-success)[style*="display: flex"])
+  ) {
+    background: var(--desktop-code-dialog-background, #323232) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
