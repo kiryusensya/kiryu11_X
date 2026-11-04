@@ -762,7 +762,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Authentication state comes from the server-side HttpOnly Cookie.
   const sessionReady = resumeSession();
   const params = new URLSearchParams(window.location.search);
-  if (params.get('redeem') === '1' && !params.get('code')) {
+  const opensRedemption = window.location.pathname === '/redeem' || params.get('redeem') === '1';
+  if (opensRedemption && !params.get('code')) {
       sessionReady.then(() => {
           if (currentUser && !checkBan() && !els.authModal.classList.contains('active')) openAuthModal();
       });
