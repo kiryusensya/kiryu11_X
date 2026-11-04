@@ -16,10 +16,10 @@ html[data-theme] #activationCode {
     --desktop-code-dialog-background: #0a1322;
   }
 
-  /* The code and purchase flows share the preview and success panels. */
+  /* The code and purchase flows share the preview, success, and error panels. */
   html[data-theme="dark"] #modalContainer:not(.is-purchasing):is(
     .is-input-wide:not(.is-wide),
-    :has(> :is(#phase-preview, #phase-success)[style*="display: flex"])
+    :has(> :is(#phase-preview, #phase-success, #phase-error)[style*="display: flex"])
   ) {
     background: var(--desktop-code-dialog-background, #323232) !important;
     -webkit-backdrop-filter: none;
