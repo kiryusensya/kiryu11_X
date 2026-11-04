@@ -1,10 +1,9 @@
 {
   "cleanUrls": true,
-  "redirects": [
+  "rewrites": [
     {
       "source": "/redeem",
-      "destination": "/index?redeem=1",
-      "permanent": false
+      "destination": "/index"
     }
   ]
 }
