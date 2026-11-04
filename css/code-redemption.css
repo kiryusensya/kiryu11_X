@@ -52,7 +52,7 @@ html[data-theme] #activationCode {
   #phase-input {
     box-sizing: border-box;
     align-items: stretch;
-    padding: 22px 16px 0;
+    padding: 58px 16px 0;
     text-align: left;
   }
 
@@ -61,7 +61,7 @@ html[data-theme] #activationCode {
     align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
-    padding-inline-end: 34px;
+    margin-inline-end: -16px;
     margin-bottom: 24px;
   }
 
@@ -73,12 +73,24 @@ html[data-theme] #activationCode {
   }
 
   .redemption-ticket-badge {
-    padding: 5px 7px;
-    border: 1px solid var(--redemption-accent);
+    position: relative;
+    isolation: isolate;
+    padding: 6px 12px 6px 20px;
+    background: var(--redemption-accent);
     color: var(--redemption-accent);
+    clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
     font-size: 11px;
     font-weight: 700;
     text-align: center;
+  }
+
+  .redemption-ticket-badge::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    background: var(--redemption-surface);
+    clip-path: inherit;
   }
 
   .redemption-ticket-brand strong {
@@ -129,11 +141,16 @@ html[data-theme] #activationCode {
   }
 
   .modal-sheet.is-input-wide #phase-input .phase-input-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
     margin-top: 16px;
   }
 
-  #phase-input #activationCode {
+  #phase-input :is(#activationCode, #btnConfirm) {
+    box-sizing: border-box;
+    width: 100%;
     min-width: 0;
+    font-size: 14px;
   }
 
   #phase-input #activationCode:placeholder-shown {
@@ -155,7 +172,7 @@ html[data-theme] #activationCode {
     padding: 6px 16px 6px 12px;
     color: #fff;
     background: #145eae;
-    clip-path: polygon(6px 0, 100% 0, calc(100% - 8px) 100%, 0 100%, 0 6px);
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
   }
 
   .redemption-ticket-formats h3::after {
@@ -177,6 +194,7 @@ html[data-theme] #activationCode {
   }
 
   .redemption-ticket-formats code {
+    font-family: "HarmonyOS Sans", sans-serif;
     overflow-wrap: anywhere;
   }
 
