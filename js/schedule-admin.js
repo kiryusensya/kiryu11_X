@@ -23,7 +23,7 @@
     const start=Math.ceil(Date.now()/60000)*60000;$('scheduleStarts').value=M.inputDate(start);$('scheduleEnds').value=M.inputDate(start+3600000);
   }
   function render(){
-    $('scheduleAdminList').innerHTML=rows.length?rows.map(x=>`<article class="schedule-admin-row"><h3>${esc(x.title)}</h3><small>${esc(t(x.kind==='todo'?'todo':'event'))} · ${esc(t(x.published?'published':'draft'))} · ${esc(t(x.status))}</small><p>${esc(M.date(x.starts_at,lang()))}<br>– ${esc(M.date(x.ends_at,lang()))}</p><button class="button button-secondary small" type="button" data-schedule-edit="${esc(x.id)}">${esc(t('edit'))}</button></article>`).join(''):`<p class="schedule-editor-note">${esc(t('emptyMonth'))}</p>`;
+    $('scheduleAdminList').innerHTML=rows.length?rows.map(x=>`<article class="schedule-admin-row"><h3>${esc(x.title)}</h3><small>${esc(t(x.kind==='todo'?'todo':'event'))} · ${esc(I.categoryText(lang(),x.category) || t('categoryNone'))} · ${esc(t(x.published?'published':'draft'))} · ${esc(t(x.status))}</small><p>${esc(M.date(x.starts_at,lang()))}<br>– ${esc(M.date(x.ends_at,lang()))}</p><button class="button button-secondary small" type="button" data-schedule-edit="${esc(x.id)}">${esc(t('edit'))}</button></article>`).join(''):`<p class="schedule-editor-note">${esc(t('emptyMonth'))}</p>`;
     $('scheduleAdminCount').textContent=t('count',rows.length);
   }
   async function load(){
@@ -39,13 +39,13 @@
     e.preventDefault();if(busy||!form.reportValidity())return;message('');let starts,ends;
     try{starts=fieldInstant('scheduleStarts','starts_at');ends=fieldInstant('scheduleEnds','ends_at');}catch{message('invalidTime',true);return;}
     if(Date.parse(ends)<=Date.parse(starts)){message('endAfter',true);return;}
-    const previous=editing,item={title:$('scheduleName').value,description:$('scheduleDescription').value,location:$('scheduleLocation').value,kind:$('scheduleKind').value,status:$('scheduleStatus').value,published:$('schedulePublished').value==='true',starts_at:starts,ends_at:ends};lock(true);
+    const previous=editing,item={title:$('scheduleName').value,description:$('scheduleDescription').value,location:$('scheduleLocation').value,kind:$('scheduleKind').value,category:$('scheduleCategory').value || null,status:$('scheduleStatus').value,published:$('schedulePublished').value==='true',starts_at:starts,ends_at:ends};lock(true);
     try{const data=await request({type:'admin_schedule_save',...(previous?{id:previous.id,updatedAt:previous.updated_at}:{}),item});editing=data.item;$('scheduleEditorTitle').textContent=t('editTitle');$('scheduleDelete').hidden=false;$('adminScheduleMonth').value=M.dayKey(Date.parse(starts)).slice(0,7);message(item.published?'savedPublic':'savedDraft');await load();}
     catch(e){message(e.key||'error',true);}finally{lock(false);}
   });
   $('scheduleAdminList').addEventListener('click',e=>{
     const b=e.target.closest('[data-schedule-edit]');if(!b||busy)return;const item=rows.find(x=>x.id===b.dataset.scheduleEdit);if(!item)return;editing=item;
-    $('scheduleName').value=item.title;$('scheduleDescription').value=item.description;$('scheduleLocation').value=item.location;$('scheduleKind').value=item.kind;$('scheduleStatus').value=item.status;$('schedulePublished').value=String(item.published);$('scheduleStarts').value=M.inputDate(item.starts_at);$('scheduleEnds').value=M.inputDate(item.ends_at);$('scheduleEditorTitle').textContent=t('editTitle');$('scheduleDelete').hidden=false;message('');$('scheduleName').focus();
+    $('scheduleName').value=item.title;$('scheduleDescription').value=item.description;$('scheduleLocation').value=item.location;$('scheduleKind').value=item.kind;$('scheduleCategory').value=item.category ?? '';$('scheduleStatus').value=item.status;$('schedulePublished').value=String(item.published);$('scheduleStarts').value=M.inputDate(item.starts_at);$('scheduleEnds').value=M.inputDate(item.ends_at);$('scheduleEditorTitle').textContent=t('editTitle');$('scheduleDelete').hidden=false;message('');$('scheduleName').focus();
   });
   $('scheduleDelete').addEventListener('click',async()=>{
     if(busy||!editing)return;const confirmed=await customConfirm(t('deleteQuestion',editing.title),t('delete'));if(!confirmed||busy||!editing)return;lock(true);

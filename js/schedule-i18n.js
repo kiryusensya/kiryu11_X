@@ -3,8 +3,6 @@
   const languages=['ja','en','zh','zh-TW','ko','ru'];
   const rows={
     title:['カレンダー・Todo','Calendar & Todo','日历与待办','行事曆與待辦','캘린더・할 일','Календарь и задачи'],
-    intro:['日付を選んで、その日の予定を秒単位で確認できます。','Select a date to view its schedule down to the second.','选择日期，按秒查看当天的安排。','選取日期，以秒為單位查看當天的安排。','날짜를 선택하면 하루 일정을 초 단위로 볼 수 있습니다.','Выберите дату, чтобы просмотреть расписание с точностью до секунды.'],
-    home:['ホームへ','Home','首页','首頁','홈','На главную'],
     language:['言語','Language','语言','語言','언어','Язык'],
     timezone:['タイムゾーン','Time zone','时区','時區','시간대','Часовой пояс'],
     auto:['端末のタイムゾーン','Device time zone','设备时区','裝置時區','기기 시간대','Часовой пояс устройства'],
@@ -19,7 +17,6 @@
     next:['次の月','Next month','下个月','下個月','다음 달','Следующий месяц'],
     date:['日付','Date','日期','日期','날짜','Дата'],
     today:['今日','Today','今天','今天','오늘','Сегодня'],
-    monthHelp:['● 予定のある日。Todoも同じカレンダーに表示されます。','● A day with scheduled items. Todos appear in the same calendar.','● 当天有安排。待办事项也显示在同一日历中。','● 當天有安排。待辦事項也顯示在同一行事曆中。','● 일정이 있는 날. 할 일도 같은 달력에 표시됩니다.','● День с событиями. Задачи отображаются в том же календаре.'],
     dayTitle:['{0} の予定','Schedule for {0}','{0}的日程','{0}的日程','{0} 일정','Расписание на {0}'],
     count:['{0}件','{0} items','{0}项','{0}項','{0}개','Всего: {0}'],
     notLoaded:['未取得','Not loaded','未加载','未載入','불러오기 전','Не загружено'],
@@ -31,7 +28,6 @@
     go:['移動','Go','跳转','跳轉','이동','Перейти'],
     now:['現在時刻','Now','当前时间','目前時間','현재 시각','Текущее время'],
     timelineLabel:['1日のタイムライン。上下にスクロールして時刻を確認','Daily timeline. Scroll up or down to explore the day.','每日时间轴。上下滚动查看时间。','每日時間軸。上下捲動查看時間。','하루 타임라인. 위아래로 스크롤하여 확인하세요.','Расписание дня. Прокрутите вверх или вниз.'],
-    timelineHelp:['重なる予定は横並びで表示。予定をタップすると下の詳細へ移動します。','Overlapping items appear side by side. Tap an item to see its details below.','重叠的安排并排显示。点击安排可查看下方详情。','重疊的安排並排顯示。點選安排可查看下方詳細資料。','겹치는 일정은 나란히 표시됩니다. 누르면 아래 상세 정보로 이동합니다.','Совпадающие события показаны рядом. Нажмите на событие, чтобы открыть описание.'],
     event:['イベント','Event','活动','活動','이벤트','Событие'],
     todo:['Todo','Todo','待办','待辦','할 일','Задача'],
     upcoming:['開始前','Upcoming','尚未开始','尚未開始','시작 전','Ожидается'],
@@ -68,6 +64,11 @@
     editTitle:['予定を編集','Edit item','编辑日程','編輯日程','일정 편집','Редактировать событие'],
     name:['タイトル','Title','标题','標題','제목','Название'],
     kind:['種類','Type','类型','類型','종류','Тип'],
+    category:['カテゴリー','Category','类别','類別','카테고리','Категория'],
+    categoryNone:['未分類','Uncategorized','未分类','未分類','미분류','Без категории'],
+    categoryWork:['仕事','Work','工作','工作','업무','Работа'],
+    categorySchool:['学校','School','学校','學校','학교','Учёба'],
+    categoryTravel:['旅行','Travel','旅行','旅行','여행','Путешествия'],
     status:['状態','Status','状态','狀態','상태','Статус'],
     statusAuto:['未完了（進行状態は時刻から自動表示）','Open (progress follows the time)','未完成（进度根据时间自动显示）','未完成（進度依時間自動顯示）','미완료 (진행 상태는 시각에 따라 표시)','Открыто (ход события определяется временем)'],
     starts:['開始日時（秒単位）','Start (to the second)','开始时间（精确到秒）','開始時間（精確到秒）','시작 일시 (초 단위)','Начало (до секунды)'],
@@ -91,6 +92,15 @@
   const text=(lang,key,...args)=>{const value=rows[key]?.[languages.indexOf(normalize(lang))]||rows[key]?.[0]||key;return value.replace(/\{(\d+)\}/g,(_,n)=>String(args[n]??''));};
   const apply=(root,lang)=>root.querySelectorAll('[data-sc]').forEach(e=>{e.textContent=text(lang,e.dataset.sc);});
   const error=(lang,data)=>text(lang,data?.isBanned?'banned':({unauthorized:'unauthorized',forbidden:'forbidden',invalid_input:'invalid',conflict:'conflict'}[data?.error]||'error'));
-  window.ScheduleI18n=Object.freeze({languages,rows,normalize,text,apply,error});
+  const categoryKeys = new Map([
+    ['work', 'categoryWork'],
+    ['school', 'categorySchool'],
+    ['travel', 'categoryTravel'],
+  ]);
+  const categoryText = (lang, category) => {
+    const key = categoryKeys.get(category);
+    return key ? text(lang, key) : '';
+  };
+  window.ScheduleI18n=Object.freeze({languages,rows,normalize,text,apply,error,categoryText});
 })();
 
