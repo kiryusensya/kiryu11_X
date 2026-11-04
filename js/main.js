@@ -372,6 +372,7 @@ const TRANSLATIONS={
  ja:{
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"アクセス権限とリソースの管理。コードを入力してコンテンツを解除してください。",
   card1_title:"ホーム", tab_store:"ストア", card3_title:"サポート",
+  redemption_title:"コンテンツの引き換え", redemption_badge:"コード引き換え", redemption_formats:"コードフォーマット方式",
   modal_title:"認証する",modal_sub:"コンテンツを認証するために、アクティベーションコードを入力してください。<span class=\"pc-only-text\"><br>アクティベーションコードのフォーマット方式は以下のとおりです:<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>", modal_placeholder:"アクティベーションコード",modal_btn_auth:"確認",
   msg_verifying:"確認中",msg_success_btn:"成功",
   msg_invalid:"このアクティベーションコードは無効です。",msg_used:"このアクティベーションコードは使用済みです。",msg_error:"エラーが発生しました。", 
@@ -421,6 +422,7 @@ const TRANSLATIONS={
  en:{
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"Manage your access and resources. Redeem your code to unlock exclusive content.",
   card1_title:"Home", tab_store:"Store", card3_title:"Support",
+  redemption_title:"Redeem Content", redemption_badge:"Redeem Code", redemption_formats:"Code Formats",
   modal_title:"Activation Code",modal_sub:"Please enter the Activation Code to activate the content.<span class=\"pc-only-text\"><br>Activation Codes are formatted like:<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>", modal_placeholder:"Activation Code",modal_btn_auth:"CHECK",
   msg_verifying:"Checking",msg_success_btn:"Success",
   msg_invalid:"This Activation Code is invalid.",msg_used:"This Activation Code has already been used.",msg_error:"Error occurred", 
@@ -470,6 +472,7 @@ const TRANSLATIONS={
  zh:{ 
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"管理您的访问权限和资源。兑換产品代码以解锁独家内容。", 
   card1_title:"首页", tab_store:"商店", card3_title:"支持", 
+  redemption_title:"兑换内容", redemption_badge:"兑换代码", redemption_formats:"代码格式",
   modal_title:"激活代码",modal_sub:"请输入激活码以激活内容。<span class=\"pc-only-text\"><br>激活代码格式如下:<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>", modal_placeholder:"激活代码",modal_btn_auth:"检查", 
   msg_verifying:"正在检查",msg_success_btn:"成功", 
   msg_invalid:"该激活代码无效。",msg_used:"此激活代码已被激活。",msg_error:"错误", 
@@ -519,6 +522,7 @@ const TRANSLATIONS={
  "zh-TW":{ 
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"管理您的存取權限與資源。啟用產品代碼以解鎖獨家內容。", 
   card1_title:"首頁", tab_store:"商店", card3_title:"支援", 
+  redemption_title:"兌換內容", redemption_badge:"兌換代碼", redemption_formats:"代碼格式",
   modal_title:"啟用代碼",modal_sub:"請輸入啟用碼以啟用內容。<span class=\"pc-only-text\"><br>啟用代碼格式如下:<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>", modal_placeholder:"啟用代碼",modal_btn_auth:"檢查", 
   msg_verifying:"正在檢查",msg_success_btn:"成功", 
   msg_invalid:"該啟用代碼無效。",msg_used:"此啟用代碼已啟用。",msg_error:"錯誤", 
@@ -568,6 +572,7 @@ const TRANSLATIONS={
  ko:{ 
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"액세스 권한 및 리소스 관리. 제품 코드를 사용하여 콘텐츠 잠금을 해제하세요.", 
   card1_title:"홈", tab_store:"상점", card3_title:"지원", 
+  redemption_title:"콘텐츠 교환", redemption_badge:"코드 교환", redemption_formats:"코드 형식",
   modal_title:"활성화 코드",modal_sub:"콘텐츠를 활성화하려면 활성화 코드를 입력해 주세요.<span class=\"pc-only-text\"><br>코드 형식은 다음과 같습니다:<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>", modal_placeholder:"활성화 코드",modal_btn_auth:"확인", 
   msg_verifying:"확인 중",msg_success_btn:"성공", 
   msg_invalid:"유효하지 않은 코드입니다.",msg_used:"이 코드는 이미 사용되었습니다.",msg_error:"오류", 
@@ -617,6 +622,7 @@ const TRANSLATIONS={
  ru:{ 
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"Управление доступом и ресурсами. Активируйте код продукта для разблокировки.", 
   card1_title:"Главная", tab_store:"Магазин", card3_title:"Поддержка", 
+  redemption_title:"Получение контента", redemption_badge:"Активация", redemption_formats:"Форматы кода",
   modal_title:"Код активации",modal_sub:"Пожалуйста, введите код активации, чтобы активировать контент.<span class=\"pc-only-text\"><br>Коды активации имеют следующий формат<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>", modal_placeholder:"Код активации",modal_btn_auth:"Проверить", 
   msg_verifying:"Подтверждение",msg_success_btn:"Успех", 
   msg_invalid:"Код активации недействителен.",msg_used:"Этот код уже активирован.",msg_error:"Ошибка", 
@@ -754,7 +760,13 @@ document.addEventListener('DOMContentLoaded', () => {
   setInitialLanguage(sLang, true);
 
   // Authentication state comes from the server-side HttpOnly Cookie.
-  resumeSession();
+  const sessionReady = resumeSession();
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('redeem') === '1' && !params.get('code')) {
+      sessionReady.then(() => {
+          if (currentUser && !checkBan() && !els.authModal.classList.contains('active')) openAuthModal();
+      });
+  }
   startBanPolling(30000);
   initThemeAndParticles();
   initCustomDropdown();
@@ -1467,7 +1479,10 @@ function updateLanguage(lang){
   if(els.currentLangLabel) els.currentLangLabel.textContent = langMap[lang] || 'Language';
   if(els.mobileCurrentLangLabel) els.mobileCurrentLangLabel.textContent = langMap[lang] || 'Language';
   if(els.loginLangLabel) els.loginLangLabel.textContent = langMap[lang] || 'Language';
-  if(t.modal_placeholder && els.code) els.code.placeholder = t.modal_placeholder;
+  if(t.modal_placeholder && els.code) {
+    els.code.placeholder = t.modal_placeholder;
+    els.code.setAttribute('aria-label', t.modal_placeholder);
+  }
   if(t.acc_pass_curr && gId('accCurrentPass')) gId('accCurrentPass').placeholder = t.acc_pass_curr;
   if(t.acc_pass_new && gId('accNewPass')) gId('accNewPass').placeholder = t.acc_pass_new;
   if(t.acc_pass_conf && gId('accNewPassConfirm')) gId('accNewPassConfirm').placeholder = t.acc_pass_conf;
