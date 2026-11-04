@@ -66,9 +66,7 @@ html[data-theme] #activationCode {
   }
 
   .redemption-ticket-brand {
-    display: grid;
     min-width: 0;
-    gap: 3px;
     font-family: "HarmonyOS Sans", sans-serif;
   }
 
@@ -96,18 +94,6 @@ html[data-theme] #activationCode {
   .redemption-ticket-brand strong {
     font-size: clamp(21px, 7vw, 28px);
     line-height: 1;
-  }
-
-  .redemption-ticket-brand strong span {
-    color: var(--redemption-accent);
-  }
-
-  .redemption-ticket-kicker {
-    color: var(--redemption-muted);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: .13em;
-    text-transform: uppercase;
   }
 
   .redemption-title-pc {
@@ -142,7 +128,8 @@ html[data-theme] #activationCode {
 
   .modal-sheet.is-input-wide #phase-input .phase-input-controls {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(76px, 26%);
+    gap: 4px;
     margin-top: 16px;
   }
 
@@ -150,6 +137,7 @@ html[data-theme] #activationCode {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
+    height: 48px;
     font-size: 14px;
   }
 
