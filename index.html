@@ -6,14 +6,14 @@
 <meta content="text/html; charset=utf-8" http-equiv="Content-Type"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
 <title>kiryu11 X</title>
-<script src="js/ui-release.js?v=20261027-next-unified-1"></script>
+<script src="js/ui-release.js?v=20261105-layout-selector"></script>
 <link href="./kiryu11.svg" rel="icon" type="image/svg+xml"/>
 <link href="https://fonts.googleapis.com/" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com/" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261105-code-redemption-2">
+<link rel="stylesheet" href="css/style.css?v=20261105-layout-selector">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
@@ -158,7 +158,12 @@
 </div>
 </div>
 </nav>
-<section class="account-page-view" id="accountPageView"><div class="account-shell"><header class="account-head"><div><h1 class="account-title" data-ai="title">アカウント詳細</h1></div></header><div class="account-error" id="accountError"></div><div class="account-grid"><article class="account-card account-identity"><div class="account-avatar" id="accountAvatar">U</div><div><h2 class="account-email" id="accountEmail">-</h2><div class="account-muted" id="accountUserId">-</div><div class="account-badges"><span class="account-badge" id="accountTier">-</span><span class="account-badge ok" id="accountStatus">-</span></div></div></article><article class="account-card"><span class="account-muted" data-ai="points">保有ポイント</span><div class="account-points"><span id="accountPoints">0</span> <small>pt</small></div></article></div><div class="account-content"><article class="account-card"><div class="account-section-head"><h2 data-ai="basic">基本情報</h2><i data-lucide="id-card"></i></div><div class="account-row"><span class="account-muted" data-ai="identifier">個人識別子</span><b id="infoEmail">-</b></div><div class="account-row"><span class="account-muted" data-ai="userId">ユーザーID</span><b id="infoId">-</b></div><div class="account-row"><span class="account-muted" data-ai="tier">アカウント種別</span><b id="infoTier">-</b></div><div class="account-row"><span class="account-muted" data-ai="access">アクセス状態</span><b id="infoStatus">-</b></div></article><article class="account-card"><div class="account-section-head"><h2 data-ai="security">セキュリティ</h2><i data-lucide="shield-check"></i></div><p class="account-sub" data-ai="securityDesc">パスワードと現在のセッションを管理します。</p><div class="account-actions"><button class="account-btn primary" id="accountPassword"><i data-lucide="key-round"></i><span data-ai="password">パスワード変更</span></button><button class="account-btn danger" id="accountLogout"><i data-lucide="log-out"></i><span data-ai="logout">ログアウト</span></button></div></article><article class="account-card account-history"><div class="account-section-head"><h2 data-ai="history">最近の利用履歴</h2><span class="account-muted" id="historyCount">0</span></div><div class="account-history-list" id="accountHistory"></div></article></div></div></section><div class="rgl-hero">
+<section class="account-page-view" id="accountPageView"><div class="account-shell"><header class="account-head"><div><h1 class="account-title" data-ai="title">アカウント詳細</h1></div>
+<div class="account-layout-toggle" id="accountLayoutToggle" role="group" aria-label="表示形式">
+  <button type="button" data-layout="dashboard" aria-pressed="true">ダッシュボード型</button>
+  <button type="button" data-layout="cards" aria-pressed="false">カード型</button>
+</div>
+</header><p class="account-muted" id="accountLayoutStatus" role="status" hidden></p><div class="account-error" id="accountError"></div><div class="account-grid"><article class="account-card account-identity"><div class="account-avatar" id="accountAvatar">U</div><div><h2 class="account-email" id="accountEmail">-</h2><div class="account-muted" id="accountUserId">-</div><div class="account-badges"><span class="account-badge" id="accountTier">-</span><span class="account-badge ok" id="accountStatus">-</span></div></div></article><article class="account-card"><span class="account-muted" data-ai="points">保有ポイント</span><div class="account-points"><span id="accountPoints">0</span> <small>pt</small></div></article></div><div class="account-content"><article class="account-card"><div class="account-section-head"><h2 data-ai="basic">基本情報</h2><i data-lucide="id-card"></i></div><div class="account-row"><span class="account-muted" data-ai="identifier">個人識別子</span><b id="infoEmail">-</b></div><div class="account-row"><span class="account-muted" data-ai="userId">ユーザーID</span><b id="infoId">-</b></div><div class="account-row"><span class="account-muted" data-ai="tier">アカウント種別</span><b id="infoTier">-</b></div><div class="account-row"><span class="account-muted" data-ai="access">アクセス状態</span><b id="infoStatus">-</b></div></article><article class="account-card"><div class="account-section-head"><h2 data-ai="security">セキュリティ</h2><i data-lucide="shield-check"></i></div><p class="account-sub" data-ai="securityDesc">パスワードと現在のセッションを管理します。</p><div class="account-actions"><button class="account-btn primary" id="accountPassword"><i data-lucide="key-round"></i><span data-ai="password">パスワード変更</span></button><button class="account-btn danger" id="accountLogout"><i data-lucide="log-out"></i><span data-ai="logout">ログアウト</span></button></div></article><article class="account-card account-history"><div class="account-section-head"><h2 data-ai="history">最近の利用履歴</h2><span class="account-muted" id="historyCount">0</span></div><div class="account-history-list" id="accountHistory"></div></article></div></div></section><div class="rgl-hero">
 <div class="account-ban-warning" id="accountBanWarning" role="alert" aria-live="assertive">
 <div class="account-ban-icon"><i data-lucide="lock"></i></div>
 <h1 class="account-ban-title" id="accountBanTitle">あなたのアカウントは停止されています。</h1>
@@ -414,7 +419,7 @@
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js"></script>
 <script src="js/index-upgrade8.js?v=20261027-next-unified-1"></script>
-<script src="js/theme-upgrade.js?v=20261027-next-unified-1"></script></body>
+<script src="js/theme-upgrade.js?v=20261105-layout-selector"></script></body>
 </html>
 
 
