@@ -39,6 +39,39 @@ html:root[data-theme="light"] .support-home-view .bento-card{border:1px solid #e
 html:root[data-theme="light"] .rgl-main:has(#contactTriggerBtn){border-right:1px solid #e5e5e5!important;box-sizing:border-box}
 html:root[data-theme="light"][data-theme] .rgl-main:has(#contactTriggerBtn){background:#f5f5f5!important}
 
+@media (max-width: 768px) {
+  html[data-ui-home] {
+    --mobile-home-surface: #fff;
+    --mobile-home-divider: #ddd;
+  }
+
+  html[data-ui-home][data-theme="dark"] {
+    --mobile-home-surface: #000;
+  }
+
+  html[data-ui-home] #mainContainer > .rgl-sidebar {
+    border-bottom: 1px solid var(--mobile-home-divider) !important;
+  }
+
+  html[data-ui-home] body:not(.account-is-banned) #mainContainer > .rgl-main {
+    background: var(--mobile-home-surface) !important;
+  }
+
+  /* The upgraded header overlays the first 68px of the main area. */
+  html.upgrade8-page[data-ui-home] body:not(.account-is-banned) #mainContainer > .rgl-main {
+    background: linear-gradient(var(--mobile-home-divider), var(--mobile-home-divider))
+      0 68px / 100% 1px no-repeat var(--mobile-home-surface) !important;
+  }
+
+  html[data-ui-home] #mainContainer .account-page-view {
+    background: transparent !important;
+  }
+
+  html[data-ui-home] #mainContainer .rgl-bg-image {
+    display: none !important;
+  }
+}
+
 /* Dark mode: suppress interaction rings only; keep surfaces and layout unchanged. */
 html:root[data-theme="dark"] *:is(:focus,:focus-visible,:focus-within){outline:none!important;outline-offset:0!important}
 html:root[data-theme="dark"] :is(a,button,input,select,textarea,summary,[role="button"],[tabindex]):is(:focus,:focus-visible){box-shadow:none!important}
