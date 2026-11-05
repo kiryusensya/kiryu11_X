@@ -17,7 +17,6 @@ html[data-theme] #activationCode {
   }
 
   /* The code and purchase flows share the modal and its progress panel. */
-  html[data-theme="dark"] #authLoadingOverlay,
   html[data-theme="dark"] #modalContainer:is(
     .is-input-wide:not(.is-wide),
     .is-purchasing,
