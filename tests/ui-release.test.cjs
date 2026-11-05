@@ -5,55 +5,66 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname,'..');
 const source = fs.readFileSync(path.join(root,'js/ui-release.js'),'utf8');
-function make({saved = new Map(),fetcher,denySave=false,home=false} = {}) {
-  const classes = new Set(),events = {},requests = [];
+function make({ saved = new Map(), denySave = false, home = true } = {}) {
+  const classes = new Set(), events = {};
   const sandbox = {
-    URL,Error,Promise,Object,Math,
-    document:{currentScript:{src:'https://example.test/site/js/ui-release.js?v=1'},documentElement:{
-      dataset:{},classList:{toggle(name,on){on ? classes.add(name) : classes.delete(name);},contains:name=>classes.has(name)},
-      hasAttribute:name=>name === 'data-ui-home' && home
-    }},
-    localStorage:{getItem:key=>saved.get(key)||null,setItem(key,value){if(denySave)throw new Error('Quota');saved.set(key,value);}},
-    fetch:async (url,options) => {requests.push({url,options});return fetcher ? fetcher(url,options) : {ok:true,text:async()=>'.upgrade8-page'};},
-    location:{reload(){sandbox.reloaded = true;}},
-    CustomEvent:class { constructor(type){this.type=type;} },
-    window:{addEventListener(name,fn){events[name]=fn;},dispatchEvent(event){events[event.type]?.(event);}}
+    document: { documentElement: {
+      dataset: {},
+      classList: { toggle(name, on) { on ? classes.add(name) : classes.delete(name); }, contains: name => classes.has(name) },
+      hasAttribute: name => name === 'data-ui-home' && home
+    } },
+    localStorage: {
+      getItem: key => saved.get(key) || null,
+      setItem(key, value) {
+        if (denySave) throw new Error('Quota');
+        saved.set(key, value);
+      }
+    },
+    location: { reload() { sandbox.reloads++; } },
+    reloads: 0,
+    window: { addEventListener(name, fn) { events[name] = fn; } }
   };
-  vm.createContext(sandbox);vm.runInContext(source,sandbox);
-  return {api:sandbox.window.KiryuUIRelease,sandbox,saved,classes,events,requests};
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox);
+  return { api: sandbox.window.KiryuUIRelease, sandbox, saved, classes, events };
 }
-(async () => {
-  const first = make({home:true});
-  assert.equal(first.api.isUpgraded(),false);
-  assert.equal(first.classes.has('upgrade8-page'),false);
-  const progress=[];
-  await first.api.install((percent)=>progress.push(percent));
-  assert.deepEqual(progress,[0,45,90,100]);
-  assert.equal(first.saved.get(first.api.key),'8.0.0');
-  assert.equal(first.requests.length,2);
-  assert.ok(first.requests.every(r=>r.url.startsWith('https://example.test/site/')&&r.options.credentials==='same-origin'));
-  const revisit=make({saved:first.saved,home:true});
-  assert.equal(revisit.classes.has('upgrade8-page'),true,'Revisiting the canonical home must select only the upgraded layout before paint');
-  assert.equal(revisit.sandbox.document.documentElement.dataset.uiVersion,'8.0.0');
-  const failed=make({fetcher:async()=>({ok:false,text:async()=>''})});
-  await assert.rejects(failed.api.install(),/更新ファイル/);
-  assert.equal(failed.api.isUpgraded(),false);
-  const stale=make({fetcher:async()=>({ok:true,text:async()=>'<html>Sign in</html>'})});
-  await assert.rejects(stale.api.install(),/更新ファイル/);
-  assert.equal(stale.api.isUpgraded(),false);
-  const denied=make({denySave:true});
-  await assert.rejects(denied.api.install(),/保存できません/);
-  assert.equal(denied.classes.has('upgrade8-page'),false);
-  const oldTab=make({saved:first.saved,home:true});
-  oldTab.classes.delete('upgrade8-page');oldTab.events.pageshow();
-  assert.equal(oldTab.sandbox.reloaded,true,'Browser Back must not restore a cached classic home after updating');
-  const otherTab=make({home:true});
-  otherTab.saved.set(otherTab.api.key,'8.0.0');
-  otherTab.events.storage({key:otherTab.api.key,newValue:'8.0.0'});
-  assert.equal(otherTab.sandbox.reloaded,true,'Another tab must adopt the new layout');
-  assert.equal(first.api.homeURL('/site/index.html?code=001%26two#account'),'https://example.test/site/index.html?code=001%26two#account');
-  assert.equal(first.api.homeURL('https://evil.test/'),'https://example.test/site/index.html');
-  assert.equal(first.api.homeURL('/site/Access.html'),'https://example.test/site/index.html');
+
+(() => {
+  const key = 'kiryu11_ui_release';
+  const first = make();
+  assert.equal(first.api.getLayout(), 'dashboard');
+  assert.equal(first.classes.has('upgrade8-page'), false);
+
+  first.api.setLayout('cards');
+  assert.equal(first.saved.get(key), '8.0.0');
+  assert.equal(first.classes.has('upgrade8-page'), false, 'The new layout must initialize on reload');
+  const cards = make({ saved: first.saved });
+  assert.equal(cards.api.getLayout(), 'cards');
+  assert.equal(cards.classes.has('upgrade8-page'), true, 'Honor the former upgrade selection');
+
+  cards.api.setLayout('dashboard');
+  assert.equal(make({ saved: cards.saved }).api.getLayout(), 'dashboard');
+  cards.events.pageshow();
+  assert.equal(cards.sandbox.reloads, 1, 'Reload a cached cards view after switching back');
+
+  const otherTab = make();
+  otherTab.events.storage({ key });
+  assert.equal(otherTab.sandbox.reloads, 0, 'Do not reload for an unchanged selection');
+  otherTab.saved.set(key, '8.0.0');
+  otherTab.events.storage({ key });
+  assert.equal(otherTab.sandbox.reloads, 1, 'Other tabs adopt the cards layout');
+  const secondCardTab = make({ saved: otherTab.saved });
+  otherTab.saved.clear();
+  secondCardTab.events.storage({ key: null });
+  assert.equal(secondCardTab.sandbox.reloads, 1, 'Clearing the preference restores the dashboard');
+  const nonHome = make({ home: false, saved: otherTab.saved });
+  otherTab.saved.set(key, '8.0.0');
+  nonHome.events.storage({ key });
+  assert.equal(nonHome.sandbox.reloads, 0);
+  assert.throws(() => first.api.setLayout('unknown'), /Unknown home layout/);
+  const denied = make({ denySave: true });
+  assert.throws(() => denied.api.setLayout('cards'), /Quota/);
+  assert.equal(denied.api.getLayout(), 'dashboard');
 
   const alias=fs.readFileSync(path.join(root,'index-upgrade.html'),'utf8');
   const redirect={URL,location:{href:'https://example.test/site/index-upgrade.html?code=ABC#account',search:'?code=ABC',hash:'#account',replace(url){this.redirect=url;}}};
@@ -65,7 +76,9 @@ function make({saved = new Map(),fetcher,denySave=false,home=false} = {}) {
   for(const id of ['purchaseProcessingDialog','heroEditionButtons','mobileStoreView','upgrade8SupportModal'])assert.ok(canonical.includes('id="'+id+'"'),'Preserve '+id);
   assert.match(canonical,/js\/edition-store\.js/);
   assert.match(canonical,/js\/error-messages\.js/);
-  assert.doesNotMatch(fs.readFileSync(path.join(root,'js/theme-upgrade.js'),'utf8'),/クラシックに戻す|Switch to classic/);
+  assert.match(canonical, /id="accountLayoutToggle"/);
+  assert.match(canonical, /data-layout="dashboard"/);
+  assert.match(canonical, /data-layout="cards"/);
 
   const middleware=fs.readFileSync(path.join(root,'middleware.js'),'utf8')
     .replace('export const config','const config').replace('export default function middleware','function middleware');
@@ -80,5 +93,5 @@ function make({saved = new Map(),fetcher,denySave=false,home=false} = {}) {
     request.cookies.has=()=>true;
     assert.equal(mw.middleware(request),undefined);
   }
-  console.log('PASS: update assets, failure/retry safety, persistence, cached Back, cross-tab upgrade, safe returns, canonical alias, preserved purchase/features, and protected home routes.');
-})().catch(error=>{console.error(error);process.exitCode=1;});
+  console.log('PASS: layout persistence in both directions, cached and cross-tab navigation, canonical alias, and protected home routes.');
+})();
