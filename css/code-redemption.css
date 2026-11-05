@@ -12,13 +12,15 @@ html[data-theme] #activationCode {
 }
 
 @media (min-width: 769px) {
-  html.upgrade8-page #modalContainer {
+  html.upgrade8-page {
     --desktop-code-dialog-background: #0a1322;
   }
 
-  /* The code and purchase flows share the preview, success, and error panels. */
-  html[data-theme="dark"] #modalContainer:not(.is-purchasing):is(
+  /* The code and purchase flows share the modal and its progress panel. */
+  html[data-theme="dark"] #authLoadingOverlay,
+  html[data-theme="dark"] #modalContainer:is(
     .is-input-wide:not(.is-wide),
+    .is-purchasing,
     :has(> :is(#phase-preview, #phase-success, #phase-error)[style*="display: flex"])
   ) {
     background: var(--desktop-code-dialog-background, #323232) !important;
