@@ -1662,3 +1662,53 @@ body.account-is-banned:not(.account-page-active) .rgl-hero{display:flex!importan
     50% { opacity: 1; }
 }
 
+/* Layout selector on the account details heading. */
+body.account-page-active .account-head > .account-layout-toggle {
+  display: flex;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--card-border, #8885);
+  border-radius: 999px;
+  background: rgba(128, 128, 128, .12);
+}
+
+.account-layout-toggle button {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--modal-text-main);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-layout-toggle button[aria-pressed="true"] {
+  background: #0063c8;
+  color: #fff;
+}
+
+#accountLayoutToggle button:focus-visible {
+  border-color: currentColor !important;
+}
+
+@media (max-width: 768px) {
+  body.account-page-active .account-head {
+    gap: 8px;
+  }
+
+  body.account-page-active .account-title {
+    flex-shrink: 1;
+    font-size: clamp(18px, 5.6vw, 24px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .account-layout-toggle button {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+}
