@@ -47,6 +47,7 @@ html:root[data-theme="light"][data-theme] .rgl-main:has(#contactTriggerBtn){back
 
   html[data-ui-home][data-theme="dark"] {
     --mobile-home-surface: #000;
+    --mobile-home-divider: #2b2b2b;
   }
 
   html[data-ui-home] #mainContainer > .rgl-sidebar {
