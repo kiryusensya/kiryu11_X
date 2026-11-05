@@ -13,13 +13,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261105-layout-selector">
+<link rel="stylesheet" href="css/style.css?v=20261105-auth-ripple">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261105-mobile-surfaces-2">
-<link rel="stylesheet" href="css/code-redemption.css?v=20261105-8">
+<link rel="stylesheet" href="css/code-redemption.css?v=20261105-auth-ripple">
 </head>
 <body>
 <canvas height="605" id="particleCanvas" width="1125"></canvas>
@@ -286,14 +286,12 @@
 <div id="langSwitchingOverlay" style="position:fixed; inset:0; background:var(--bg-color); z-index:9999; display:none; align-items:center; justify-content:center;">
 <div class="loading-spinner"></div>
 </div>
-<div id="authLoadingOverlay" class="auth-loading-overlay">
-    <div class="auth-spinner-container">
-        <div class="auth-tech-spinner"></div>
-        <div class="auth-spinner-text" data-translate="msg_verifying">確認中</div>
-    </div>
-</div>
 <div class="modal-overlay" id="authModal">
 <div class="modal-sheet" id="modalContainer" role="dialog" aria-modal="true">
+<div class="auth-loading-state" id="authLoadingState" role="status" tabindex="-1">
+  <span class="auth-ripple" aria-hidden="true"><span></span><span></span></span>
+  <span class="auth-loading-label" data-translate="msg_verifying">確認中</span>
+</div>
 <section id="purchaseProcessingDialog" class="purchase-processing" hidden aria-labelledby="purchaseProcessingTitle">
 <h2 class="modal-title-top purchase-processing-heading" id="purchaseProcessingTitle" tabindex="-1" aria-live="polite" aria-atomic="true"><span id="purchaseProcessingSymbol" aria-hidden="true" hidden></span><span class="purchase-processing-label"><span id="purchaseProcessingTitleText">購入処理中</span><span id="purchaseProcessingDots" aria-hidden="true">.</span></span></h2>
 <div class="purchase-processing-body">
@@ -415,7 +413,7 @@
 </div>
 
 <script src="js/error-messages.js?v=20261020-error-summary"></script>
-<script src="js/main.js?v=20261105-code-redemption-4"></script>
+<script src="js/main.js?v=20261105-auth-ripple"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js"></script>
 <script src="js/index-upgrade8.js?v=20261027-next-unified-1"></script>
