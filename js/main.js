@@ -678,6 +678,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnMenuRedeem: gId('btnMenuRedeem'),
     btnLogout: gId('btnLogout'),
     closeAuth: gId('modalCloseBtn'),
+    authLoading: gId('authLoadingState'),
     btnPreviewClose: gId('btnPreviewClose'),
     btnSuccessClose: gId('btnSuccessClose'),
     btnErrorClose: gId('btnErrorClose'),
@@ -1011,6 +1012,10 @@ function setupEventListeners() {
       });
   }
   document.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab' && els.modalCon.classList.contains('is-auth-loading')) {
+          e.preventDefault();
+          return;
+      }
       if (e.key === 'Escape' || e.key === 'Esc') {
           // 1. 認証・プレビュー・成功・エラーモーダル
           if (els.authModal && els.authModal.classList.contains('active')) {
@@ -1382,7 +1387,7 @@ function showMainContent(){
     await openAuthModal(); // ★ resetAuthModal()完了まで待つ
 
     // BAN判定などでモーダルが開かなかった場合は何もしない
-    if (!els.authModal.classList.contains('active')) return;
+    if (!els.authModal.classList.contains('active') || els.modalCon.classList.contains('is-auth-loading')) return;
 
     els.code.value = formatCodeInput(urlCode);
     performAuth(els.code.value);
@@ -1491,44 +1496,48 @@ function updateLanguage(lang){
   updateAccountUI();
 }
 
-async function openAuthModal(){ 
-  if (pointPurchasePending || codeAuthPending) return;
-  const loadingOverlay = document.getElementById('authLoadingOverlay');
+async function openAuthModal() {
+  if (pointPurchasePending || codeAuthPending || els.modalCon.classList.contains('is-auth-loading')) return;
 
-  if (currentUser) {
-    // 通信発生時のみローディングスピナーを表示
-    if (loadingOverlay) loadingOverlay.classList.add('active');
+  const needsCheck = Boolean(currentUser);
+  els.modalCon.classList.add('is-input-wide');
+  els.modalCon.classList.toggle('is-auth-loading', needsCheck);
+  resetAuthModal();
+  els.phaseInput.inert = needsCheck;
+  els.modalCon.scrollTop = 0;
+  els.authModal.classList.add('active');
 
+  if (needsCheck) {
+    els.authLoading.focus({ preventScroll: true });
     const banStatus = await safeFetch({ type: 'check_ban_status' });
-
-    // 通信完了後スピナーを消す
-    if (loadingOverlay) loadingOverlay.classList.remove('active');
-
     if (!banStatus.success || banStatus.isBanned) {
-      currentUser.isBanned = true;
+      hideAuthModal();
+      if (currentUser) currentUser.isBanned = true;
       updatePcCodeAuthVisibility();
       showBanModal();
       return;
     }
+    els.authLoading.blur();
+    els.modalCon.classList.remove('is-auth-loading');
+    els.phaseInput.inert = false;
   }
 
-  if (pointPurchasePending || codeAuthPending) return;
-  // BANされていなければ本来のモーダルを開く
-  els.authModal.classList.add('active'); 
-  els.modalCon.classList.add('is-input-wide'); 
-  resetAuthModal(); 
-  els.code.focus(); 
+  if (!pointPurchasePending && !codeAuthPending) els.code.focus();
 }
 
-function closeAuthModal(){ 
-  if (pointPurchasePending || codeAuthPending) return;
+function closeAuthModal() {
+  if (pointPurchasePending || codeAuthPending || els.modalCon.classList.contains('is-auth-loading')) return;
+  hideAuthModal();
+}
+
+function hideAuthModal() {
   purchaseBackProduct = null;
-  els.authModal.classList.remove('active'); 
-  setTimeout(()=> {
-      if(els.authModal.classList.contains('active'))return; 
-      els.modalCon.classList.remove('is-wide'); 
-      els.modalCon.classList.remove('is-input-wide'); 
-  }, 500); 
+  els.authModal.classList.remove('active');
+  setTimeout(() => {
+    if (els.authModal.classList.contains('active')) return;
+    els.modalCon.classList.remove('is-wide', 'is-input-wide', 'is-auth-loading');
+    els.phaseInput.inert = false;
+  }, 500);
 }
 
 function resetAuthModal(){
