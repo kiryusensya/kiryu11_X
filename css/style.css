@@ -1704,6 +1704,7 @@ html[data-home-loading] body {
   --home-orb-light: #333;
   --home-orb-base: #111;
   --home-orb-shadow: #000;
+  --home-orbit-scale: 1;
   position: fixed;
   inset: 0;
   z-index: 11000;
@@ -1736,24 +1737,18 @@ html[data-theme="dark"] .home-startup {
   animation: home-orb-orbit 6.4s cubic-bezier(.4, 0, .6, 1) infinite;
 }
 
-.home-startup-orb:nth-of-type(3) {
-  animation-delay: -2.1s;
-}
-
-.home-startup-orb:nth-of-type(4) {
-  animation-delay: -4.2s;
-}
-
 @keyframes home-orb-orbit {
-  0%, 100% { transform: translate3d(-47vw, 37vh, 0); }
-  16% { transform: translate3d(-38vw, -27vh, 0); }
-  33% { transform: translate3d(10vw, -43vh, 0); }
-  50% { transform: translate3d(46vw, -18vh, 0); }
-  67% { transform: translate3d(33vw, 34vh, 0); }
-  84% { transform: translate3d(-8vw, 48vh, 0); }
+  0%, 100% { transform: translate3d(calc(-47vw * var(--home-orbit-scale)), calc(37vh * var(--home-orbit-scale)), 0); }
+  16% { transform: translate3d(calc(-38vw * var(--home-orbit-scale)), calc(-27vh * var(--home-orbit-scale)), 0); }
+  33% { transform: translate3d(calc(10vw * var(--home-orbit-scale)), calc(-43vh * var(--home-orbit-scale)), 0); }
+  50% { transform: translate3d(calc(46vw * var(--home-orbit-scale)), calc(-18vh * var(--home-orbit-scale)), 0); }
+  67% { transform: translate3d(calc(33vw * var(--home-orbit-scale)), calc(34vh * var(--home-orbit-scale)), 0); }
+  84% { transform: translate3d(calc(-8vw * var(--home-orbit-scale)), calc(48vh * var(--home-orbit-scale)), 0); }
 }
 
 .home-startup-floats {
+  /* The smaller orbit leaves room for both sets of circles at every point. */
+  --home-orbit-scale: .15;
   position: absolute;
   inset: 0;
   transition: opacity 160ms ease-out;
@@ -1761,38 +1756,25 @@ html[data-theme="dark"] .home-startup {
 
 .home-startup-floats > span {
   position: absolute;
+  top: 50%;
+  left: 50%;
   translate: -50% -50%;
-  width: min(clamp(14px, 4vmin, 32px), 4.5vmin);
+  width: min(5.5vmin, 42px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--home-orb-base);
-  animation: home-orb-float 4.8s ease-in-out infinite;
+  animation: home-orb-orbit 6.4s cubic-bezier(.4, 0, .6, 1) infinite;
 }
 
-/* Keep the small dots inside the gap between the center and the large orbit. */
-.home-startup-floats > span:nth-child(1) {
-  top: 45%;
-  left: 44%;
-}
-
+/* Keep corresponding dots at the same phase on both tracks. */
+.home-startup-orb:nth-of-type(3),
 .home-startup-floats > span:nth-child(2) {
-  top: 48%;
-  left: 57%;
-  animation-duration: 5.6s;
-  animation-delay: -1.8s;
+  animation-delay: -2.1s;
 }
 
+.home-startup-orb:nth-of-type(4),
 .home-startup-floats > span:nth-child(3) {
-  top: 57%;
-  left: 50%;
-  animation-duration: 6.2s;
-  animation-delay: -3.5s;
-}
-
-@keyframes home-orb-float {
-  0%, 100% { transform: translate3d(-1.4vw, .8vh, 0); }
-  35% { transform: translate3d(.4vw, -2.3vh, 0); }
-  68% { transform: translate3d(1.6vw, 1.2vh, 0); }
+  animation-delay: -4.2s;
 }
 
 .home-startup.is-settling .home-startup-floats {
