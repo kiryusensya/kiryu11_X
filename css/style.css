@@ -1693,3 +1693,85 @@ body.account-page-active .account-head > .account-layout-toggle {
     font-size: 11px;
   }
 }
+
+/* Home startup is separate from the code dialog and covers the viewport. */
+html[data-home-loading] body {
+  overflow: hidden !important;
+}
+
+.home-startup {
+  --home-startup-background: #fff;
+  --home-orb-light: #333;
+  --home-orb-base: #111;
+  --home-orb-shadow: #000;
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  overflow: hidden;
+  touch-action: none;
+}
+
+html[data-theme="dark"] .home-startup {
+  --home-startup-background: #000;
+  --home-orb-light: #fff;
+  --home-orb-base: #f8f8f8;
+  --home-orb-shadow: #c5c5c5;
+}
+
+.home-startup-curtain {
+  position: absolute;
+  inset: 0;
+  background: var(--home-startup-background);
+}
+
+.home-startup-orb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: clamp(96px, 49vmin, 420px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, var(--home-orb-light), var(--home-orb-base) 53%, var(--home-orb-shadow) 86%);
+  animation: home-orb-orbit 6.4s cubic-bezier(.4, 0, .6, 1) infinite;
+}
+
+.home-startup-orb:nth-of-type(3) {
+  width: clamp(62px, 28vmin, 230px);
+  animation-delay: -2.1s;
+}
+
+.home-startup-orb:nth-of-type(4) {
+  width: clamp(32px, 14vmin, 105px);
+  animation-delay: -4.2s;
+}
+
+@keyframes home-orb-orbit {
+  0%, 100% { transform: translate3d(-47vw, 37vh, 0) scale(1.08); }
+  16% { transform: translate3d(-38vw, -27vh, 0) scale(.79); }
+  33% { transform: translate3d(10vw, -43vh, 0) scale(.68); }
+  50% { transform: translate3d(46vw, -18vh, 0) scale(.9); }
+  67% { transform: translate3d(33vw, 34vh, 0) scale(1.22); }
+  84% { transform: translate3d(-8vw, 48vh, 0) scale(1.32); }
+}
+
+.home-startup.is-revealing .home-startup-curtain {
+  background: radial-gradient(circle at center,
+    transparent var(--home-opening-radius),
+    var(--home-startup-background) calc(var(--home-opening-radius) + 1px));
+}
+
+.home-startup.is-revealing .home-startup-orb {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-startup-orb {
+    width: 64px;
+    animation: none;
+  }
+
+  .home-startup-orb ~ .home-startup-orb {
+    display: none;
+  }
+}
