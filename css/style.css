@@ -1753,6 +1753,50 @@ html[data-theme="dark"] .home-startup {
   84% { transform: translate3d(-8vw, 48vh, 0); }
 }
 
+.home-startup-floats {
+  position: absolute;
+  inset: 0;
+  transition: opacity 280ms ease-out;
+}
+
+.home-startup-floats > span {
+  position: absolute;
+  width: clamp(14px, 4vmin, 32px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--home-orb-base);
+  animation: home-orb-float 4.8s ease-in-out infinite;
+}
+
+.home-startup-floats > span:nth-child(1) {
+  top: 25%;
+  left: 23%;
+}
+
+.home-startup-floats > span:nth-child(2) {
+  top: 49%;
+  left: 74%;
+  animation-duration: 5.6s;
+  animation-delay: -1.8s;
+}
+
+.home-startup-floats > span:nth-child(3) {
+  top: 71%;
+  left: 32%;
+  animation-duration: 6.2s;
+  animation-delay: -3.5s;
+}
+
+@keyframes home-orb-float {
+  0%, 100% { transform: translate3d(-4vmin, 1vmin, 0); }
+  35% { transform: translate3d(1vmin, -7vmin, 0); }
+  68% { transform: translate3d(6vmin, 2vmin, 0); }
+}
+
+.home-startup.is-settling .home-startup-floats {
+  opacity: 0;
+}
+
 html:has(#homeStartup.is-revealing) #mainContainer {
   filter: blur(var(--home-reveal-blur, 0px));
 }
@@ -1773,7 +1817,8 @@ html:has(#homeStartup.is-revealing) #mainContainer {
     animation: none;
   }
 
-  .home-startup-orb ~ .home-startup-orb {
+  .home-startup-orb ~ .home-startup-orb,
+  .home-startup-floats {
     display: none;
   }
 }

@@ -778,6 +778,7 @@ async function finishHomeStartup() {
             await wait(Math.max(0, 420 - performance.now()));
             const orbs = [...screen.querySelectorAll('.home-startup-orb')];
             const settleDuration = 420;
+            screen.classList.add('is-settling');
 
             const settling = orbs.map(orb => {
                 const from = getComputedStyle(orb).transform;
@@ -794,7 +795,7 @@ async function finishHomeStartup() {
             screen.style.setProperty('--home-opening-radius', `${openingRadius}px`);
             main.style.setProperty('--home-reveal-blur', `${openingBlur}px`);
             screen.classList.add('is-revealing');
-            const duration = 620;
+            const duration = 920;
             const started = performance.now();
             await new Promise(resolve => {
                 // Timers also release the screen if animation frames pause in a hidden tab.
@@ -802,7 +803,7 @@ async function finishHomeStartup() {
                 function reveal(now) {
                     if (!screen.isConnected) return;
                     const progress = Math.min(1, Math.max(0, (now - started) / duration));
-                    const eased = 1 - (1 - progress) ** 3;
+                    const eased = 1 - (1 - progress) ** 2;
                     const corner = Math.hypot(screen.clientWidth, screen.clientHeight) / 2 + 2;
                     screen.style.setProperty('--home-opening-radius', `${openingRadius + (corner - openingRadius) * eased}px`);
                     main.style.setProperty('--home-reveal-blur', `${openingBlur * (1 - eased)}px`);
