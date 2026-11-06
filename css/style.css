@@ -1729,7 +1729,7 @@ html[data-theme="dark"] .home-startup {
   top: 50%;
   left: 50%;
   translate: -50% -50%;
-  width: clamp(96px, 49vmin, 420px);
+  width: min(49vmin, 420px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 28%, var(--home-orb-light), var(--home-orb-base) 53%, var(--home-orb-shadow) 86%);
@@ -1756,41 +1756,43 @@ html[data-theme="dark"] .home-startup {
 .home-startup-floats {
   position: absolute;
   inset: 0;
-  transition: opacity 280ms ease-out;
+  transition: opacity 160ms ease-out;
 }
 
 .home-startup-floats > span {
   position: absolute;
-  width: clamp(14px, 4vmin, 32px);
+  translate: -50% -50%;
+  width: min(clamp(14px, 4vmin, 32px), 4.5vmin);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--home-orb-base);
   animation: home-orb-float 4.8s ease-in-out infinite;
 }
 
+/* Keep the small dots inside the gap between the center and the large orbit. */
 .home-startup-floats > span:nth-child(1) {
-  top: 25%;
-  left: 23%;
+  top: 45%;
+  left: 44%;
 }
 
 .home-startup-floats > span:nth-child(2) {
-  top: 49%;
-  left: 74%;
+  top: 48%;
+  left: 57%;
   animation-duration: 5.6s;
   animation-delay: -1.8s;
 }
 
 .home-startup-floats > span:nth-child(3) {
-  top: 71%;
-  left: 32%;
+  top: 57%;
+  left: 50%;
   animation-duration: 6.2s;
   animation-delay: -3.5s;
 }
 
 @keyframes home-orb-float {
-  0%, 100% { transform: translate3d(-4vmin, 1vmin, 0); }
-  35% { transform: translate3d(1vmin, -7vmin, 0); }
-  68% { transform: translate3d(6vmin, 2vmin, 0); }
+  0%, 100% { transform: translate3d(-1.4vw, .8vh, 0); }
+  35% { transform: translate3d(.4vw, -2.3vh, 0); }
+  68% { transform: translate3d(1.6vw, 1.2vh, 0); }
 }
 
 .home-startup.is-settling .home-startup-floats {

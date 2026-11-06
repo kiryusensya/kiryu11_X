@@ -778,7 +778,14 @@ async function finishHomeStartup() {
             await wait(Math.max(0, 420 - performance.now()));
             const orbs = [...screen.querySelectorAll('.home-startup-orb')];
             const settleDuration = 420;
+            const floats = screen.querySelector('.home-startup-floats');
             screen.classList.add('is-settling');
+            if (floats) {
+                // Clear the center before the large orbs move into it.
+                const fading = floats.getAnimations().map(animation => animation.finished);
+                await Promise.race([Promise.allSettled(fading), wait(240)]);
+                floats.hidden = true;
+            }
 
             const settling = orbs.map(orb => {
                 const from = getComputedStyle(orb).transform;
