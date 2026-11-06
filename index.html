@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-theme="dark" lang="ja" data-ui-home><head>
+<html data-theme="dark" lang="ja" data-ui-home data-home-loading><head>
 <script src="/js/site-time.js?v=20261103-clock-only-3"></script>
 <script src="/js/clock-bootstrap.js?v=20261103-clock-only-3"></script>
 <script src="/js/home-clock.js?v=20261103-clock-only-3"></script>
@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261105-auth-ripple">
+<link rel="stylesheet" href="css/style.css?v=20261106-home-skeleton">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
@@ -67,14 +67,14 @@
 <div class="rgl-wrapper" id="mainContainer" style="opacity: 1;">
 <aside class="rgl-sidebar">
 <div class="rgl-brand-area">
-<button class="mobile-menu-trigger" id="mobileMenuBtn">
+<button class="mobile-menu-trigger" id="mobileMenuBtn" data-home-capsule inert>
 <i data-lucide="menu"></i>
 </button>
 <div class="rgl-brand">
 <a class="site-brand-link" href="https://kiryu11-x.vercel.app" data-translate="brand_name">kiryu11 X</a><div class="brand-header-actions" id="brandHeaderActions"></div>
 </div>
 </div>
-<div class="sidebar-main-nav capsule-menu home-time-capsule" id="homeTimeCapsule">
+<div class="sidebar-main-nav capsule-menu home-time-capsule" id="homeTimeCapsule" data-home-capsule inert>
 <button class="home-clock-trigger" id="homeClockTrigger" type="button" aria-expanded="false" aria-controls="homeCapsuleLinks" hidden><time class="home-clock" id="homeClock" aria-live="off">--:--:--</time></button>
 <div class="home-capsule-links" id="homeCapsuleLinks">
 <a class="rgl-tab active spotlight-hover" data-translate="card1_title" href="index.html">Home</a>
@@ -84,12 +84,12 @@
 <div class="rgl-scroll-content" style="padding-top: 10px;">
 <div class="rgl-menu-section" id="secAvailable" style="display: block;">
 <div class="rgl-menu-title" data-translate="label_available">利用可能</div>
-<button class="pc-sidebar-code-auth" id="pcSidebarCodeAuth" type="button" onclick="if (checkBan()) return; openAuthModal();"><i data-lucide="tickets" aria-hidden="true"></i><span data-translate="btn_redeem_code">コード認証</span></button>
-<div class="rgl-sidebar-list" id="sidebarAvailableList"><div style="padding:10px; opacity:0.5; font-size:12px;">-</div></div>
+<button class="pc-sidebar-code-auth" id="pcSidebarCodeAuth" data-home-capsule inert type="button" onclick="if (checkBan()) return; openAuthModal();"><i data-lucide="tickets" aria-hidden="true"></i><span data-translate="btn_redeem_code">コード認証</span></button>
+<div class="rgl-sidebar-list" id="sidebarAvailableList" aria-busy="true"><div class="home-list-skeleton" aria-hidden="true"></div><div class="home-list-skeleton" aria-hidden="true"></div></div>
 </div>
 <div class="rgl-menu-section" id="secLibrary" style="display:none;">
 <div class="rgl-menu-title" data-translate="label_library">ライブラリ</div>
-<div class="rgl-sidebar-list" id="sidebarLibraryList"><div style="padding:10px; opacity:0.5; font-size:12px;">Loading...</div></div>
+<div class="rgl-sidebar-list" id="sidebarLibraryList" aria-busy="true"><div class="home-list-skeleton" aria-hidden="true"></div><div class="home-list-skeleton" aria-hidden="true"></div></div>
 </div>
 </div>
 <div class="rgl-bottom-controls">
@@ -100,7 +100,7 @@
 </a>
 </div>
 <div style="position:relative;">
-<button class="lang-trigger-sidebar" id="langTrigger">
+<button class="lang-trigger-sidebar" id="langTrigger" data-home-capsule inert>
 <span style="display:flex;align-items:center;gap:8px;"><svg aria-hidden="true" class="lucide lucide-globe" data-lucide="globe" fill="none" height="24" size="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg> <span id="currentLangLabel">日本語</span></span>
 <svg aria-hidden="true" class="lucide lucide-chevron-up" data-lucide="chevron-up" fill="none" height="24" size="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" style="opacity:0.5;" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="m18 15-6-6-6 6"></path></svg>
 </button>
@@ -121,12 +121,12 @@
 <main class="rgl-main">
 <div class="rgl-bg-image" id="heroBgImage"></div>
 <nav class="rgl-header">
-<a class="upgrade8-support-tab" href="#support" data-translate="card3_title" hidden>Support</a>
-<div class="theme-pill" id="themeToggle">
+<a class="upgrade8-support-tab" data-home-capsule inert href="#support" data-translate="card3_title" hidden>Support</a>
+<div class="theme-pill" id="themeToggle" data-home-capsule inert>
 <svg aria-hidden="true" class="lucide lucide-moon lucide-sun" data-lucide="moon" fill="none" height="24" id="themeIcon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg>
 </div>
 <div style="position:relative;">
-<div class="theme-pill" id="btnOpenAccount" style="width:40px; height:40px; border:none;">
+<div class="theme-pill" id="btnOpenAccount" data-home-capsule inert style="width:40px; height:40px; border:none;">
 <svg aria-hidden="true" class="lucide lucide-user-round" data-lucide="user-round" fill="none" height="24" size="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>
 </div>
 <div class="account-dropdown" id="accountDropdown">
@@ -174,10 +174,10 @@
 <h1 class="rgl-logo-text" data-translate="hero_title" id="heroTitle">個人認証センター</h1>
 <p class="rgl-desc" data-translate="hero_sub" id="heroDesc" style="display:none !important;">アクセス権限とリソースの管理。プロダクトコードを入力してコンテンツを解除してください。</p>
 <div class="rgl-action-bar">
-<button class="rgl-cta-btn" id="heroActionBtn">
+<button class="rgl-cta-btn" id="heroActionBtn" data-home-capsule inert>
 <span data-translate="btn_redeem_code">コード引き換え</span>
 </button>
-<button class="rgl-buy-btn" id="heroBuyBtn" style="display:none;">
+<button class="rgl-buy-btn" id="heroBuyBtn" data-home-capsule inert style="display:none;">
 <span id="heroBuyBtnText">購入する</span>
 </button>
 <div id="heroEditionButtons" class="hero-edition-buttons" hidden></div>
@@ -187,9 +187,9 @@
 <div class="mobile-store-view" id="mobileStoreView">
 <div class="mobile-store-header">
 <h2 data-translate="tab_store" style="font-size: 24px; font-weight: 800; color: var(--modal-text-main); margin: 0;">ストア</h2>
-<button class="mobile-store-redeem-btn" data-translate="btn_have_code" onclick="openAuthModal()">コードをお持ちですか</button>
+<button class="mobile-store-redeem-btn" data-home-capsule inert onclick="openAuthModal()"><span data-translate="btn_have_code">コードをお持ちですか</span></button>
 </div>
-<div class="mobile-store-grid" id="mobileStoreGrid"></div>
+<div class="mobile-store-grid" id="mobileStoreGrid" aria-busy="true"><div class="home-store-skeleton" aria-hidden="true"><div></div><span></span><span></span></div><div class="home-store-skeleton" aria-hidden="true"><div></div><span></span><span></span></div><div class="home-store-skeleton" aria-hidden="true"><div></div><span></span><span></span></div></div>
 </div>
 <div class="upgrade8-support-modal" id="upgrade8SupportModal" data-support-dialog="support" hidden aria-hidden="true"><div class="upgrade8-support-modal-panel"><header class="upgrade8-support-topbar"><div class="upgrade8-support-brand"><span class="upgrade8-support-brand-mark">K</span><span><strong>kiryu11 X</strong><small data-up-i18n="portalLabel">ヘルプセンター</small></span></div><nav class="upgrade8-support-topnav" aria-label="Support navigation"><a href="#support" data-up-i18n="supportNav">サポート</a><a href="#error" data-up-i18n="errorNav">エラー検索</a><a href="#support-link" data-up-i18n="linksNav">サポートリンク</a></nav><button type="button" class="upgrade8-support-close" id="upgrade8SupportClose" data-support-close onclick="window.closeUpgrade8SupportModal(this)"><span aria-hidden="true">←</span><span data-up-i18n="supportClose">ストアへ戻る</span></button></header><div class="upgrade8-help-center"><section class="upgrade8-help-section" id="support" aria-labelledby="upgrade8SupportTitle">
   <div class="upgrade8-help-heading">
@@ -413,7 +413,7 @@
 </div>
 
 <script src="js/error-messages.js?v=20261020-error-summary"></script>
-<script src="js/main.js?v=20261105-auth-ripple"></script>
+<script src="js/main.js?v=20261106-home-skeleton"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js"></script>
 <script src="js/index-upgrade8.js?v=20261027-next-unified-1"></script>
