@@ -756,28 +756,75 @@ document.addEventListener('DOMContentLoaded', () => {
   
   setInitialLanguage(sLang, true);
 
-  resetAuthModal();
-  els.authLoading.focus({ preventScroll: true });
+  gId('homeStartup')?.focus({ preventScroll: true });
 
   // Wait for the initial session and store before revealing the page.
-  const main = gId('mainContainer');
   const sessionReady = resumeSession().catch(error => {
       console.error('Initial home load failed:', error);
-  }).finally(() => {
-      document.documentElement.removeAttribute('data-home-loading');
-      main.inert = false;
-      main.removeAttribute('aria-busy');
-      els.modalCon.classList.remove('is-input-wide');
-      for (const id of ['sidebarAvailableList', 'sidebarLibraryList', 'mobileStoreGrid']) {
-          gId(id)?.removeAttribute('aria-busy');
-      }
-  });
+  }).finally(finishHomeStartup);
   void sessionReady.then(openInitialRedemption);
   startBanPolling(30000);
   initThemeAndParticles();
   initCustomDropdown();
   setupEventListeners();
 });
+
+async function finishHomeStartup() {
+    const screen = gId('homeStartup');
+    const main = gId('mainContainer');
+    try {
+        if (screen && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+            await wait(Math.max(0, 420 - performance.now()));
+            const orbs = [...screen.querySelectorAll('.home-startup-orb')];
+            const openingRadius = 32;
+            const settleDuration = 320;
+
+            const settling = orbs.map((orb, index) => {
+                const style = getComputedStyle(orb);
+                const from = { transform: style.transform, opacity: style.opacity };
+                orb.style.animation = 'none';
+                const to = index === 0
+                    ? { transform: `translate3d(0, 0, 0) scale(${2 * openingRadius / orb.offsetWidth})`, opacity: 1 }
+                    : { transform: from.transform, opacity: 0 };
+                return orb.animate([from, to], { duration: settleDuration, easing: 'ease-in-out', fill: 'forwards' }).finished;
+            });
+            await Promise.race([Promise.all(settling), wait(settleDuration + 80)]);
+
+            screen.style.setProperty('--home-opening-radius', `${openingRadius}px`);
+            screen.classList.add('is-revealing');
+            const duration = 620;
+            const started = performance.now();
+            await new Promise(resolve => {
+                // Timers also release the screen if animation frames pause in a hidden tab.
+                const timeout = setTimeout(resolve, duration + 100);
+                function reveal(now) {
+                    if (!screen.isConnected) return;
+                    const progress = Math.min(1, Math.max(0, (now - started) / duration));
+                    const eased = 1 - (1 - progress) ** 3;
+                    const corner = Math.hypot(screen.clientWidth, screen.clientHeight) / 2 + 2;
+                    screen.style.setProperty('--home-opening-radius', `${openingRadius + (corner - openingRadius) * eased}px`);
+                    if (progress < 1) requestAnimationFrame(reveal);
+                    else {
+                        clearTimeout(timeout);
+                        resolve();
+                    }
+                }
+                requestAnimationFrame(reveal);
+            });
+        }
+    } catch (error) {
+        console.error('Initial home transition failed:', error);
+    } finally {
+        screen?.remove();
+        document.documentElement.removeAttribute('data-home-loading');
+        main.inert = false;
+        main.removeAttribute('aria-busy');
+        for (const id of ['sidebarAvailableList', 'sidebarLibraryList', 'mobileStoreGrid']) {
+            gId(id)?.removeAttribute('aria-busy');
+        }
+    }
+}
 
 function showBanModal() {
     document.body.classList.add('account-is-banned');
