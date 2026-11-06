@@ -231,3 +231,39 @@ html[data-theme] #activationCode {
     background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 8px, currentColor 8px 11px, transparent 11px 13px);
   }
 }
+
+/* The first page load reuses the input sheet over an opaque viewport. */
+html[data-home-loading] body {
+  overflow: hidden !important;
+}
+
+html[data-home-loading] #authModal {
+  z-index: 11000;
+  opacity: 1;
+  pointer-events: auto;
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
+}
+
+html[data-home-loading][data-theme="dark"] #authModal {
+  background: #000;
+}
+
+html[data-home-loading] #authModal #modalContainer {
+  align-self: center;
+  margin-block-start: 0;
+  clip-path: none;
+  transform: none;
+  opacity: 1;
+  transition: none;
+}
+
+html[data-home-loading] #authModal :is(#phase-input, #modalCloseBtn) {
+  visibility: hidden;
+}
+
+html[data-home-loading] #authLoadingState {
+  display: grid;
+}
