@@ -1,4 +1,3 @@
-
 /* Preserve the confirmation sheet and align the progress bar with its action row. */
 .modal-sheet.is-purchasing { overflow: hidden !important; }
 #modalContainer.is-purchasing > :not(#purchaseProcessingDialog) { visibility: hidden; opacity: 0 !important; transition: none !important; }
