@@ -777,21 +777,22 @@ async function finishHomeStartup() {
             const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
             await wait(Math.max(0, 420 - performance.now()));
             const orbs = [...screen.querySelectorAll('.home-startup-orb')];
-            const openingRadius = 32;
-            const settleDuration = 320;
+            const settleDuration = 420;
 
-            const settling = orbs.map((orb, index) => {
-                const style = getComputedStyle(orb);
-                const from = { transform: style.transform, opacity: style.opacity };
+            const settling = orbs.map(orb => {
+                const from = getComputedStyle(orb).transform;
                 orb.style.animation = 'none';
-                const to = index === 0
-                    ? { transform: `translate3d(0, 0, 0) scale(${2 * openingRadius / orb.offsetWidth})`, opacity: 1 }
-                    : { transform: from.transform, opacity: 0 };
-                return orb.animate([from, to], { duration: settleDuration, easing: 'ease-in-out', fill: 'forwards' }).finished;
+                return orb.animate(
+                    [{ transform: from }, { transform: 'translate3d(0, 0, 0)' }],
+                    { duration: settleDuration, easing: 'ease-in-out', fill: 'forwards' }
+                ).finished;
             });
             await Promise.race([Promise.all(settling), wait(settleDuration + 80)]);
 
+            const openingRadius = orbs[0].offsetWidth / 2;
+            const openingBlur = 14;
             screen.style.setProperty('--home-opening-radius', `${openingRadius}px`);
+            main.style.setProperty('--home-reveal-blur', `${openingBlur}px`);
             screen.classList.add('is-revealing');
             const duration = 620;
             const started = performance.now();
@@ -804,6 +805,7 @@ async function finishHomeStartup() {
                     const eased = 1 - (1 - progress) ** 3;
                     const corner = Math.hypot(screen.clientWidth, screen.clientHeight) / 2 + 2;
                     screen.style.setProperty('--home-opening-radius', `${openingRadius + (corner - openingRadius) * eased}px`);
+                    main.style.setProperty('--home-reveal-blur', `${openingBlur * (1 - eased)}px`);
                     if (progress < 1) requestAnimationFrame(reveal);
                     else {
                         clearTimeout(timeout);
@@ -817,6 +819,7 @@ async function finishHomeStartup() {
         console.error('Initial home transition failed:', error);
     } finally {
         screen?.remove();
+        main.style.removeProperty('--home-reveal-blur');
         document.documentElement.removeAttribute('data-home-loading');
         main.inert = false;
         main.removeAttribute('aria-busy');
