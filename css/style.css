@@ -1737,22 +1737,24 @@ html[data-theme="dark"] .home-startup {
 }
 
 .home-startup-orb:nth-of-type(3) {
-  width: clamp(62px, 28vmin, 230px);
   animation-delay: -2.1s;
 }
 
 .home-startup-orb:nth-of-type(4) {
-  width: clamp(32px, 14vmin, 105px);
   animation-delay: -4.2s;
 }
 
 @keyframes home-orb-orbit {
-  0%, 100% { transform: translate3d(-47vw, 37vh, 0) scale(1.08); }
-  16% { transform: translate3d(-38vw, -27vh, 0) scale(.79); }
-  33% { transform: translate3d(10vw, -43vh, 0) scale(.68); }
-  50% { transform: translate3d(46vw, -18vh, 0) scale(.9); }
-  67% { transform: translate3d(33vw, 34vh, 0) scale(1.22); }
-  84% { transform: translate3d(-8vw, 48vh, 0) scale(1.32); }
+  0%, 100% { transform: translate3d(-47vw, 37vh, 0); }
+  16% { transform: translate3d(-38vw, -27vh, 0); }
+  33% { transform: translate3d(10vw, -43vh, 0); }
+  50% { transform: translate3d(46vw, -18vh, 0); }
+  67% { transform: translate3d(33vw, 34vh, 0); }
+  84% { transform: translate3d(-8vw, 48vh, 0); }
+}
+
+html:has(#homeStartup.is-revealing) #mainContainer {
+  filter: blur(var(--home-reveal-blur, 0px));
 }
 
 .home-startup.is-revealing .home-startup-curtain {
