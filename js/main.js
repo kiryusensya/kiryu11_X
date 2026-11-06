@@ -21,7 +21,6 @@ let heroTimer = null;
 let selectedHeroItem = null;
 let currentHeroContext = 'default';
 let modalDownloadTimer = null; 
-let heroLoadingInterval = null;
 
 let els = {};
 let currentAuthRequestId = 0;
@@ -744,9 +743,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   refreshContentIcons();
 
-  // コード認証ボタン：ログイン状態(currentUser)が確定するまではローディング表示にし、押せないようにする
-  startHeroButtonLoading();
-
   let sLang = localStorage.getItem('user_lang');
   if (!sLang) {
       const browserLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
@@ -761,7 +757,15 @@ document.addEventListener('DOMContentLoaded', () => {
   setInitialLanguage(sLang, true);
 
   // Authentication state comes from the server-side HttpOnly Cookie.
-  const sessionReady = resumeSession();
+  const sessionReady = resumeSession().finally(() => {
+      document.documentElement.removeAttribute('data-home-loading');
+      document.querySelectorAll('[data-home-capsule][inert]').forEach(capsule => { capsule.inert = false; });
+      for (const id of ['sidebarAvailableList', 'sidebarLibraryList', 'mobileStoreGrid']) {
+          const list = gId(id);
+          list?.removeAttribute('aria-busy');
+          list?.querySelectorAll('.home-list-skeleton, .home-store-skeleton').forEach(placeholder => placeholder.remove());
+      }
+  });
   const params = new URLSearchParams(window.location.search);
   const opensRedemption = window.location.pathname === '/redeem' || params.get('redeem') === '1';
   if (opensRedemption && !params.get('code')) {
@@ -976,7 +980,9 @@ function setupEventListeners() {
       if (window.innerWidth > 768 && currentHeroContext === 'owned' && selectedHeroItem) {
           openOwnedDownload(selectedHeroItem, els.heroActionBtn);
       } else if (!currentUser) {
-          startHeroButtonLoading();
+          const signIn = new URL('Access.html', location.href);
+          signIn.searchParams.set('redirect', '/redeem');
+          location.assign(signIn.href);
       } else {
           openAuthModal();
       }
@@ -2357,7 +2363,6 @@ function setHeroButtonState(state, forceUnlock = false) {
     const buyBtn = els.heroBuyBtn;
     const t = TRANSLATIONS[CURRENT_LANG];
     
-    stopHeroButtonLoading();
     window.KiryuEditionStore?.clearHero();
     btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer'; btn.classList.remove('is-download'); 
 
@@ -2485,34 +2490,10 @@ function updateHeroView(item, isOwned) {
     setHeroButtonState(isOwned ? 'owned' : 'available');
 }
 
-// コード認証ボタンを「Loading」アニメーション＋スピナー付きの押せない状態にする
-function startHeroButtonLoading() {
-    if (!els.heroActionBtn) return;
-    els.heroActionBtn.disabled = true;
-    els.heroActionBtn.style.opacity = '0.6';
-    els.heroActionBtn.style.cursor = 'not-allowed';
-
-    if (heroLoadingInterval) { clearInterval(heroLoadingInterval); heroLoadingInterval = null; }
-
-    let dots = 1;
-    const render = () => {
-        els.heroActionBtn.innerHTML = `<span class="loading-spinner" style="width:16px;height:16px;border-width:2px;margin:0 8px 0 0;"></span><span>Loading${'.'.repeat(dots)}</span>`;
-        dots = dots >= 3 ? 1 : dots + 1;
-    };
-    render();
-    heroLoadingInterval = setInterval(render, 500);
-}
-
-// ローディング状態を解除する（ボタンの中身の復元はしない：呼び出し側が続けて設定する）
-function stopHeroButtonLoading() {
-    if (heroLoadingInterval) { clearInterval(heroLoadingInterval); heroLoadingInterval = null; }
-}
-
 function resetHeroToDefault() {
     window.KiryuEditionStore?.clearHero();
     const t = TRANSLATIONS[CURRENT_LANG];
     selectedHeroItem = null;
-    stopHeroButtonLoading();
     if(heroTimer) { clearInterval(heroTimer); heroTimer = null; }
     
     els.heroTitle.textContent = t.hero_title || "個人認証センター";
@@ -2795,6 +2776,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
     }
 }
 
+const HOME_LIST_SKELETON = '<div class="home-list-skeleton" aria-hidden="true"></div>'.repeat(2);
 let availableContentRequestId = 0;
 async function fetchAvailableContent() {
     const requestId = ++availableContentRequestId;
@@ -2804,17 +2786,8 @@ async function fetchAvailableContent() {
     const t = TRANSLATIONS[CURRENT_LANG];
     const isCurrentRequest = () => requestId === availableContentRequestId && userId === (currentUser?.userId || null) && language === CURRENT_LANG;
 
-    // ログイン状態確定に伴い、ローディング表示のままだったコード認証ボタンを解除しておく
-    // （デスクトップでは後続の updateHeroView/setHeroButtonState がさらに上書きする）
-    if (els.heroActionBtn && els.heroActionBtn.disabled && currentHeroContext === 'default' && els.heroActionBtn.dataset.downloadResolving !== 'true') {
-        stopHeroButtonLoading();
-        els.heroActionBtn.disabled = false;
-        els.heroActionBtn.style.opacity = '1';
-        els.heroActionBtn.style.cursor = 'pointer';
-        els.heroActionBtn.innerHTML = `<span data-translate="btn_redeem_code">${t.btn_redeem_code}</span>`;
-    }
-
-    list.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px;">Loading...</div>`;
+    list.setAttribute('aria-busy', 'true');
+    list.innerHTML = HOME_LIST_SKELETON;
     const mobileList = gId('mobileStoreGrid');
 
     try {
@@ -2902,6 +2875,11 @@ async function fetchAvailableContent() {
         console.error("Fetch Error:", e);
         list.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px;">-</div>`;
         if (mobileList) mobileList.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px; grid-column: 1 / -1; text-align:center;">-</div>`;
+    } finally {
+        if (isCurrentRequest()) {
+            list.removeAttribute('aria-busy');
+            mobileList?.removeAttribute('aria-busy');
+        }
     }
 }
 
@@ -2910,7 +2888,9 @@ async function fetchUserHistory() {
       fetchAvailableContent();
       return;
   }
-  els.libraryListSidebar.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px;">Loading...</div>`;
+  const library = els.libraryListSidebar;
+  library.setAttribute('aria-busy', 'true');
+  if (!library.querySelector('.sidebar-game-item')) library.innerHTML = HOME_LIST_SKELETON;
   try { 
     const data = await safeFetch({
         type: 'get_history',
@@ -2937,6 +2917,8 @@ async function fetchUserHistory() {
       console.error("History Fetch Error:", e);
       updateAccountUI(); 
   } finally {
+      library.removeAttribute('aria-busy');
+      library.querySelectorAll('.home-list-skeleton').forEach(placeholder => placeholder.remove());
       await fetchAvailableContent();
   }
 }
@@ -2986,7 +2968,10 @@ function initThemeAndParticles() {
 
 async function resumeSession() {
   const data = await safeFetch({ type: 'get_account_details', lang: CURRENT_LANG });
-  if (!data || !data.success) return;
+  if (!data?.success) {
+      if (!data?.isBanned) await fetchAvailableContent();
+      return;
+  }
   currentUser = {
     userId: data.userId,
     email: data.email,
