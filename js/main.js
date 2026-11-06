@@ -756,23 +756,23 @@ document.addEventListener('DOMContentLoaded', () => {
   
   setInitialLanguage(sLang, true);
 
-  // Authentication state comes from the server-side HttpOnly Cookie.
-  const sessionReady = resumeSession().finally(() => {
+  resetAuthModal();
+  els.authLoading.focus({ preventScroll: true });
+
+  // Wait for the initial session and store before revealing the page.
+  const main = gId('mainContainer');
+  const sessionReady = resumeSession().catch(error => {
+      console.error('Initial home load failed:', error);
+  }).finally(() => {
       document.documentElement.removeAttribute('data-home-loading');
-      document.querySelectorAll('[data-home-capsule][inert]').forEach(capsule => { capsule.inert = false; });
+      main.inert = false;
+      main.removeAttribute('aria-busy');
+      els.modalCon.classList.remove('is-input-wide');
       for (const id of ['sidebarAvailableList', 'sidebarLibraryList', 'mobileStoreGrid']) {
-          const list = gId(id);
-          list?.removeAttribute('aria-busy');
-          list?.querySelectorAll('.home-list-skeleton, .home-store-skeleton').forEach(placeholder => placeholder.remove());
+          gId(id)?.removeAttribute('aria-busy');
       }
   });
-  const params = new URLSearchParams(window.location.search);
-  const opensRedemption = window.location.pathname === '/redeem' || params.get('redeem') === '1';
-  if (opensRedemption && !params.get('code')) {
-      sessionReady.then(() => {
-          if (currentUser && !checkBan() && !els.authModal.classList.contains('active')) openAuthModal();
-      });
-  }
+  void sessionReady.then(openInitialRedemption);
   startBanPolling(30000);
   initThemeAndParticles();
   initCustomDropdown();
@@ -1018,7 +1018,7 @@ function setupEventListeners() {
       });
   }
   document.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab' && els.modalCon.classList.contains('is-auth-loading')) {
+      if (e.key === 'Tab' && (document.documentElement.hasAttribute('data-home-loading') || els.modalCon.classList.contains('is-auth-loading'))) {
           e.preventDefault();
           return;
       }
@@ -1377,42 +1377,29 @@ function setInitialLanguage(lang, immediate = false){
  else { els.overlay.style.opacity='0'; setTimeout(()=>{ els.overlay.style.display='none'; showMainContent(); }, 500); }
 }
 
-function showMainContent(){
- gId('mainContainer').style.opacity = '1'; 
- refreshContentIcons();
+function showMainContent() {
+  gId('mainContainer').style.opacity = '1';
+  refreshContentIcons();
+}
 
- const urlCode = new URLSearchParams(window.location.search).get('code');
- if (urlCode) {
-  waitForCurrentUser().then(async () => {
-    if (!currentUser) {
-      window.location.href = `Access.html?code=${encodeURIComponent(urlCode)}`;
-      return;
-    }
-    if (checkBan()) return;
+async function openInitialRedemption() {
+  const params = new URLSearchParams(window.location.search);
+  const urlCode = params.get('code');
+  const opensRedemption = location.pathname === '/redeem' || params.get('redeem') === '1';
+  if (!urlCode && !opensRedemption) return;
+  if (!currentUser) {
+    if (urlCode) location.href = `Access.html?code=${encodeURIComponent(urlCode)}`;
+    return;
+  }
+  if (checkBan() || els.authModal.classList.contains('active')) return;
 
-    await openAuthModal(); // ★ resetAuthModal()完了まで待つ
-
-    // BAN判定などでモーダルが開かなかった場合は何もしない
-    if (!els.authModal.classList.contains('active') || els.modalCon.classList.contains('is-auth-loading')) return;
-
+  await openAuthModal();
+  if (urlCode && els.authModal.classList.contains('active') && !els.modalCon.classList.contains('is-auth-loading')) {
     els.code.value = formatCodeInput(urlCode);
     performAuth(els.code.value);
-  });
-}
+  }
 }
 
-function waitForCurrentUser(timeoutMs = 8000) {
-  return new Promise((resolve) => {
-    const start = Date.now();
-    (function poll() {
-      if (currentUser || Date.now() - start > timeoutMs) {
-        resolve();
-        return;
-      }
-      setTimeout(poll, 100);
-    })();
-  });
-}
 function initCustomDropdown() {
   if(els.loginLangTrigger) {
         els.loginLangTrigger.addEventListener('click', (e) => { 
@@ -1532,7 +1519,8 @@ async function openAuthModal() {
 }
 
 function closeAuthModal() {
-  if (pointPurchasePending || codeAuthPending || els.modalCon.classList.contains('is-auth-loading')) return;
+  if (document.documentElement.hasAttribute('data-home-loading') ||
+      pointPurchasePending || codeAuthPending || els.modalCon.classList.contains('is-auth-loading')) return;
   hideAuthModal();
 }
 
@@ -2776,7 +2764,6 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
     }
 }
 
-const HOME_LIST_SKELETON = '<div class="home-list-skeleton" aria-hidden="true"></div>'.repeat(2);
 let availableContentRequestId = 0;
 async function fetchAvailableContent() {
     const requestId = ++availableContentRequestId;
@@ -2787,7 +2774,6 @@ async function fetchAvailableContent() {
     const isCurrentRequest = () => requestId === availableContentRequestId && userId === (currentUser?.userId || null) && language === CURRENT_LANG;
 
     list.setAttribute('aria-busy', 'true');
-    list.innerHTML = HOME_LIST_SKELETON;
     const mobileList = gId('mobileStoreGrid');
 
     try {
@@ -2890,7 +2876,6 @@ async function fetchUserHistory() {
   }
   const library = els.libraryListSidebar;
   library.setAttribute('aria-busy', 'true');
-  if (!library.querySelector('.sidebar-game-item')) library.innerHTML = HOME_LIST_SKELETON;
   try { 
     const data = await safeFetch({
         type: 'get_history',
@@ -2918,7 +2903,6 @@ async function fetchUserHistory() {
       updateAccountUI(); 
   } finally {
       library.removeAttribute('aria-busy');
-      library.querySelectorAll('.home-list-skeleton').forEach(placeholder => placeholder.remove());
       await fetchAvailableContent();
   }
 }
