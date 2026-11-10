@@ -727,7 +727,8 @@ document.addEventListener('DOMContentLoaded', () => {
     heroDesc: gId('heroDesc'),
     heroBgImage: gId('heroBgImage'),
     pcInputDesc: gId('pcInputDesc'),         
-    mobileInputDesc: gId('mobileInputDesc'), 
+    mobileInputDesc: gId('mobileInputDesc'),
+    codeInputError: gId('codeInputError'),
     loginLangTrigger: gId('loginLangTrigger'),
     loginLangMenu: gId('loginLangMenu'),
     loginLangLabel: gId('loginLangLabel'),
@@ -1029,7 +1030,10 @@ function setupEventListeners() {
   });
   if(els.code) {
       setListener(els.code, 'keydown', (e) => { if(e.key === 'Enter') els.confirm.click(); });
-      setListener(els.code, 'input', (e) => { els.code.value = formatCodeInput(els.code.value); });
+      setListener(els.code, 'input', () => {
+          els.code.value = formatCodeInput(els.code.value);
+          clearCodeInputError();
+      });
   }
 
   setListener(els.heroActionBtn, 'click', event => {
@@ -1604,6 +1608,7 @@ function resetAuthModal(){
   els.phaseError.style.display = 'none'; els.phaseError.style.opacity = '0';
   els.modalCon.classList.remove('is-wide');
 
+  clearCodeInputError();
   els.code.value=""; els.code.disabled=false; els.confirm.disabled=false;
   els.confirm.textContent=TRANSLATIONS[CURRENT_LANG].modal_btn_auth;
   
@@ -2193,19 +2198,44 @@ function showCodeAuthPhase(phase) {
     });
 }
 
-function showCodeCheckError(message, invalidFormat = false) {
+function clearCodeInputError() {
+    if (!els.codeInputError || els.codeInputError.hidden) return;
+    els.codeInputError.hidden = true;
+    els.codeInputError.textContent = '';
+    els.pcInputDesc.hidden = false;
+    els.code.removeAttribute('aria-invalid');
+    els.code.removeAttribute('aria-describedby');
+}
+
+function showCodeInputError(code, enteredCode, invalidFormat = false) {
     const t = TRANSLATIONS[CURRENT_LANG];
-    if (invalidFormat) {
-        const [base, description = ''] = (t.invalid_code_format || '無効です。<br>コードのフォーマット方式は以下のとおりです:').split('<br>');
-        if (els.pcInputDesc) els.pcInputDesc.innerHTML = `<span style="color:#FF3B30;font-size:13px;font-weight:700;line-height:1.5;">${base}<br>${description}<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>`;
-        if (els.mobileInputDesc) els.mobileInputDesc.innerHTML = `<span style="color:#FF3B30;font-size:13px;font-weight:700;line-height:1.5;">${base}</span>`;
-    } else {
-        const code = getCodeAuthErrorCode({ message });
-        const text = code === '1013' ? t.msg_used : code === '1012' ? t.msg_invalid : t.msg_error;
-        const errorHtml = `<span style="color:#FF3B30;font-size:14px;font-weight:700;">${escapeHTML(text)}</span>`;
-        if (els.pcInputDesc) els.pcInputDesc.innerHTML = errorHtml;
-        if (els.mobileInputDesc) els.mobileInputDesc.innerHTML = errorHtml;
-    }
+    const separator = CURRENT_LANG === 'ja' ? '' : ' ';
+    const label = escapeHTML(t.error_title_prefix + separator + code);
+    const message = escapeHTML(errorSummary(code, code === '1013' ? t.msg_used : t.msg_invalid));
+    const [, formatHelp = ''] = t.invalid_code_format.split('<br>');
+    const guidance = invalidFormat
+        ? `<span class="code-input-format-help"><br>${escapeHTML(formatHelp)}<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>`
+        : '';
+
+    els.codeInputError.innerHTML = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer">${label}</a><br><strong>${message}</strong>${guidance}`;
+    els.codeInputError.hidden = false;
+    els.pcInputDesc.hidden = true;
+    els.pcInputDesc.innerHTML = t.modal_sub;
+    els.mobileInputDesc.innerHTML = t.modal_sub;
+    els.code.value = enteredCode;
+    els.code.setAttribute('aria-invalid', 'true');
+    els.code.setAttribute('aria-describedby', 'codeInputError');
+    els.modalCon.classList.remove('is-wide');
+    showCodeAuthPhase(els.phaseInput);
+}
+
+function showCodeCheckError(data) {
+    const t = TRANSLATIONS[CURRENT_LANG];
+    const message = data.requiresParent ? parentRequirementMessage(data) : t.msg_error;
+    const style = data.requiresParent ? 'white-space:pre-line;overflow-wrap:anywhere;' : 'font-size:14px;font-weight:700;';
+    const errorHtml = `<span style="color:#FF3B30;${style}">${escapeHTML(message)}</span>`;
+    if (els.pcInputDesc) els.pcInputDesc.innerHTML = errorHtml;
+    if (els.mobileInputDesc) els.mobileInputDesc.innerHTML = errorHtml;
     showCodeAuthPhase(els.phaseInput);
 }
 
@@ -2316,8 +2346,8 @@ async function performAuth(code, mode = 'check') {
     const isValidFormat = /^([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}|[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}|[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5})$/.test(safeCode);
     let presentation;
     const fail = async data => {
+        const errorCode = getCodeAuthErrorCode(data);
         if (mode === 'redeem') {
-            const errorCode = getCodeAuthErrorCode(data);
             if(data.requiresParent){await presentation.advance('parent-error');}
             else if (errorCode === '1011') {
                 await presentation.advance('valid');
@@ -2332,7 +2362,9 @@ async function performAuth(code, mode = 'check') {
         await presentation.advance('failed');
         await presentation.hold();
         if (thisRequestId !== currentAuthRequestId) return;
-        if (mode === 'check') {showCodeCheckError(data.message, !isValidFormat);if(data.requiresParent){const copy=parentRequirementMessage(data);[els.pcInputDesc,els.mobileInputDesc].filter(Boolean).forEach(n=>{const message=document.createElement('span');message.style.color='#FF3B30';message.style.whiteSpace='pre-line';message.style.overflowWrap='anywhere';message.textContent=copy;n.replaceChildren(message);});}} 
+        if (!data.requiresParent && (errorCode === '1012' || errorCode === '1013')) {
+            showCodeInputError(errorCode, safeCode, mode === 'check' && !isValidFormat);
+        } else if (mode === 'check') showCodeCheckError(data);
         else showCodeRedeemError(data);
     };
     els.code.disabled = true;
@@ -2340,6 +2372,7 @@ async function performAuth(code, mode = 'check') {
     els.btnPreviewRedeem.disabled = true;
     if (mode === 'redeem') currentAuthTime = getFormattedCurrentTime(CURRENT_LANG);
     try {
+        if (mode === 'check') clearCodeInputError();
         presentation = mode === 'check' ? startCodeCheckPresentation(text)
             : startPointPurchasePresentation(null, { mode: 'code-redeem', text });
         // Invalid formats receive the same visual check, without sending a request.
@@ -2383,7 +2416,7 @@ async function performAuth(code, mode = 'check') {
         console.error('Auth processing error:', error);
         if (thisRequestId === currentAuthRequestId) {
             if (presentation) await fail({ message: 'Network error' });
-            else if (mode === 'check') showCodeCheckError('Network error');
+            else if (mode === 'check') showCodeCheckError({});
             else showCodeRedeemError({ message: 'Network error' });
         }
     } finally {

@@ -4,6 +4,25 @@ html[data-theme] #activationCode {
   box-shadow: inset 0 2px 7px rgba(0, 0, 0, .26) !important;
 }
 
+/* Keep the returned input focusable as soon as the processing panel closes. */
+#phase-input:has(#codeInputError:not([hidden])) #activationCode {
+  transition-property: background-color, border-color, box-shadow, color;
+}
+
+#codeInputError {
+  color: #b42318;
+  font-size: 14px;
+}
+
+[data-theme="dark"] #codeInputError {
+  color: #ff7770;
+}
+
+#codeInputError a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .redemption-ticket-header,
 .redemption-title-mobile,
 .redemption-ticket-formats,
@@ -160,6 +179,15 @@ html[data-theme] #activationCode {
 
   #phase-input #activationCode:placeholder-shown {
     text-overflow: ellipsis;
+  }
+
+  #phase-input .phase-input-desc-pc:has(#codeInputError:not([hidden])) {
+    display: flex;
+    margin: 12px 0 16px;
+  }
+
+  .code-input-format-help {
+    display: none;
   }
 
   .redemption-ticket-formats {
