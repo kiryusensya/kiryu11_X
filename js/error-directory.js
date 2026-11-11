@@ -11,6 +11,7 @@
  };
  const lang=()=>document.documentElement.lang||'ja',T=()=>({...EN,...DICT[lang()]}),normalize=value=>String(value??'').trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
  const valid=value=>/^\d{1,100}$/.test(value),detailCode=()=>{const match=location.hash.match(/^#error-code_(\d{1,100})$/);return match?match[1]:null;};
+ const parentContentErrorCode='1014';
  const sortCodes=new Intl.Collator('en',{numeric:true,sensitivity:'base'}),cache=new Map();
  let lastRoute='',listController=null,detailController=null,listGeneration=0,detailGeneration=0;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
@@ -45,7 +46,9 @@
     for(const row of data.errors){const code=String(row.code);if(valid(code))rows.set(code,{code});}
     if(!data.hasMore)break;if(!Number.isSafeInteger(data.nextOffset)||data.nextOffset<=offset)throw Error('Invalid directory page');offset=data.nextOffset;
    }
-   if(generation!==listGeneration||language!==lang())return;const all=[...rows.values()];cache.set(language,all);renderList(all);
+   if(generation!==listGeneration||language!==lang())return;
+   if(!rows.has(parentContentErrorCode))rows.set(parentContentErrorCode,{code:parentContentErrorCode});
+   const all=[...rows.values()];cache.set(language,all);renderList(all);
   }catch(error){if(generation!==listGeneration||language!==lang())return;$('errorDirectoryStatus').textContent=T().unavailable;$('errorDirectoryRetry').hidden=false;}
  }
  async function loadDetail(code){
@@ -54,8 +57,13 @@
   try{
    const data=await api('error_search',{code},controller);
    if(generation!==detailGeneration||language!==lang()||detailCode()!==code)return;
-   if(!data.success){if(data.message!=='Error code not found')throw Error('Error search unavailable');$('errorDetailStatus').textContent=T().notFound;return;}
-   $('resultErrorMessage').textContent=data.errorMessage;$('errorDetailStatus').textContent='';
+   let message=data.errorMessage;
+   if(!data.success){
+    if(data.message!=='Error code not found')throw Error('Error search unavailable');
+    if(code===parentContentErrorCode)message=globalThis.KiryuErrorMessages?.get(code,language);
+    if(!message){$('errorDetailStatus').textContent=T().notFound;return;}
+   }
+   $('resultErrorMessage').textContent=message;$('errorDetailStatus').textContent='';
   }catch(error){if(generation!==detailGeneration||language!==lang()||detailCode()!==code)return;$('errorDetailStatus').textContent=T().unavailable;$('errorDetailRetry').hidden=false;}
   finally{if(generation===detailGeneration)busy(false);}
  }

@@ -2184,6 +2184,7 @@ function startCodeCheckPresentation(text) {
 }
 
 function getCodeAuthErrorCode(data) {
+    if (data?.requiresParent) return '1014';
     const message = String(data?.message || '').toLowerCase();
     if (message.includes('used') || message.includes('使用済')) return '1013';
     if (data?.isAlreadyOwned || message.includes('owned') || message.includes('所有')) return '1011';
@@ -2207,35 +2208,35 @@ function clearCodeInputError() {
     els.code.removeAttribute('aria-describedby');
 }
 
-function showCodeInputError(code, enteredCode, invalidFormat = false) {
+function showCodeInputError(code, enteredCode, data = {}, invalidFormat = false) {
     const t = TRANSLATIONS[CURRENT_LANG];
-    const separator = CURRENT_LANG === 'ja' ? '' : ' ';
-    const label = escapeHTML(t.error_title_prefix + separator + code);
-    const message = escapeHTML(errorSummary(code, code === '1013' ? t.msg_used : t.msg_invalid));
-    const [, formatHelp = ''] = t.invalid_code_format.split('<br>');
-    const guidance = invalidFormat
-        ? `<span class="code-input-format-help"><br>${escapeHTML(formatHelp)}<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>`
-        : '';
+    let heading = '';
+    let message = t.msg_error;
+    let detail = '';
+    if (code) {
+        const separator = CURRENT_LANG === 'ja' ? '' : ' ';
+        const label = escapeHTML(t.error_title_prefix + separator + code);
+        heading = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer">${label}</a><br>`;
+        if (code === '1014') {
+            const title = requiredParentTitle(data);
+            message = parentRequirementLead(data);
+            if (title) detail = `<br>- ${escapeHTML(title)}`;
+        } else {
+            message = errorSummary(code, code === '1013' ? t.msg_used : t.msg_invalid);
+        }
+    }
+    if (invalidFormat) {
+        const [, formatHelp = ''] = t.invalid_code_format.split('<br>');
+        detail = `<span class="code-input-format-help"><br>${escapeHTML(formatHelp)}<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>`;
+    }
 
-    els.codeInputError.innerHTML = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer">${label}</a><br><strong>${message}</strong>${guidance}`;
+    els.codeInputError.innerHTML = `${heading}<strong>${escapeHTML(message)}</strong>${detail}`;
     els.codeInputError.hidden = false;
     els.pcInputDesc.hidden = true;
-    els.pcInputDesc.innerHTML = t.modal_sub;
-    els.mobileInputDesc.innerHTML = t.modal_sub;
     els.code.value = enteredCode;
-    els.code.setAttribute('aria-invalid', 'true');
+    if (code) els.code.setAttribute('aria-invalid', 'true');
     els.code.setAttribute('aria-describedby', 'codeInputError');
     els.modalCon.classList.remove('is-wide');
-    showCodeAuthPhase(els.phaseInput);
-}
-
-function showCodeCheckError(data) {
-    const t = TRANSLATIONS[CURRENT_LANG];
-    const message = data.requiresParent ? parentRequirementMessage(data) : t.msg_error;
-    const style = data.requiresParent ? 'white-space:pre-line;overflow-wrap:anywhere;' : 'font-size:14px;font-weight:700;';
-    const errorHtml = `<span style="color:#FF3B30;${style}">${escapeHTML(message)}</span>`;
-    if (els.pcInputDesc) els.pcInputDesc.innerHTML = errorHtml;
-    if (els.mobileInputDesc) els.mobileInputDesc.innerHTML = errorHtml;
     showCodeAuthPhase(els.phaseInput);
 }
 
@@ -2257,7 +2258,11 @@ function showCodeRedeemError(data) {
         main = t.msg_invalid;
     }
     els.errorCodeText.innerHTML = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${code}</a>`;
-    if(data.requiresParent){main=parentRequirementLead(data);sub=requiredParentTitle(data)?'- '+requiredParentTitle(data):'';els.errorCodeText.textContent='PARENT_CONTENT_REQUIRED';}
+    if (code === '1014') {
+        main = parentRequirementLead(data);
+        const title = requiredParentTitle(data);
+        sub = title ? '- ' + title : '';
+    }
     els.errorMessage.textContent = data.requiresParent ? main : errorSummary(code, main);
     els.errorTime.textContent = currentAuthTime;
     els.errorSubMessage.textContent = sub;
@@ -2348,13 +2353,12 @@ async function performAuth(code, mode = 'check') {
     const fail = async data => {
         const errorCode = getCodeAuthErrorCode(data);
         if (mode === 'redeem') {
-            if(data.requiresParent){await presentation.advance('parent-error');}
-            else if (errorCode === '1011') {
+            if (errorCode === '1011') {
                 await presentation.advance('valid');
                 await presentation.advance('granting');
                 await presentation.advance('owned-error');
             } else {
-                const reason = { '1013': 'used', '1012': 'invalid', '5000': 'connection' }[errorCode] || 'connection';
+                const reason = { '1012': 'invalid', '1013': 'used', '1014': 'parent', '5000': 'connection' }[errorCode] || 'connection';
                 await presentation.advance(`${reason}-error`);
             }
             await presentation.advance('finalizing-error');
@@ -2362,10 +2366,10 @@ async function performAuth(code, mode = 'check') {
         await presentation.advance('failed');
         await presentation.hold();
         if (thisRequestId !== currentAuthRequestId) return;
-        if (!data.requiresParent && (errorCode === '1012' || errorCode === '1013')) {
-            showCodeInputError(errorCode, safeCode, mode === 'check' && !isValidFormat);
-        } else if (mode === 'check') showCodeCheckError(data);
-        else showCodeRedeemError(data);
+        const inlineCode = ['1012', '1013', '1014'].includes(errorCode) ? errorCode : null;
+        if (inlineCode || mode === 'check') {
+            showCodeInputError(inlineCode, safeCode, data, mode === 'check' && !isValidFormat);
+        } else showCodeRedeemError(data);
     };
     els.code.disabled = true;
     els.confirm.disabled = true;
@@ -2416,7 +2420,7 @@ async function performAuth(code, mode = 'check') {
         console.error('Auth processing error:', error);
         if (thisRequestId === currentAuthRequestId) {
             if (presentation) await fail({ message: 'Network error' });
-            else if (mode === 'check') showCodeCheckError({});
+            else if (mode === 'check') showCodeInputError(null, safeCode);
             else showCodeRedeemError({ message: 'Network error' });
         }
     } finally {
