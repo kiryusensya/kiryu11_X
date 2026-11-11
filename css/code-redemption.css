@@ -10,8 +10,9 @@ html[data-theme] #activationCode {
 }
 
 #codeInputError {
-  color: #b42318;
+  color: #FF3B30;
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 [data-theme="dark"] #codeInputError {
