@@ -409,7 +409,7 @@ const TRANSLATIONS={
   msg_empty_lib: "配信されていません。",
   msg_logging_in: "ログイン中", msg_signing_up: "新規作成中",
   label_store_cat: "ストア", label_available: "利用可能",
-  content_refresh: "コンテンツを更新", content_refresh_done: "更新しました。", content_refresh_error: "更新に失敗しました。もう一度お試しください。",
+  content_refresh_error: "更新に失敗しました。もう一度お試しください。",
   btn_redeem_code: "コード認証", btn_hero_download: "ダウンロード",
   status_owned: "所有済み", status_locked: "未所有",
   btn_have_code: "アクティベーションコードをお持ちですか?",
@@ -460,7 +460,7 @@ const TRANSLATIONS={
   msg_empty_lib: "No content available.",
   msg_logging_in: "Logging in", msg_signing_up: "Creating account",
   label_store_cat: "Store", label_available: "Available",
-  content_refresh: "Refresh content", content_refresh_done: "Content refreshed.", content_refresh_error: "Could not refresh content. Try again.",
+  content_refresh_error: "Could not refresh content. Try again.",
   btn_redeem_code: "Redeem Code", btn_hero_download: "DOWNLOAD",
   status_owned: "Owned", status_locked: "Not Owned",
   btn_have_code: "Do you have an Activation Code?",
@@ -511,7 +511,7 @@ const TRANSLATIONS={
   msg_empty_lib: "此处无内容。",
   msg_logging_in: "正在登录", msg_signing_up: "正在注册",
   label_store_cat: "商店", label_available: "可用",
-  content_refresh: "刷新内容", content_refresh_done: "内容已刷新。", content_refresh_error: "刷新失败，请重试。",
+  content_refresh_error: "刷新失败，请重试。",
   btn_redeem_code: "兑換代码", btn_hero_download: "下载",
   status_owned: "已拥有", status_locked: "未拥有",
   btn_have_code: "有激活代码吗？",
@@ -562,7 +562,7 @@ const TRANSLATIONS={
   msg_empty_lib: "沒有內容。",
   msg_logging_in: "正在登入中...", msg_signing_up: "正在註冊中",
   label_store_cat: "商店", label_available: "可用",
-  content_refresh: "重新整理內容", content_refresh_done: "內容已更新。", content_refresh_error: "更新失敗，請重試。",
+  content_refresh_error: "更新失敗，請重試。",
   btn_redeem_code: "兌換代碼", btn_hero_download: "下載",
   status_owned: "已擁有", status_locked: "未擁有",
   btn_have_code: "您有啟用代碼嗎？",
@@ -613,7 +613,7 @@ const TRANSLATIONS={
   msg_empty_lib: "콘텐츠가 없습니다. ",
   msg_logging_in: "로그인 중", msg_signing_up: "계정 생성 중",
   label_store_cat: "상점", label_available: "사용 가능",
-  content_refresh: "콘텐츠 새로고침", content_refresh_done: "콘텐츠를 업데이트했습니다.", content_refresh_error: "콘텐츠를 업데이트하지 못했습니다. 다시 시도해 주세요.",
+  content_refresh_error: "콘텐츠를 업데이트하지 못했습니다. 다시 시도해 주세요.",
   btn_redeem_code: "코드 교환", btn_hero_download: "다운로드",
   status_owned: "소유함", status_locked: "미소유",
   btn_have_code: "활성화 코드가 있으신가요?",
@@ -664,7 +664,7 @@ const TRANSLATIONS={
   msg_empty_lib: "Контент недоступен.",
   msg_logging_in: "Вход", msg_signing_up: "Создание",
   label_store_cat: "Магазин", label_available: "Доступно",
-  content_refresh: "Обновить контент", content_refresh_done: "Контент обновлён.", content_refresh_error: "Не удалось обновить контент. Попробуйте ещё раз.",
+  content_refresh_error: "Не удалось обновить контент. Попробуйте ещё раз.",
   btn_redeem_code: "Код активации", btn_hero_download: "Скачать",
   status_owned: "В наличии", status_locked: "Не в наличии",
   btn_have_code: "У вас есть Код активации?",
@@ -877,8 +877,8 @@ const checkBan = () => {
 };
 
 function setupEventListeners() {
-  document.querySelectorAll('[data-content-refresh]').forEach(button => {
-      button.addEventListener('click', refreshAvailableContent);
+  document.querySelectorAll('#secAvailable [data-content-refresh], #mobileStoreView [data-content-refresh]').forEach(button => {
+      window.ContentRefresh?.bind(button, refreshAvailableContent);
   });
   setListener(els.openAccount, 'click', (e) => {
     e.stopPropagation(); 
@@ -1548,10 +1548,6 @@ function updateLanguage(lang){
   document.querySelectorAll('[data-translate]').forEach(el => { 
     const k = el.getAttribute('data-translate'); 
     if(k !== 'news_content' && t[k]) el.innerHTML = t[k]; 
-  });
-  document.querySelectorAll('[data-content-refresh]').forEach(button => {
-    button.setAttribute('aria-label', t.content_refresh);
-    button.title = t.content_refresh;
   });
   const langMap = { ja: '日本語', en: 'English', zh: '简体中文', 'zh-TW': '繁體中文', ko: '한국어', ru: 'Русский' };
   if(els.currentLangLabel) els.currentLangLabel.textContent = langMap[lang] || 'Language';
@@ -2877,26 +2873,22 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
 }
 
 async function refreshAvailableContent() {
-    const buttons = Array.from(document.querySelectorAll('[data-content-refresh]'));
-    if (checkBan() || buttons.some(button => button.disabled)) return;
+    if (checkBan()) return false;
 
     const statuses = document.querySelectorAll('[data-content-refresh-status]');
     statuses.forEach(status => {
         status.removeAttribute('data-translate');
         status.textContent = '';
     });
-    buttons.forEach(button => { button.disabled = true; });
-    try {
-        const updated = await fetchAvailableContent({ preserveOnError: true });
-        if (updated === undefined) return; // A newer request is responsible for the list.
-        const key = updated ? 'content_refresh_done' : 'content_refresh_error';
+
+    const updated = await fetchAvailableContent({ preserveOnError: true });
+    if (updated === false && !currentUser?.isBanned) {
         statuses.forEach(status => {
-            status.setAttribute('data-translate', key);
-            status.textContent = TRANSLATIONS[CURRENT_LANG][key];
+            status.setAttribute('data-translate', 'content_refresh_error');
+            status.textContent = TRANSLATIONS[CURRENT_LANG].content_refresh_error;
         });
-    } finally {
-        buttons.forEach(button => { button.disabled = false; });
     }
+    return updated;
 }
 
 let availableContentRequestId = 0;

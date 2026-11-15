@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" data-theme="dark">
+<html lang="ja" data-theme="dark" data-site-surfaces>
 <head>
 <script src="/js/site-time.js?v=20261103-clock-only-3"></script>
 <script src="/js/clock-bootstrap.js?v=20261103-clock-only-3"></script>
@@ -249,10 +249,11 @@ button, input, textarea, a { font-family: var(--font-stack); }
 .spotlight-hover > * { position: relative; z-index: 1; }
 </style>
 <link rel="stylesheet" href="css/support-account.css?v=20261020-account-toggle">
-<script src="js/support-account.js?v=20261020-error-directory" defer></script>
+<script defer src="/js/content-refresh.js?v=20261115"></script>
+<script src="js/support-account.js?v=20261115-home-refresh-2" defer></script>
 <link rel="stylesheet" href="css/error-directory.css?v=20261020-directory">
 <script src="js/error-messages.js?v=20261112-error-1014" defer></script>
-<script src="js/error-directory.js?v=20261112-error-1014" defer></script>
+<script src="js/error-directory.js?v=20261115-home-refresh-2" defer></script>
 <link rel="stylesheet" href="css/site-header.css?v=20261020-mobile-header-3">
 <style id="mobileHeaderFallback">
 @media(max-width:768px){
@@ -266,6 +267,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
 </style>
 <link rel="stylesheet" href="/css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261103-light-only-4">
+<link rel="stylesheet" href="/css/page-surfaces.css?v=20261115">
 </head>
 <body class="support-brand-header" data-support-context="error">
 
@@ -354,7 +356,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
             <p id="supportNotice" class="support-notice" role="status" aria-live="polite" hidden></p>
             <div id="supportHomeView" class="support-error-home">
              <header class="error-directory-head">
-              <div class="error-directory-heading"><h1 class="page-title" id="supportHomeTitle" tabindex="-1">エラー一覧</h1><p id="errorDirectorySubtitle" class="page-sub"></p></div>
+              <div class="error-directory-heading"><div class="content-refresh-heading"><h1 class="page-title" id="supportHomeTitle" tabindex="-1">エラー一覧</h1><button type="button" class="content-refresh" id="errorRefresh" data-content-refresh aria-controls="errorDirectoryView searchResultArea" aria-label="更新"></button></div><p id="errorDirectorySubtitle" class="page-sub"></p></div>
               <form id="errorSearchForm" class="error-directory-search" role="search">
                <label for="errorCodeInput" id="errorSearchLabel">エラーコードを検索</label>
                <div class="error-search-controls"><input type="text" id="errorCodeInput" class="code-search-field" inputmode="numeric" maxlength="100" autocomplete="off" placeholder="XXXX" aria-describedby="errorSearchStatus"><button id="btnErrorCheck" type="submit" class="btn-search-code"><span id="errorSearchButtonLabel">検索</span></button></div>
@@ -371,7 +373,7 @@ button, input, textarea, a { font-family: var(--font-stack); }
              <header class="support-account-page-head"><div><h1 id="supportAccountTitle" tabindex="-1" data-support-i18n="accountTitle"></h1></div></header>
              <section id="supportAccountIdentity" class="support-profile" aria-label="Support account"></section>
             <section id="supportWorkspace" class="support-workspace" hidden>
-             <div class="support-workspace-head"><h2 data-support-i18n="accountTitle"></h2><button type="button" class="support-button secondary" id="supportRefresh" data-support-i18n="refresh"></button></div>
+             <div class="support-workspace-head"><h2 data-support-i18n="accountTitle"></h2><button type="button" class="content-refresh" id="supportRefresh" data-content-refresh aria-controls="supportPanel" aria-label="更新"></button></div>
              <div class="support-tabs" role="tablist" aria-label="Support account">
               <button type="button" id="supportTab-account" role="tab" aria-controls="supportPanel" data-view="account" data-support-i18n="profile"></button>
               <button type="button" id="supportTab-tickets" role="tab" aria-controls="supportPanel" data-view="tickets" data-support-i18n="tickets"></button>

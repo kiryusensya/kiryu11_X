@@ -14,13 +14,13 @@
   const full=v=>R.date(v,lang,zone);
   const initial=M.dayKey(Date.now());
   let selected=initial,month=initial.slice(0,7),items=[],liveItems=[],version=0,controller,frame;
-  let loaded=false;
+  let loaded=false, manualVersion=0;
   const now=()=>R.now();
   const daySeconds=()=>{const b=M.dayBounds(selected);return(b.to-b.from)/1000;};
   const calendarDate=key=>new Intl.DateTimeFormat(lang,{year:'numeric',month:'long',day:'2-digit',timeZone:'UTC'}).format(new Date(key+'T12:00:00Z'));
   view.innerHTML=`<div class="schedule-shell"><header class="schedule-heading"><h1 id="scheduleTitle" data-sc="title"></h1></header>
     <div class="schedule-settings"><label><span data-sc="language"></span><select id="scheduleLanguage"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="ru">Русский</option></select></label><label><span data-sc="timezone"></span><select id="scheduleZone"></select></label><button type="button" class="schedule-button" id="scheduleTheme" data-sc="theme"></button></div>
-    <div class="schedule-sync"><span id="scheduleClock"></span><button type="button" class="schedule-button" id="scheduleReload" data-sc="reload"></button></div>
+    <div class="schedule-sync"><span id="scheduleClock"></span><button type="button" class="content-refresh" id="scheduleReload" data-content-refresh aria-label="更新"></button></div>
     <div id="scheduleError" class="schedule-error" role="alert" hidden></div><div id="scheduleLoading" role="status" data-sc="loading" hidden></div>
     <section class="schedule-live" aria-labelledby="scheduleLiveTitle"><h2 id="scheduleLiveTitle" data-sc="liveTitle"></h2><div id="scheduleLive"></div></section>
     <div class="schedule-layout"><section class="schedule-month"><div class="schedule-month-head"><button type="button" class="schedule-button" id="schedulePrev">‹</button><h2 id="scheduleMonthTitle"></h2><button type="button" class="schedule-button" id="scheduleNext">›</button></div><div class="schedule-jump-day"><label><span data-sc="date"></span><input type="date" id="scheduleDate" min="1970-01-01" max="9998-12-31"></label><button type="button" class="schedule-button" id="scheduleToday" data-sc="today"></button></div><div class="schedule-week" id="scheduleWeek" aria-hidden="true"></div><div class="schedule-grid" id="scheduleGrid"></div></section>
@@ -32,7 +32,7 @@
     $('scheduleZone').innerHTML=`<option value="auto">${esc(t('auto'))} (${esc(R.localZone())})</option>`+zones.map(z=>`<option value="${esc(z)}">${esc(z)}</option>`).join('');$('scheduleZone').value=zoneSetting;
     $('scheduleWeek').innerHTML=Array.from({length:7},(_,i)=>`<span>${new Intl.DateTimeFormat(lang,{weekday:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,0,4+i)))}</span>`).join('');
   }
-  const theme=read('schedule_theme')||read('theme')||'dark';document.documentElement.dataset.theme=theme==='light'?'light':'dark';
+  const theme=read('schedule_theme')||read('user_theme')||read('theme')||'dark';document.documentElement.dataset.theme=theme==='light'?'light':'dark';
   localize();
   function syncURL(){const url=new URL(location.href);url.searchParams.set('lang',lang);if(zoneSetting==='auto')url.searchParams.delete('tz');else url.searchParams.set('tz',zoneSetting);history.replaceState(null,'',url.pathname+url.search+url.hash);}
   function showError(text) { $('scheduleError').textContent = text; $('scheduleError').hidden = !text; }
@@ -53,9 +53,11 @@
       offset = data.nextOffset;
     }
   }
-  async function load(resetScroll = false) {
+  async function load(resetScroll = false, manual = false) {
+    if (manualVersion && !manual && !resetScroll) return;
     controller?.abort(); controller = new AbortController();
     const current = ++version;
+    if (manual) manualVersion = current;
     $('scheduleLoading').hidden = false;
     showError('');
     try {
@@ -63,13 +65,20 @@
       if (current !== version) return;
       items = rows; liveItems = live; loaded = true;
       renderMonth(); renderDay(resetScroll); renderLive(); tick();
+      return true;
     } catch (e) {
       if (current !== version || e.name === 'AbortError') return;
       // Clear stale schedules so a failed month change cannot show the previous month's data.
-      items = []; liveItems = []; loaded = false;
-      renderMonth(); renderDay(false); renderLive();
+      if (!manual) {
+        items = []; liveItems = []; loaded = false;
+        renderMonth(); renderDay(false); renderLive();
+      }
       showError(e.message || t('error'));
-    } finally { if (current === version) $('scheduleLoading').hidden = true; }
+      return false;
+    } finally {
+      if (current === manualVersion) manualVersion = 0;
+      if (current === version) $('scheduleLoading').hidden = true;
+    }
   }
   function renderMonth() {
     const focusDate = document.activeElement?.dataset.date;
@@ -182,7 +191,7 @@
     const key = next.toISOString().slice(0, 10);
     choose(key);
   }
-  $('scheduleReload').addEventListener('click', () => load());
+  window.ContentRefresh.bind($('scheduleReload'), () => load(false, true));
   $('schedulePrev').addEventListener('click', () => changeMonth(-1));
   $('scheduleNext').addEventListener('click', () => changeMonth(1));
   $('scheduleToday').addEventListener('click', () => choose(M.dayKey(now())));
