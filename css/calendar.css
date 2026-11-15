@@ -478,15 +478,6 @@ html[data-site-surfaces] .schedule-page .schedule-live {
   scrollbar-width: thin;
 }
 
-#scheduleLive:has(.schedule-empty) {
-  display: block;
-  padding: 0;
-}
-
-#scheduleLive .schedule-empty {
-  padding: 8px 10px;
-}
-
 html[data-site-surfaces][data-theme] .schedule-page .schedule-live-item {
   display: grid;
   align-content: start;
