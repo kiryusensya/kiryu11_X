@@ -28,7 +28,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261115-language-skeleton">
+<link rel="stylesheet" href="css/style.css?v=20261115-language-controls">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
@@ -104,6 +104,10 @@
 <a class="rgl-tab active spotlight-hover" data-translate="card1_title" href="index.html">Home</a>
 <a class="rgl-tab spotlight-hover" data-translate="card3_title" href="support.html">Support</a>
 </div>
+<div class="home-clock-progress" aria-hidden="true">
+  <span class="home-wait-spinner" aria-hidden="true"></span>
+  <span class="home-clock-progress-track"></span>
+</div>
 </div>
 <div class="rgl-scroll-content" style="padding-top: 10px;">
 <div class="rgl-menu-section" id="secAvailable" style="display: block;">
@@ -112,7 +116,10 @@
   <button type="button" class="content-refresh" data-content-refresh aria-controls="sidebarAvailableList" aria-label="更新"></button>
 </div>
 <div class="content-refresh-status" data-content-refresh-status role="status"></div>
-<button class="pc-sidebar-code-auth" id="pcSidebarCodeAuth" type="button" onclick="if (checkBan()) return; openAuthModal();"><i data-lucide="tickets" aria-hidden="true"></i><span data-translate="btn_redeem_code">コード認証</span></button>
+<div class="home-language-stack home-pc-code-stack" data-home-language-region>
+  <button data-home-language-content class="pc-sidebar-code-auth" id="pcSidebarCodeAuth" type="button" onclick="if (checkBan()) return; openAuthModal();"><i data-lucide="tickets" aria-hidden="true"></i><span data-translate="btn_redeem_code">コード認証</span></button>
+  <div class="home-language-skeleton home-skeleton-control" aria-hidden="true"><span class="home-wait-spinner" aria-hidden="true"></span></div>
+</div>
 <div class="home-language-stack" data-home-language-region>
 <div class="rgl-sidebar-list" data-home-language-content id="sidebarAvailableList" aria-busy="true"></div>
 <div class="home-language-skeleton home-skeleton-list" aria-hidden="true"><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div></div>
@@ -229,10 +236,16 @@
 <div class="mobile-store-view" id="mobileStoreView">
 <div class="mobile-store-header">
 <div class="content-refresh-heading">
-  <h2 data-translate="tab_store" style="font-size: 24px; font-weight: 800; color: var(--modal-text-main); margin: 0;">ストア</h2>
+  <div class="home-language-stack home-store-title-stack" data-home-language-region>
+  <h2 data-home-language-content data-translate="tab_store" style="font-size: 24px; font-weight: 800; color: var(--modal-text-main); margin: 0;">ストア</h2>
+  <div class="home-language-skeleton home-skeleton-heading" aria-hidden="true"><span class="home-skeleton-bar"></span></div>
+</div>
   <button type="button" class="content-refresh" data-content-refresh aria-controls="mobileStoreGrid" aria-label="更新"></button>
 </div>
-<button class="mobile-store-redeem-btn" onclick="openAuthModal()"><span data-translate="btn_have_code">コードをお持ちですか</span></button>
+<div class="home-language-stack home-mobile-code-stack" data-home-language-region>
+  <button type="button" class="mobile-store-redeem-btn" onclick="openAuthModal()" data-home-language-content><span data-translate="btn_have_code">アクティベーションコードをお持ちですか?</span></button>
+  <div class="home-language-skeleton home-skeleton-control" aria-hidden="true"><span class="home-wait-spinner" aria-hidden="true"></span></div>
+</div>
 </div>
 <div class="content-refresh-status" data-content-refresh-status role="status"></div>
 <div class="home-language-stack" data-home-language-region>
@@ -338,6 +351,7 @@
 </div>
 </div>
 </div>
+<div class="home-language-status" id="homeLanguageStatus" role="status" aria-atomic="true"></div>
 <div class="home-language-error" id="homeLanguageError" role="status"></div>
 <div class="modal-overlay" id="authModal">
 <div class="modal-sheet" id="modalContainer" role="dialog" aria-modal="true">
@@ -468,7 +482,7 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261115-language-skeleton"></script>
+<script src="js/main.js?v=20261115-language-controls"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js?v=20261115-language-skeleton"></script>
 <script src="js/index-upgrade8.js?v=20261115-language-skeleton"></script>
