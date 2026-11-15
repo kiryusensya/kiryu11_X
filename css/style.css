@@ -2000,3 +2000,217 @@ html[data-home-language-loading] [data-home-language-content] {
     to { filter: brightness(1.14); }
   }
 }
+
+.home-language-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+html[data-home-language-loading] body {
+  cursor: progress;
+}
+
+html[data-home-language-loading] [data-home-wait-static] {
+  position: relative;
+}
+
+html[data-home-language-loading] [data-home-wait-control] {
+  color: transparent !important;
+}
+
+html[data-home-language-loading] [data-home-wait-control] > * {
+  visibility: hidden;
+}
+
+.home-wait-spinner,
+html[data-home-language-loading] [data-home-wait-control]::after {
+  box-sizing: border-box;
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(128, 128, 128, .3);
+  border-top-color: var(--modal-text-main, currentColor);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+html[data-home-language-loading] [data-home-wait-control]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: auto;
+  background: none;
+}
+
+.home-clock-progress {
+  display: none;
+  position: absolute;
+  inset: 6px;
+  z-index: 2;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding-inline: 12px;
+  pointer-events: none;
+}
+
+html[data-home-language-loading] :is(#homeClockTrigger, #homeCapsuleLinks) {
+  visibility: hidden;
+}
+
+html[data-home-language-loading] .home-clock-progress {
+  display: flex;
+}
+
+.home-clock-progress .home-wait-spinner {
+  flex: none;
+}
+
+.home-clock-progress-track {
+  position: relative;
+  flex: 1;
+  max-width: 128px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, .22);
+}
+
+.home-clock-progress-track::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 42%;
+  border-radius: inherit;
+  background: var(--modal-text-main, currentColor);
+  opacity: .55;
+}
+
+.home-language-stack > .home-skeleton-control {
+  align-self: stretch;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--skeleton-fill);
+}
+
+.home-pc-code-stack .home-skeleton-control {
+  margin-bottom: 8px;
+}
+
+.account-is-banned .home-pc-code-stack {
+  display: none;
+}
+
+.home-language-stack > .home-skeleton-heading {
+  align-self: center;
+}
+
+.home-skeleton-heading .home-skeleton-bar {
+  width: 92%;
+  height: .85em;
+  border-radius: 999px;
+}
+
+@media (max-width: 768px) {
+  .home-pc-code-stack {
+    display: none;
+  }
+
+  #mobileStoreView .mobile-store-header {
+    flex-flow: row wrap;
+    align-items: center !important;
+    gap: 8px;
+  }
+
+  #mobileStoreView .content-refresh-heading {
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #mobileStoreView .content-refresh {
+    width: 30px;
+    height: 32px;
+  }
+
+  #mobileStoreView .content-refresh svg,
+  #mobileStoreView .content-refresh[data-home-wait-control]::after {
+    width: 14px;
+    height: 14px;
+  }
+
+  #mobileStoreView .home-mobile-code-stack {
+    max-width: 100%;
+  }
+
+  #mobileStoreView .mobile-store-redeem-btn {
+    max-width: 100%;
+    min-height: 32px;
+    padding: 5px 9px !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 11px;
+  }
+
+  .upgrade8-page #mobileStoreView .mobile-store-header h2 {
+    font-size: clamp(22px, 6.5vw, 32px) !important;
+  }
+
+  html[data-home-language-loading]:not(.upgrade8-page) #mainContainer .rgl-brand-area {
+    position: relative;
+  }
+
+  html[data-home-language-loading]:not(.upgrade8-page) #mainContainer .rgl-brand-area::after {
+    content: '';
+    position: absolute;
+    inset-inline: 12px;
+    bottom: 1px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, currentColor, transparent)
+      0 0 / 45% 100% no-repeat rgba(128, 128, 128, .17);
+    opacity: .55;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-wait-spinner,
+  html[data-home-language-loading] [data-home-wait-control]::after {
+    animation: spin .8s linear infinite;
+  }
+
+  html[data-home-language-loading] .home-clock-progress {
+    animation: home-clock-progress-in .24s ease-out both;
+  }
+
+  .home-clock-progress-track::after {
+    animation: home-clock-progress-slide 1.25s ease-in-out infinite;
+  }
+
+  html[data-home-language-loading]:not(.upgrade8-page) #mainContainer .rgl-brand-area::after {
+    animation: home-header-progress 1.25s ease-in-out infinite;
+  }
+
+  @keyframes home-clock-progress-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes home-clock-progress-slide {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(240%); }
+  }
+
+  @keyframes home-header-progress {
+    from { opacity: .15; background-position: -60% 0; }
+    30% { opacity: .55; }
+    to { opacity: .55; background-position: 160% 0; }
+  }
+}
