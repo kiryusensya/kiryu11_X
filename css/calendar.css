@@ -1,3 +1,19 @@
+@font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Medium.woff') format('woff'); font-weight: 500; font-style: normal; }
+@font-face { font-family: 'HarmonyOS Sans'; src: url('../assets/fonts/HarmonyOS_Sans_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+@font-face { font-family: 'HarmonyOS Sans SC'; src: url('../assets/fonts/HarmonyOS_SansSC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'HarmonyOS Sans SC'; src: url('../assets/fonts/HarmonyOS_SansSC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+@font-face { font-family: 'HarmonyOS Sans TC'; src: url('../assets/fonts/HarmonyOS_SansTC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'HarmonyOS Sans TC'; src: url('../assets/fonts/HarmonyOS_SansTC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
+
+:root { --font-stack: 'HarmonyOS Sans', 'Noto Sans JP', sans-serif; }
+:root:lang(ja) { --font-stack: 'HarmonyOS Sans', 'Noto Sans JP', sans-serif; }
+:root:lang(en) { --font-stack: 'HarmonyOS Sans', sans-serif; }
+:root:lang(zh) { --font-stack: 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif; }
+:root:lang(zh-TW) { --font-stack: 'HarmonyOS Sans TC', 'Microsoft JhengHei', sans-serif; }
+:root:lang(ko) { --font-stack: 'HarmonyOS Sans', 'Noto Sans KR', sans-serif; }
+:root:lang(ru) { --font-stack: 'HarmonyOS Sans', sans-serif; }
+
 html:root[data-site-surfaces][data-theme="dark"] {
   --page-background: #101112;
   --page-panel: #191a1c;
@@ -44,7 +60,7 @@ html:root[data-site-surfaces][data-theme="light"] {
   margin: 0;
   min-height: 100vh;
   color: var(--cal-text);
-  font: 400 1rem/1.5 Inter, "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+  font: 400 1rem/1.5 var(--font-stack);
 }
 
 .schedule-page *, .schedule-page *::before, .schedule-page *::after { box-sizing: border-box; }
@@ -366,7 +382,8 @@ html[data-site-surfaces] .schedule-date.selected {
   background: var(--cal-selected);
   color: var(--cal-text);
 }
-.schedule-day-head h2, .schedule-live h2 { font-size: 1rem; overflow-wrap: anywhere; }
+.schedule-day-head h2, .schedule-live h2 { font-size: 1rem; }
+.schedule-day-head h2 { overflow-wrap: anywhere; }
 .schedule-day-count {
   flex: 0 0 auto;
   padding: 3px 8px;
@@ -420,13 +437,15 @@ html[data-site-surfaces] .schedule-page .schedule-live {
 .schedule-live-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 .schedule-live h2 {
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
 }
 
 .schedule-live h2::before {
@@ -438,6 +457,7 @@ html[data-site-surfaces] .schedule-page .schedule-live {
 }
 
 .schedule-live-count {
+  white-space: nowrap;
   padding: 2px 7px;
   border-radius: 20px;
   background: var(--cal-active-bg);
