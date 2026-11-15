@@ -1704,7 +1704,7 @@ html[data-ui-home] body {
   opacity: 1;
 }
 
-#secAvailable .content-refresh-heading > span {
+#secAvailable .home-available-label > [data-home-language-content] {
   opacity: 0.6;
 }
 
@@ -2050,12 +2050,11 @@ html[data-home-language-loading] [data-home-wait-control]::after {
 .home-clock-progress {
   display: none;
   position: absolute;
-  inset: 6px;
+  inset: 0;
   z-index: 2;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding-inline: 12px;
+  overflow: hidden;
+  border-radius: inherit;
+  background: rgba(0, 125, 255, .18);
   pointer-events: none;
 }
 
@@ -2064,32 +2063,17 @@ html[data-home-language-loading] :is(#homeClockTrigger, #homeCapsuleLinks) {
 }
 
 html[data-home-language-loading] .home-clock-progress {
-  display: flex;
+  display: block;
 }
 
-.home-clock-progress .home-wait-spinner {
-  flex: none;
-}
-
-.home-clock-progress-track {
-  position: relative;
-  flex: 1;
-  max-width: 128px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(128, 128, 128, .22);
-}
-
-.home-clock-progress-track::after {
+.home-clock-progress::after {
   content: '';
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  width: 42%;
+  width: 64%;
   border-radius: inherit;
-  background: var(--modal-text-main, currentColor);
-  opacity: .55;
+  background: var(--primary, #007dff);
 }
 
 .home-language-stack > .home-skeleton-control {
@@ -2173,8 +2157,8 @@ html[data-home-language-loading] .home-clock-progress {
     bottom: 1px;
     height: 3px;
     border-radius: 999px;
-    background: linear-gradient(90deg, transparent, currentColor, transparent)
-      0 0 / 45% 100% no-repeat rgba(128, 128, 128, .17);
+    background: linear-gradient(90deg, transparent, var(--primary, #007dff), transparent)
+      0 0 / 45% 100% no-repeat rgba(0, 125, 255, .18);
     opacity: .55;
     pointer-events: none;
   }
@@ -2190,7 +2174,7 @@ html[data-home-language-loading] .home-clock-progress {
     animation: home-clock-progress-in .24s ease-out both;
   }
 
-  .home-clock-progress-track::after {
+  .home-clock-progress::after {
     animation: home-clock-progress-slide 1.25s ease-in-out infinite;
   }
 
@@ -2205,7 +2189,7 @@ html[data-home-language-loading] .home-clock-progress {
 
   @keyframes home-clock-progress-slide {
     from { transform: translateX(-100%); }
-    to { transform: translateX(240%); }
+    to { transform: translateX(160%); }
   }
 
   @keyframes home-header-progress {
