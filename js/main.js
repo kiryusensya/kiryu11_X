@@ -242,16 +242,18 @@ function refreshContentIcons() {
 }
 
 // トークン付きで安全に fetch するためのラッパー関数
-async function safeFetch(bodyObj) {
+async function safeFetch(bodyObj, signal) {
   try {
       const startTime = Date.now();
       const response = await fetch(GAS_API_URL, {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(bodyObj)
+          body: JSON.stringify(bodyObj),
+          signal
       });
       const data = await response.json();
+      if (signal?.aborted) return { success: false };
       const endTime = Date.now();
     if (data.serverTime) {
           const latency = (endTime - startTime) / 2; // 通信の片道時間
@@ -410,6 +412,7 @@ const TRANSLATIONS={
   msg_logging_in: "ログイン中", msg_signing_up: "新規作成中",
   label_store_cat: "ストア", label_available: "利用可能",
   content_refresh_error: "更新に失敗しました。もう一度お試しください。",
+  language_load_error: "翻訳されたコンテンツを取得できませんでした。もう一度お試しください。",
   btn_redeem_code: "コード認証", btn_hero_download: "ダウンロード",
   status_owned: "所有済み", status_locked: "未所有",
   btn_have_code: "アクティベーションコードをお持ちですか?",
@@ -461,6 +464,7 @@ const TRANSLATIONS={
   msg_logging_in: "Logging in", msg_signing_up: "Creating account",
   label_store_cat: "Store", label_available: "Available",
   content_refresh_error: "Could not refresh content. Try again.",
+  language_load_error: "Could not load the translated content. Try again.",
   btn_redeem_code: "Redeem Code", btn_hero_download: "DOWNLOAD",
   status_owned: "Owned", status_locked: "Not Owned",
   btn_have_code: "Do you have an Activation Code?",
@@ -512,6 +516,7 @@ const TRANSLATIONS={
   msg_logging_in: "正在登录", msg_signing_up: "正在注册",
   label_store_cat: "商店", label_available: "可用",
   content_refresh_error: "刷新失败，请重试。",
+  language_load_error: "无法加载翻译内容，请重试。",
   btn_redeem_code: "兑換代码", btn_hero_download: "下载",
   status_owned: "已拥有", status_locked: "未拥有",
   btn_have_code: "有激活代码吗？",
@@ -563,6 +568,7 @@ const TRANSLATIONS={
   msg_logging_in: "正在登入中...", msg_signing_up: "正在註冊中",
   label_store_cat: "商店", label_available: "可用",
   content_refresh_error: "更新失敗，請重試。",
+  language_load_error: "無法載入翻譯內容，請重試。",
   btn_redeem_code: "兌換代碼", btn_hero_download: "下載",
   status_owned: "已擁有", status_locked: "未擁有",
   btn_have_code: "您有啟用代碼嗎？",
@@ -614,6 +620,7 @@ const TRANSLATIONS={
   msg_logging_in: "로그인 중", msg_signing_up: "계정 생성 중",
   label_store_cat: "상점", label_available: "사용 가능",
   content_refresh_error: "콘텐츠를 업데이트하지 못했습니다. 다시 시도해 주세요.",
+  language_load_error: "번역된 콘텐츠를 불러오지 못했습니다. 다시 시도해 주세요.",
   btn_redeem_code: "코드 교환", btn_hero_download: "다운로드",
   status_owned: "소유함", status_locked: "미소유",
   btn_have_code: "활성화 코드가 있으신가요?",
@@ -665,6 +672,7 @@ const TRANSLATIONS={
   msg_logging_in: "Вход", msg_signing_up: "Создание",
   label_store_cat: "Магазин", label_available: "Доступно",
   content_refresh_error: "Не удалось обновить контент. Попробуйте ещё раз.",
+  language_load_error: "Не удалось загрузить перевод. Попробуйте ещё раз.",
   btn_redeem_code: "Код активации", btn_hero_download: "Скачать",
   status_owned: "В наличии", status_locked: "Не в наличии",
   btn_have_code: "У вас есть Код активации?",
@@ -1490,28 +1498,15 @@ function initCustomDropdown() {
         opt.addEventListener('click', () => {
             const val = opt.getAttribute('data-value');
             
-            localStorage.setItem('user_lang', val);
-            // ★ 言語変更時に選択状態をリセットして自動選択させ直す
-            selectedHeroItem = null; 
-            updateLanguage(val);
-            if (currentUser) {
-                fetchUserHistory();
-                // fetchAvailableContent(); <- 重複呼び出しになる場合はコメントアウト推奨
-            } else {
-                fetchAvailableContent();
-            }
-
             if (opt.closest('#mobileLangMenu')) {
                 gId('mobileLangMenu').classList.remove('open');
                 els.mobileNav.classList.remove('active');
+                els.mobileMenuBtn?.focus({ preventScroll: true });
             } else {
-                const overlay = gId('langSwitchingOverlay');
-                if(overlay) overlay.style.display = 'flex';
                 els.langMenu.classList.remove('open');
-                setTimeout(() => {
-                    setTimeout(() => { if(overlay) overlay.style.display = 'none'; }, 600);
-                }, 300);
+                els.langTrigger.focus({ preventScroll: true });
             }
+            void switchHomeLanguage(val);
         });
     });
     document.addEventListener('click', (e) => { 
@@ -1523,6 +1518,99 @@ function initCustomDropdown() {
             gId('mobileLangMenu').classList.remove('open');
         }
     });
+}
+
+let homeLanguageRequest = null;
+
+function setHomeLanguageLoading(loading) {
+  document.documentElement.toggleAttribute('data-home-language-loading', loading);
+  document.querySelectorAll('[data-home-language-region]').forEach(region => {
+    if (loading) region.setAttribute('aria-busy', 'true');
+    else region.removeAttribute('aria-busy');
+    region.querySelector('[data-home-language-content]').inert = loading;
+  });
+}
+
+async function switchHomeLanguage(language) {
+  if (!Object.hasOwn(TRANSLATIONS, language) || homeLanguageRequest?.language === language) return;
+  const error = gId('homeLanguageError');
+  error.textContent = '';
+  homeLanguageRequest?.controller.abort();
+  if (language === CURRENT_LANG || currentUser?.isBanned) {
+    homeLanguageRequest = null;
+    setHomeLanguageLoading(false);
+    if (language !== CURRENT_LANG) {
+      localStorage.setItem('user_lang', language);
+      updateLanguage(language);
+    }
+    return;
+  }
+
+  const controller = new AbortController();
+  const request = { language, controller };
+  homeLanguageRequest = request;
+  const user = currentUser;
+  const hasAccount = user && user.userId !== 'GUEST';
+  const get = type => safeFetch({ type, lang: language }, controller.signal);
+  setHomeLanguageLoading(true);
+  const timeout = setTimeout(() => controller.abort(), 20000);
+
+  try {
+    const [available, history, account, applySupportLanguage] = await Promise.all([
+      get('get_available'),
+      hasAccount ? get('get_history') : null,
+      hasAccount && window.updateAccountDetailLanguage ? get('get_account_details') : null,
+      window.prepareHomeSupportLanguage?.(language, controller.signal)
+    ]);
+    if (homeLanguageRequest !== request || currentUser !== user) return;
+    if (controller.signal.aborted || !available?.success || !Array.isArray(available.items) ||
+        (hasAccount && (!history?.success || !Array.isArray(history.history))) ||
+        (hasAccount && window.updateAccountDetailLanguage &&
+            (!account?.success || !Array.isArray(account.history) || String(account.userId) !== String(user.userId)))) {
+      throw new Error('Translated content unavailable');
+    }
+
+    localStorage.setItem('user_lang', language);
+    if (history) {
+      user.history = history.history;
+      user.points = history.points || 0;
+    }
+    updateLanguage(language, account);
+    if (history) selectOwnedHeroItem();
+    // Any catalog request started in the previous language must not publish its response.
+    availableContentRequestId++;
+    historyRequestId++;
+    els.libraryListSidebar.removeAttribute('aria-busy');
+    els.availableListSidebar.removeAttribute('aria-busy');
+    gId('mobileStoreGrid')?.removeAttribute('aria-busy');
+    renderAvailableContent(available.items);
+    applySupportLanguage?.();
+  } catch {
+    if (homeLanguageRequest === request && !currentUser?.isBanned) {
+      error.textContent = TRANSLATIONS[CURRENT_LANG].language_load_error;
+    }
+  } finally {
+    clearTimeout(timeout);
+    controller.abort();
+    if (homeLanguageRequest === request) {
+      homeLanguageRequest = null;
+      setHomeLanguageLoading(false);
+    }
+  }
+}
+
+function selectOwnedHeroItem() {
+  if (selectedHeroItem && currentHeroContext !== 'owned') return;
+  const history = currentUser.history;
+  const previousCode = selectedHeroItem?.code;
+  const selected = history.find(item => item.code === previousCode) || history[0];
+  if (!selected) {
+    if (selectedHeroItem) resetHeroToDefault();
+    return;
+  }
+  updateHeroView(selected, true);
+  const index = history.indexOf(selected);
+  els.libraryListSidebar.children[index]?.classList.add('active');
 }
 
 async function logout() {
@@ -1540,7 +1628,7 @@ async function logout() {
   window.location.replace('Access.html?logout=true');
 }
 
-function updateLanguage(lang){
+function updateLanguage(lang, accountData){
   CURRENT_LANG = lang; 
   document.documentElement.lang = lang; 
   const t = TRANSLATIONS[lang]; 
@@ -1560,7 +1648,7 @@ function updateLanguage(lang){
   if(t.acc_pass_curr && gId('accCurrentPass')) gId('accCurrentPass').placeholder = t.acc_pass_curr;
   if(t.acc_pass_new && gId('accNewPass')) gId('accNewPass').placeholder = t.acc_pass_new;
   if(t.acc_pass_conf && gId('accNewPassConfirm')) gId('accNewPassConfirm').placeholder = t.acc_pass_conf;
-  if(window.updateAccountDetailLanguage) window.updateAccountDetailLanguage(lang);
+  window.updateAccountDetailLanguage?.(accountData);
   updateAccountUI();
 }
 
@@ -1657,10 +1745,12 @@ async function refreshReleasedDownloadItem(item) {
     const known = (currentUser.history || []).find(entry => String(entry.code) === String(item.code) && (entry.url || entry.actionUrl));
     if (known) { Object.assign(item, known); return true; }
     const userId = currentUser.userId;
-    if (!releasedHistoryRequest || releasedHistoryRequest.userId !== userId) {
+    const language = CURRENT_LANG;
+    if (!releasedHistoryRequest || releasedHistoryRequest.userId !== userId || releasedHistoryRequest.language !== language) {
         const request = {
             userId,
-            promise: safeFetch({ type: 'get_history', lang: CURRENT_LANG, _t: Date.now() })
+            language,
+            promise: safeFetch({ type: 'get_history', lang: language, _t: Date.now() })
         };
         releasedHistoryRequest = request;
         request.promise.finally(() => {
@@ -1668,7 +1758,7 @@ async function refreshReleasedDownloadItem(item) {
         });
     }
     const data = await releasedHistoryRequest.promise;
-    if (!currentUser || currentUser.userId !== userId || !data.success || !Array.isArray(data.history)) return false;
+    if (!currentUser || currentUser.userId !== userId || language !== CURRENT_LANG || !data.success || !Array.isArray(data.history)) return false;
     const existing = new Map((currentUser.history || []).map(entry => [String(entry.code), entry]));
     currentUser.history = data.history.map(fresh => {
         const previous = existing.get(String(fresh.code));
@@ -2873,7 +2963,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
 }
 
 async function refreshAvailableContent() {
-    if (checkBan()) return false;
+    if (homeLanguageRequest || checkBan()) return false;
 
     const statuses = document.querySelectorAll('[data-content-refresh-status]');
     statuses.forEach(status => {
@@ -2897,7 +2987,6 @@ async function fetchAvailableContent({ preserveOnError = false } = {}) {
     const userId = currentUser?.userId || null;
     const language = CURRENT_LANG;
     const list = els.availableListSidebar;
-    const t = TRANSLATIONS[CURRENT_LANG];
     const isCurrentRequest = () => requestId === availableContentRequestId && userId === (currentUser?.userId || null) && language === CURRENT_LANG;
 
     list.setAttribute('aria-busy', 'true');
@@ -2913,86 +3002,7 @@ async function fetchAvailableContent({ preserveOnError = false } = {}) {
         const loaded = d.success && Array.isArray(d.items);
         if (!loaded && preserveOnError) return false;
 
-        list.innerHTML = '';
-        if (mobileList) mobileList.innerHTML = '';
-        
-        const ownedGroups = new Set(); const ownedCodes = new Set(); const ownedTitles = new Set();
-        let hasMobileItems = false;
-        let hasItems = false; 
-        
-        if (currentUser && currentUser.history) {
-            currentUser.history.forEach(h => {
-                if (h.groupId) ownedGroups.add(h.groupId); 
-                if (h.code) ownedCodes.add(h.code);
-                if (h.title) ownedTitles.add(h.title);         
-                
-                renderMobileStoreItem(h, ownedGroups, ownedCodes, ownedTitles);
-                hasMobileItems = true;
-            });
-        }
-
-        if (loaded) {
-            const products = window.KiryuEditionStore?.groupItems(d.items) || d.items;
-            products.forEach((item, index) => {
-                const isOwned = typeof item.isOwned === 'boolean' ? item.isOwned : ((item.groupId && ownedGroups.has(item.groupId)) || (!item.groupId && ownedCodes.has(item.code)) || (item.title && ownedTitles.has(item.title)));
-                
-                if (!isOwned && item.isPurchasable !== false) {
-                    renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles);
-                    hasMobileItems = true;
-                }
-
-                if (isOwned || item.isPurchasable === false) return; 
-                
-                hasItems = true;
-                const div = document.createElement('div');
-                div.className = 'sidebar-game-item';
-                div.setAttribute('data-code', item.code);
-                if(item.isBundle) div.setAttribute('data-bundle', 'true');
-                if(item.groupId) div.setAttribute('data-group-id', item.groupId);
-                if(item.title) div.setAttribute('data-title', item.title);
-                
-                div.onclick = () => {
-                    document.querySelectorAll('.sidebar-game-item').forEach(el => el.classList.remove('active'));
-                    div.classList.add('active');
-                    updateHeroView(item, false); 
-                };
-                
-                div.innerHTML = `<div class="sidebar-game-info"><img src="${escapeHTML(item.imageUrl)}" class="sidebar-game-thumb"><div class="sidebar-game-text"><div class="sidebar-game-title">${escapeHTML(item.message || item.title)}</div></div></div>`;
-                list.appendChild(div);
-                
-                if (!selectedHeroItem && !document.querySelector('.sidebar-game-item.active') && (!currentUser || !currentUser.history.length)) {
-                    updateHeroView(item, false);
-                    div.classList.add('active');
-                }
-            });
-            if(currentHeroContext === 'available' && selectedHeroItem){
-                const product=products.find(p=>String(p.code)===String(selectedHeroItem.code)||p.editions?.some(e=>String(e.code)===String(selectedHeroItem.code)));
-                if (product) {
-                    updateHeroView(product, false);
-                    const selected = Array.from(list.children).find(row => row.dataset.code === String(product.code));
-                    selected?.classList.add('active');
-                } else {
-                    const owned = currentUser?.history?.find(h => h.groupId && h.groupId === selectedHeroItem.groupId);
-                    if (owned) updateHeroView(owned, true);
-                    else resetHeroToDefault();
-                }
-            }
-        } 
-        
-        const totalItems = (currentUser && currentUser.history ? currentUser.history.length : 0) + (hasItems ? 1 : 0); // ← 途切れていた閉じカッコ
-        if (totalItems === 0) {
-            resetHeroToDefault();
-        }
-
-        if (!hasItems) {
-             if (currentUser && currentUser.isBanned) {
-                 list.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px;">${t.msg_empty_lib || "No content"}</div>`;
-             }
-        }
-        
-        if (!hasMobileItems && mobileList) {
-             mobileList.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px; grid-column: 1 / -1; text-align:center;">${t.msg_empty_lib || "No content"}</div>`;
-        }
+        renderAvailableContent(loaded ? d.items : []);
         return loaded;
     } catch(e) {
         if (!isCurrentRequest()) return;
@@ -3008,41 +3018,122 @@ async function fetchAvailableContent({ preserveOnError = false } = {}) {
     }
 }
 
+function renderAvailableContent(items) {
+    const list = els.availableListSidebar;
+    const mobileList = gId('mobileStoreGrid');
+    const t = TRANSLATIONS[CURRENT_LANG];
+    list.innerHTML = '';
+    if (mobileList) mobileList.innerHTML = '';
+
+    const ownedGroups = new Set(); const ownedCodes = new Set(); const ownedTitles = new Set();
+    let hasMobileItems = false;
+    let hasItems = false;
+
+    if (currentUser && currentUser.history) {
+        currentUser.history.forEach(h => {
+            if (h.groupId) ownedGroups.add(h.groupId);
+            if (h.code) ownedCodes.add(h.code);
+            if (h.title) ownedTitles.add(h.title);
+
+            renderMobileStoreItem(h, ownedGroups, ownedCodes, ownedTitles);
+            hasMobileItems = true;
+        });
+    }
+
+    if (items.length || selectedHeroItem) {
+        const products = window.KiryuEditionStore?.groupItems(items) || items;
+        products.forEach(item => {
+            const isOwned = typeof item.isOwned === 'boolean' ? item.isOwned : ((item.groupId && ownedGroups.has(item.groupId)) || (!item.groupId && ownedCodes.has(item.code)) || (item.title && ownedTitles.has(item.title)));
+
+            if (!isOwned && item.isPurchasable !== false) {
+                renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles);
+                hasMobileItems = true;
+            }
+
+            if (isOwned || item.isPurchasable === false) return;
+
+            hasItems = true;
+            const div = document.createElement('div');
+            div.className = 'sidebar-game-item';
+            div.setAttribute('data-code', item.code);
+            if(item.isBundle) div.setAttribute('data-bundle', 'true');
+            if(item.groupId) div.setAttribute('data-group-id', item.groupId);
+            if(item.title) div.setAttribute('data-title', item.title);
+
+            div.onclick = () => {
+                document.querySelectorAll('.sidebar-game-item').forEach(el => el.classList.remove('active'));
+                div.classList.add('active');
+                updateHeroView(item, false);
+            };
+
+            div.innerHTML = `<div class="sidebar-game-info"><img src="${escapeHTML(item.imageUrl)}" class="sidebar-game-thumb"><div class="sidebar-game-text"><div class="sidebar-game-title">${escapeHTML(item.message || item.title)}</div></div></div>`;
+            list.appendChild(div);
+
+            if (!selectedHeroItem && !document.querySelector('.sidebar-game-item.active') && (!currentUser || !currentUser.history.length)) {
+                updateHeroView(item, false);
+                div.classList.add('active');
+            }
+        });
+        if(currentHeroContext === 'available' && selectedHeroItem){
+            const product=products.find(p=>String(p.code)===String(selectedHeroItem.code)||p.editions?.some(e=>String(e.code)===String(selectedHeroItem.code)));
+            if (product) {
+                updateHeroView(product, false);
+                const selected = Array.from(list.children).find(row => row.dataset.code === String(product.code));
+                selected?.classList.add('active');
+            } else {
+                const owned = currentUser?.history?.find(h => h.groupId && h.groupId === selectedHeroItem.groupId);
+                if (owned) updateHeroView(owned, true);
+                else resetHeroToDefault();
+            }
+        }
+    }
+
+    const totalItems = (currentUser && currentUser.history ? currentUser.history.length : 0) + (hasItems ? 1 : 0); // ← 途切れていた閉じカッコ
+    if (totalItems === 0) {
+        resetHeroToDefault();
+    }
+
+    if (!hasItems) {
+         if (currentUser && currentUser.isBanned) {
+             list.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px;">${t.msg_empty_lib || "No content"}</div>`;
+         }
+    }
+
+    if (!hasMobileItems && mobileList) {
+         mobileList.innerHTML = `<div style="padding:10px; opacity:0.5; font-size:12px; grid-column: 1 / -1; text-align:center;">${t.msg_empty_lib || "No content"}</div>`;
+    }
+}
+
+let historyRequestId = 0;
+
 async function fetchUserHistory() {
   if (!currentUser) {
       fetchAvailableContent();
       return;
   }
   const library = els.libraryListSidebar;
+  const user = currentUser;
+  const language = CURRENT_LANG;
+  const requestId = ++historyRequestId;
   library.setAttribute('aria-busy', 'true');
-  try { 
-    const data = await safeFetch({
-        type: 'get_history',
-        lang: CURRENT_LANG
-    });
-    
+  try {
+    const data = await safeFetch({ type: 'get_history', lang: language });
+    if (requestId !== historyRequestId || user !== currentUser || language !== CURRENT_LANG) return;
     if (data.success && Array.isArray(data.history)) {
       currentUser.history = data.history; 
       currentUser.points = data.points || 0;
       updateAccountUI();
       
-      if (currentUser.history.length > 0 && !selectedHeroItem) {
-            updateHeroView(currentUser.history[0], true);
-            setTimeout(() => {
-                const firstItem = els.libraryListSidebar.querySelector('.sidebar-game-item');
-                if (firstItem) {
-                    document.querySelectorAll('.sidebar-game-item').forEach(el => el.classList.remove('active'));
-                    firstItem.classList.add('active');
-                }
-            }, 50);
-      }
+      if (currentUser.history.length > 0 && !selectedHeroItem) selectOwnedHeroItem();
     } 
   } catch (e) { 
       console.error("History Fetch Error:", e);
       updateAccountUI(); 
   } finally {
-      library.removeAttribute('aria-busy');
-      await fetchAvailableContent();
+      if (requestId === historyRequestId) {
+          library.removeAttribute('aria-busy');
+          if (user === currentUser && language === CURRENT_LANG && !homeLanguageRequest) await fetchAvailableContent();
+      }
   }
 }
 
@@ -3145,15 +3236,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // 通常画面の履歴同期は30秒ごと。非表示タブでは停止する。
 setInterval(async () => {
-    if (document.hidden || !currentUser) return;
+    if (document.hidden || !currentUser || homeLanguageRequest) return;
+    const user = currentUser;
+    const language = CURRENT_LANG;
 
     try {
         const data = await safeFetch({
             type: 'get_history',
-            lang: CURRENT_LANG,
+            lang: language,
             app_tier: 'enterprise',
             _t: Date.now()
         });
+        if (user !== currentUser || language !== CURRENT_LANG || homeLanguageRequest) return;
 
         if (data.success && Array.isArray(data.history)) {
             const nextPoints = Number(data.points || 0);
