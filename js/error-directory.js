@@ -38,7 +38,8 @@
  async function loadList(force=false){
   const language=lang();if(!force&&cache.has(language)){renderList(cache.get(language));return;}
   listController?.abort();const controller=listController=new AbortController(),generation=++listGeneration;
-  $('errorDirectoryList').replaceChildren();$('errorDirectoryStatus').textContent=T().loading;$('errorDirectoryRetry').hidden=true;
+  if(!force||!cache.has(language))$('errorDirectoryList').replaceChildren();
+  $('errorDirectoryStatus').textContent=T().loading;$('errorDirectoryRetry').hidden=true;
   try{
    const rows=new Map();let offset=0;
    while(true){
@@ -46,9 +47,9 @@
     for(const row of data.errors){const code=String(row.code);if(valid(code))rows.set(code,{code});}
     if(!data.hasMore)break;if(!Number.isSafeInteger(data.nextOffset)||data.nextOffset<=offset)throw Error('Invalid directory page');offset=data.nextOffset;
    }
-   if(generation!==listGeneration||language!==lang())return;
+   if(generation!==listGeneration||language!==lang()||detailCode()||ACCOUNT_HASHES.includes(location.hash))return;
    if(!rows.has(parentContentErrorCode))rows.set(parentContentErrorCode,{code:parentContentErrorCode});
-   const all=[...rows.values()];cache.set(language,all);renderList(all);
+   const all=[...rows.values()];cache.set(language,all);renderList(all);return true;
   }catch(error){if(generation!==listGeneration||language!==lang())return;$('errorDirectoryStatus').textContent=T().unavailable;$('errorDirectoryRetry').hidden=false;}
  }
  async function loadDetail(code){
@@ -63,7 +64,7 @@
     if(code===parentContentErrorCode)message=globalThis.KiryuErrorMessages?.get(code,language);
     if(!message){$('errorDetailStatus').textContent=T().notFound;return;}
    }
-   $('resultErrorMessage').textContent=message;$('errorDetailStatus').textContent='';
+   $('resultErrorMessage').textContent=message;$('errorDetailStatus').textContent='';return true;
   }catch(error){if(generation!==detailGeneration||language!==lang()||detailCode()!==code)return;$('errorDetailStatus').textContent=T().unavailable;$('errorDetailRetry').hidden=false;}
   finally{if(generation===detailGeneration)busy(false);}
  }
@@ -91,6 +92,7 @@
   $('errorCodeInput').addEventListener('input',event=>{event.target.value=normalize(event.target.value);});
   $('errorDirectoryList').addEventListener('click',event=>{const a=event.target.closest('a[data-error-code]');if(!a||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigate('#error-code_'+a.dataset.errorCode);});
   $('errorListBack').addEventListener('click',event=>{if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();navigate('');});
+  window.ContentRefresh?.bind($('errorRefresh'),()=>{const code=detailCode();return code?loadDetail(code):loadList(true);});
   $('errorDirectoryRetry').addEventListener('click',()=>loadList(true));$('errorDetailRetry').addEventListener('click',()=>{const code=detailCode();if(code)loadDetail(code);});
   window.addEventListener('hashchange',()=>syncRoute());window.addEventListener('popstate',()=>syncRoute());document.addEventListener('supportlanguagechange',()=>syncRoute(true));syncRoute();
  });
