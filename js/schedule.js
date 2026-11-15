@@ -47,10 +47,10 @@
       </header>
       <div id="scheduleError" class="schedule-error" role="alert" hidden></div>
       <div id="scheduleLoading" class="schedule-loading" role="status" data-sc="loading" hidden></div>
-      <section class="schedule-live" aria-labelledby="scheduleLiveTitle">
+      <section class="schedule-live" aria-labelledby="scheduleLiveTitle" hidden>
         <div class="schedule-live-head">
           <h2 id="scheduleLiveTitle" data-sc="liveTitle"></h2>
-          <span id="scheduleLiveCount" class="schedule-live-count" hidden></span>
+          <span id="scheduleLiveCount" class="schedule-live-count"></span>
         </div>
         <div id="scheduleLive"></div>
       </section>
@@ -278,14 +278,13 @@
     const list = liveItems.filter(item => M.phase(item, time) === 'live');
     const panel = $('scheduleLive');
     const focused = document.activeElement?.dataset.liveId;
-    const count = $('scheduleLiveCount');
-    count.textContent = t('count', list.length);
-    count.hidden = !loaded;
+    panel.closest('section').hidden = list.length === 0;
     panel.dataset.ids = list.map(item => item.id).join(',');
     if (!list.length) {
-      panel.innerHTML = `<p class="schedule-empty">${esc(t(loaded ? 'emptyLive' : 'loadFirst'))}</p>`;
+      panel.replaceChildren();
       return;
     }
+    $('scheduleLiveCount').textContent = t('count', list.length);
     panel.innerHTML = list.map(item => `
       <button type="button" class="schedule-live-item" data-live-id="${esc(item.id)}">
         <b>${esc(item.title)}</b>
