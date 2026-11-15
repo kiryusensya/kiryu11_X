@@ -28,7 +28,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261115-language-controls">
+<link rel="stylesheet" href="css/style.css?v=20261115-clock-progress">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
@@ -69,10 +69,13 @@
 </div>
 <div class="mobile-menu-footer">
 <div style="margin-bottom: 24px; display: flex; justify-content: center;">
-<a href="terms-of-service.html" style="display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--modal-text-main); opacity: 0.5; text-decoration: none; transition: opacity 0.2s;" target="_blank">
+<div class="home-language-stack" data-home-language-region>
+<a href="terms-of-service.html" data-home-language-content style="display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--modal-text-main); opacity: 0.5; text-decoration: none; transition: opacity 0.2s;" target="_blank">
 <span data-translate="footer_terms">利用規約</span>
 <svg aria-hidden="true" class="lucide lucide-external-link" data-lucide="external-link" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
 </a>
+<div class="home-language-skeleton home-skeleton-heading" aria-hidden="true"><span class="home-skeleton-bar"></span></div>
+</div>
 </div>
 <div class="lang-trigger-sidebar" id="mobileLangTrigger">
 <span style="display:flex;align-items:center;gap:8px;"><svg aria-hidden="true" class="lucide lucide-globe" data-lucide="globe" fill="none" height="24" size="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg> <span id="mobileCurrentLangLabel">日本語</span></span>
@@ -104,15 +107,15 @@
 <a class="rgl-tab active spotlight-hover" data-translate="card1_title" href="index.html">Home</a>
 <a class="rgl-tab spotlight-hover" data-translate="card3_title" href="support.html">Support</a>
 </div>
-<div class="home-clock-progress" aria-hidden="true">
-  <span class="home-wait-spinner" aria-hidden="true"></span>
-  <span class="home-clock-progress-track"></span>
-</div>
+<div class="home-clock-progress" aria-hidden="true"></div>
 </div>
 <div class="rgl-scroll-content" style="padding-top: 10px;">
 <div class="rgl-menu-section" id="secAvailable" style="display: block;">
 <div class="rgl-menu-title content-refresh-heading">
-  <span data-translate="label_available">利用可能</span>
+  <div class="home-language-stack home-available-label" data-home-language-region>
+    <span data-home-language-content data-translate="label_available">利用可能</span>
+    <div class="home-language-skeleton home-skeleton-heading" aria-hidden="true"><span class="home-skeleton-bar"></span></div>
+  </div>
   <button type="button" class="content-refresh" data-content-refresh aria-controls="sidebarAvailableList" aria-label="更新"></button>
 </div>
 <div class="content-refresh-status" data-content-refresh-status role="status"></div>
@@ -135,10 +138,13 @@
 </div>
 <div class="rgl-bottom-controls">
 <div style="margin-bottom: 16px; display: flex; justify-content: center;">
-<a href="terms-of-service.html" onmouseout="this.style.opacity='0.5'" onmouseover="this.style.opacity='1'" style="display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--sidebar-text); opacity: 0.5; text-decoration: none; transition: opacity 0.2s;" target="_blank">
+<div class="home-language-stack" data-home-language-region>
+<a href="terms-of-service.html" data-home-language-content onmouseout="this.style.opacity='0.5'" onmouseover="this.style.opacity='1'" style="display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--sidebar-text); opacity: 0.5; text-decoration: none; transition: opacity 0.2s;" target="_blank">
 <span data-translate="footer_terms">利用規約</span>
 <svg aria-hidden="true" class="lucide lucide-external-link" data-lucide="external-link" fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="12" xmlns="http://www.w3.org/2000/svg"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
 </a>
+<div class="home-language-skeleton home-skeleton-heading" aria-hidden="true"><span class="home-skeleton-bar"></span></div>
+</div>
 </div>
 <div style="position:relative;">
 <button class="lang-trigger-sidebar" id="langTrigger">
