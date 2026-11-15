@@ -2015,13 +2015,14 @@ html[data-home-language-loading] body {
 }
 
 .home-clock-progress {
+  --home-capsule-clear-width: calc(var(--home-language-progress, 0) * 100%);
   display: none;
   position: absolute;
   inset: 0;
   z-index: 2;
   overflow: hidden;
+  padding: inherit;
   border-radius: inherit;
-  background: rgba(0, 125, 255, .18);
   pointer-events: none;
 }
 
@@ -2033,25 +2034,21 @@ html[data-home-language-loading] .home-clock-progress {
   display: block;
 }
 
-.home-clock-progress::before,
-.home-clock-progress::after {
-  content: '';
+.home-capsule-preview {
   position: absolute;
-  border-radius: inherit;
-}
-
-.home-clock-progress::before {
-  inset: -8px;
-  background: linear-gradient(90deg, #005fc8, #4cafff 55%, #006bdf);
-  filter: blur(10px);
-  opacity: .55;
-}
-
-.home-clock-progress::after {
   inset: 0;
-  background: linear-gradient(90deg, #0069df, var(--primary, #007dff) 90%, rgba(0, 125, 255, .25));
-  transform: scaleX(var(--home-language-progress, 0));
-  transform-origin: left center;
+  display: flex;
+  gap: 4px;
+  padding: inherit;
+}
+
+.home-capsule-preview-blurred {
+  filter: blur(5px);
+  clip-path: inset(0 0 0 var(--home-capsule-clear-width));
+}
+
+.home-capsule-preview-clear {
+  clip-path: inset(0 calc(100% - var(--home-capsule-clear-width)) 0 0);
 }
 
 .home-language-stack > .home-skeleton-control {
@@ -2135,23 +2132,6 @@ html[data-home-language-loading] .home-clock-progress {
   .upgrade8-page #mobileStoreView .mobile-store-header h2 {
     font-size: clamp(22px, 6.5vw, 32px) !important;
   }
-
-  html[data-home-language-loading]:not(.upgrade8-page) #mainContainer .rgl-brand-area {
-    position: relative;
-  }
-
-  html[data-home-language-loading]:not(.upgrade8-page) #mainContainer .rgl-brand-area::after {
-    content: '';
-    position: absolute;
-    inset-inline: 12px;
-    bottom: 1px;
-    height: 3px;
-    border-radius: 999px;
-    background: linear-gradient(var(--primary, #007dff), var(--primary, #007dff))
-      left / calc(var(--home-language-progress, 0) * 100%) 100% no-repeat rgba(0, 125, 255, .18);
-    opacity: .55;
-    pointer-events: none;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2159,12 +2139,8 @@ html[data-home-language-loading] .home-clock-progress {
     animation: home-clock-progress-in .24s ease-out both;
   }
 
-  .home-clock-progress::after {
-    transition: transform .28s ease-out;
-  }
-
-  html[data-home-language-loading]:not(.upgrade8-page) #mainContainer .rgl-brand-area::after {
-    transition: background-size .28s ease-out;
+  .home-capsule-preview {
+    transition: clip-path .28s ease-out;
   }
 
   @keyframes home-clock-progress-in {
