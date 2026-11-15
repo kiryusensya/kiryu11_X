@@ -17,9 +17,10 @@
     if (!group || !status || !release) return;
     const buttons = group.querySelectorAll('[data-layout]');
     const copy = () => labels[document.documentElement.lang] || labels.en;
+    const displayedLayout = () => document.documentElement.classList.contains('upgrade8-page') ? 'cards' : 'dashboard';
 
     function render() {
-      const selected = release.getLayout();
+      const selected = displayedLayout();
       group.setAttribute('aria-label', copy().group);
       for (const button of buttons) {
         button.textContent = copy()[button.dataset.layout];
@@ -31,7 +32,7 @@
     for (const button of buttons) {
       button.addEventListener('click', () => {
         const layout = button.dataset.layout;
-        if (layout === release.getLayout()) return;
+        if (layout === displayedLayout()) return;
         try {
           release.setLayout(layout);
         } catch {
