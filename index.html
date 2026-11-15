@@ -28,7 +28,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261115-clock-progress">
+<link rel="stylesheet" href="css/style.css?v=20261115-auth-progress">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
@@ -121,7 +121,7 @@
 <div class="content-refresh-status" data-content-refresh-status role="status"></div>
 <div class="home-language-stack home-pc-code-stack" data-home-language-region>
   <button data-home-language-content class="pc-sidebar-code-auth" id="pcSidebarCodeAuth" type="button" onclick="if (checkBan()) return; openAuthModal();"><i data-lucide="tickets" aria-hidden="true"></i><span data-translate="btn_redeem_code">コード認証</span></button>
-  <div class="home-language-skeleton home-skeleton-control" aria-hidden="true"><span class="home-wait-spinner" aria-hidden="true"></span></div>
+  <div class="home-language-skeleton home-skeleton-control" aria-hidden="true"></div>
 </div>
 <div class="home-language-stack" data-home-language-region>
 <div class="rgl-sidebar-list" data-home-language-content id="sidebarAvailableList" aria-busy="true"></div>
@@ -129,7 +129,10 @@
 </div>
 </div>
 <div class="rgl-menu-section" id="secLibrary" style="display:none;">
-<div class="rgl-menu-title" data-translate="label_library">ライブラリ</div>
+<div class="home-language-stack home-library-label" data-home-language-region>
+  <div class="rgl-menu-title" data-home-language-content data-translate="label_library">ライブラリ</div>
+  <div class="home-language-skeleton home-skeleton-heading" aria-hidden="true"><span class="home-skeleton-bar"></span></div>
+</div>
 <div class="home-language-stack" data-home-language-region>
 <div class="rgl-sidebar-list" data-home-language-content id="sidebarLibraryList" aria-busy="true"></div>
 <div class="home-language-skeleton home-skeleton-list" aria-hidden="true"><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div></div>
@@ -206,7 +209,7 @@
 </div>
 </nav>
 <section class="account-page-view" id="accountPageView"><div class="home-language-stack" data-home-language-region>
-<div class="account-shell" data-home-language-content><header class="account-head"><div><h1 class="account-title" data-ai="title">アカウント詳細</h1><button type="button" class="content-refresh" id="accountRefresh" data-content-refresh aria-controls="accountPageView" aria-label="更新"></button></div>
+<div class="account-shell" data-home-language-content><header class="account-head"><div><h1 class="account-title" data-ai="title">アカウント詳細</h1></div>
 <div class="account-layout-toggle" id="accountLayoutToggle" role="group" aria-label="表示形式">
   <button type="button" data-layout="dashboard" aria-pressed="true">ダッシュボード型</button>
   <button type="button" data-layout="cards" aria-pressed="false">カード型</button>
@@ -250,7 +253,7 @@
 </div>
 <div class="home-language-stack home-mobile-code-stack" data-home-language-region>
   <button type="button" class="mobile-store-redeem-btn" onclick="openAuthModal()" data-home-language-content><span data-translate="btn_have_code">アクティベーションコードをお持ちですか?</span></button>
-  <div class="home-language-skeleton home-skeleton-control" aria-hidden="true"><span class="home-wait-spinner" aria-hidden="true"></span></div>
+  <div class="home-language-skeleton home-skeleton-control" aria-hidden="true"></div>
 </div>
 </div>
 <div class="content-refresh-status" data-content-refresh-status role="status"></div>
@@ -488,10 +491,10 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261115-language-controls"></script>
+<script src="js/main.js?v=20261115-auth-progress"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
-<script src="js/account-page.js?v=20261115-language-skeleton"></script>
-<script src="js/index-upgrade8.js?v=20261115-language-skeleton"></script>
+<script src="js/account-page.js?v=20261115-auth-progress"></script>
+<script src="js/index-upgrade8.js?v=20261115-auth-progress"></script>
 <script src="js/theme-upgrade.js?v=20261115-home-refresh-1"></script></body>
 </html>
 
