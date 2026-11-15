@@ -170,7 +170,13 @@ const ICONS={"plane":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"cur
         body: JSON.stringify({ type: 'get_account_details', lang: 'ja' })
       });
       const session = await response.json();
-      if (session.success) window.location.replace(getRedirectTarget());
+      if (!session.success) return;
+      const target = new URL(getRedirectTarget(), window.location.href);
+      const isCalendar = target.origin === window.location.origin &&
+        ['/calender', '/calender.html'].includes(target.pathname);
+      // 管理者セッションのみの場合は、カレンダー用の一般アカウントでログインできるようにする。
+      if (session.isAdmin && isCalendar) return;
+      window.location.replace(getRedirectTarget());
     } catch {}
   })();
 
