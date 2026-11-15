@@ -2014,39 +2014,6 @@ html[data-home-language-loading] body {
   cursor: progress;
 }
 
-html[data-home-language-loading] [data-home-wait-static] {
-  position: relative;
-}
-
-html[data-home-language-loading] [data-home-wait-control] {
-  color: transparent !important;
-}
-
-html[data-home-language-loading] [data-home-wait-control] > * {
-  visibility: hidden;
-}
-
-.home-wait-spinner,
-html[data-home-language-loading] [data-home-wait-control]::after {
-  box-sizing: border-box;
-  display: block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(128, 128, 128, .3);
-  border-top-color: var(--modal-text-main, currentColor);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-html[data-home-language-loading] [data-home-wait-control]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  margin: auto;
-  background: none;
-}
-
 .home-clock-progress {
   display: none;
   position: absolute;
@@ -2066,19 +2033,29 @@ html[data-home-language-loading] .home-clock-progress {
   display: block;
 }
 
+.home-clock-progress::before,
 .home-clock-progress::after {
   content: '';
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 64%;
   border-radius: inherit;
-  background: var(--primary, #007dff);
+}
+
+.home-clock-progress::before {
+  inset: -8px;
+  background: linear-gradient(90deg, #005fc8, #4cafff 55%, #006bdf);
+  filter: blur(10px);
+  opacity: .55;
+}
+
+.home-clock-progress::after {
+  inset: 0;
+  background: linear-gradient(90deg, #0069df, var(--primary, #007dff) 90%, rgba(0, 125, 255, .25));
+  transform: scaleX(var(--home-language-progress, 0));
+  transform-origin: left center;
 }
 
 .home-language-stack > .home-skeleton-control {
   align-self: stretch;
-  place-items: center;
   border-radius: 999px;
   background: var(--skeleton-fill);
 }
@@ -2099,6 +2076,20 @@ html[data-home-language-loading] .home-clock-progress {
   width: 92%;
   height: .85em;
   border-radius: 999px;
+}
+
+.home-library-label > .home-skeleton-heading {
+  align-self: start;
+  margin-top: 6px;
+}
+
+#sidebarLibraryList:not(:has(> .sidebar-game-item:nth-child(2))) + .home-skeleton-list > :nth-child(2),
+#sidebarLibraryList:not(:has(> .sidebar-game-item:nth-child(3))) + .home-skeleton-list > :nth-child(3) {
+  display: none;
+}
+
+#phase-input:has(#codeInputError:not([hidden])) :is(#mobileInputDesc, .redemption-ticket-formats) {
+  display: none;
 }
 
 @media (max-width: 768px) {
@@ -2123,8 +2114,7 @@ html[data-home-language-loading] .home-clock-progress {
     height: 32px;
   }
 
-  #mobileStoreView .content-refresh svg,
-  #mobileStoreView .content-refresh[data-home-wait-control]::after {
+  #mobileStoreView .content-refresh svg {
     width: 14px;
     height: 14px;
   }
@@ -2157,29 +2147,24 @@ html[data-home-language-loading] .home-clock-progress {
     bottom: 1px;
     height: 3px;
     border-radius: 999px;
-    background: linear-gradient(90deg, transparent, var(--primary, #007dff), transparent)
-      0 0 / 45% 100% no-repeat rgba(0, 125, 255, .18);
+    background: linear-gradient(var(--primary, #007dff), var(--primary, #007dff))
+      left / calc(var(--home-language-progress, 0) * 100%) 100% no-repeat rgba(0, 125, 255, .18);
     opacity: .55;
     pointer-events: none;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .home-wait-spinner,
-  html[data-home-language-loading] [data-home-wait-control]::after {
-    animation: spin .8s linear infinite;
-  }
-
   html[data-home-language-loading] .home-clock-progress {
     animation: home-clock-progress-in .24s ease-out both;
   }
 
   .home-clock-progress::after {
-    animation: home-clock-progress-slide 1.25s ease-in-out infinite;
+    transition: transform .28s ease-out;
   }
 
   html[data-home-language-loading]:not(.upgrade8-page) #mainContainer .rgl-brand-area::after {
-    animation: home-header-progress 1.25s ease-in-out infinite;
+    transition: background-size .28s ease-out;
   }
 
   @keyframes home-clock-progress-in {
@@ -2187,14 +2172,4 @@ html[data-home-language-loading] .home-clock-progress {
     to { opacity: 1; }
   }
 
-  @keyframes home-clock-progress-slide {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(160%); }
-  }
-
-  @keyframes home-header-progress {
-    from { opacity: .15; background-position: -60% 0; }
-    30% { opacity: .55; }
-    to { opacity: .55; background-position: 160% 0; }
-  }
 }
