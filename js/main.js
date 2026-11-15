@@ -1584,6 +1584,13 @@ async function switchHomeLanguage(language) {
   const get = type => safeFetch({ type, lang: language }, controller.signal);
   const progress = document.documentElement.style;
   progress.setProperty('--home-language-progress', '0');
+  const capsule = gId('homeTimeCapsule');
+  capsule?.querySelectorAll('[data-home-capsule-label]').forEach(label => {
+    const key = label.dataset.homeCapsuleLabel;
+    const tab = capsule.querySelector(`#homeCapsuleLinks [data-translate="${key}"]`);
+    label.textContent = TRANSLATIONS[language][key];
+    label.classList.toggle('active', Boolean(tab?.classList.contains('active')));
+  });
   setHomeLanguageLoading(true);
   const timeout = setTimeout(() => controller.abort(), 20000);
 
