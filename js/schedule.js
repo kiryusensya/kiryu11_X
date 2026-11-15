@@ -23,20 +23,28 @@
   view.innerHTML = `
     <div class="schedule-shell">
       <header class="schedule-heading">
-        <div>
-          <a class="schedule-home" href="/" data-sc="home"></a>
-          <h1 id="scheduleTitle" data-sc="title"></h1>
-        </div>
-        <div class="schedule-sync">
-          <span id="scheduleClock"></span>
-          <button type="button" class="content-refresh" id="scheduleReload" data-content-refresh aria-label="更新"></button>
+        <div class="schedule-masthead">
+          <div>
+            <a class="schedule-home" href="/" data-sc="home"></a>
+            <h1 id="scheduleTitle" data-sc="title"></h1>
+            <div class="schedule-sync" id="scheduleClock">
+              <span id="scheduleClockTime"></span>
+              <span id="scheduleClockZone"></span>
+            </div>
+          </div>
+          <div class="schedule-actions">
+            <button type="button" class="content-refresh schedule-button" id="scheduleReload" data-content-refresh aria-label="更新"></button>
+            <details class="schedule-settings" id="scheduleSettings">
+              <summary class="schedule-button" data-sc="displaySettings"></summary>
+              <div class="schedule-settings-panel">
+                <label><span data-sc="language"></span><select id="scheduleLanguage"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="ru">Русский</option></select></label>
+                <label><span data-sc="timezone"></span><select id="scheduleZone"></select></label>
+                <button type="button" class="schedule-button" id="scheduleTheme" data-sc="theme"></button>
+              </div>
+            </details>
+          </div>
         </div>
       </header>
-      <div class="schedule-settings">
-        <label><span data-sc="language"></span><select id="scheduleLanguage"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="ru">Русский</option></select></label>
-        <label><span data-sc="timezone"></span><select id="scheduleZone"></select></label>
-        <button type="button" class="schedule-button" id="scheduleTheme" data-sc="theme"></button>
-      </div>
       <div id="scheduleError" class="schedule-error" role="alert" hidden></div>
       <div id="scheduleLoading" class="schedule-loading" role="status" data-sc="loading" hidden></div>
       <div class="schedule-layout">
@@ -49,29 +57,36 @@
               <button type="button" class="schedule-button" id="scheduleNext">›</button>
             </div>
           </div>
-          <div class="schedule-jump-day"><label><span data-sc="date"></span><input type="date" id="scheduleDate" min="1970-01-01" max="9998-12-31"></label></div>
-          <div class="schedule-week" id="scheduleWeek" aria-hidden="true"></div>
-          <div class="schedule-grid" id="scheduleGrid"></div>
+          <div class="schedule-calendar">
+            <div class="schedule-week" id="scheduleWeek" aria-hidden="true"></div>
+            <div class="schedule-grid" id="scheduleGrid"></div>
+          </div>
+          <div class="schedule-month-footer">
+            <div class="schedule-legend"><span data-sc="event"></span><span data-sc="todo"></span></div>
+            <label class="schedule-jump-day"><span data-sc="date"></span><input type="date" id="scheduleDate" min="1970-01-01" max="9998-12-31"></label>
+          </div>
         </section>
-        <section class="schedule-day" aria-labelledby="scheduleDayTitle">
-          <div class="schedule-day-head"><h2 id="scheduleDayTitle"></h2><span id="scheduleDayCount" class="schedule-day-count"></span></div>
-          <div id="scheduleAgenda" class="schedule-agenda"></div>
-          <details class="schedule-timeline-section" id="scheduleTimelineSection">
-            <summary data-sc="timeline"></summary>
-            <div class="schedule-timeline-toolbar">
-              <label><span data-sc="scale"></span><select id="scheduleZoom"><option value="hour" data-sc="hour" selected></option><option value="minute" data-sc="minute"></option><option value="second" data-sc="second"></option></select></label>
-              <label><span data-sc="time"></span><input id="scheduleTime" type="time" step="1" value="09:00:00"></label>
-              <button type="button" class="schedule-button" id="scheduleGo" data-sc="go"></button>
-              <button type="button" class="schedule-button" id="scheduleNow" data-sc="now"></button>
-            </div>
-            <div class="schedule-timeline" id="scheduleTimeline" tabindex="0" role="region"><div class="schedule-timeline-canvas" id="scheduleCanvas"></div></div>
-          </details>
-        </section>
+        <div class="schedule-sidebar">
+          <section class="schedule-day" aria-labelledby="scheduleDayTitle">
+            <div class="schedule-day-head"><h2 id="scheduleDayTitle"></h2><span id="scheduleDayCount" class="schedule-day-count"></span></div>
+            <div id="scheduleAgenda" class="schedule-agenda"></div>
+            <details class="schedule-timeline-section" id="scheduleTimelineSection">
+              <summary data-sc="timeline"></summary>
+              <div class="schedule-timeline-toolbar">
+                <label><span data-sc="scale"></span><select id="scheduleZoom"><option value="hour" data-sc="hour" selected></option><option value="minute" data-sc="minute"></option><option value="second" data-sc="second"></option></select></label>
+                <label><span data-sc="time"></span><input id="scheduleTime" type="time" step="1" value="09:00:00"></label>
+                <button type="button" class="schedule-button" id="scheduleGo" data-sc="go"></button>
+                <button type="button" class="schedule-button" id="scheduleNow" data-sc="now"></button>
+              </div>
+              <div class="schedule-timeline" id="scheduleTimeline" tabindex="0" role="region"><div class="schedule-timeline-canvas" id="scheduleCanvas"></div></div>
+            </details>
+          </section>
+          <section class="schedule-live" aria-labelledby="scheduleLiveTitle" hidden>
+            <h2 id="scheduleLiveTitle" data-sc="liveTitle"></h2>
+            <div id="scheduleLive"></div>
+          </section>
+        </div>
       </div>
-      <section class="schedule-live" aria-labelledby="scheduleLiveTitle" hidden>
-        <h2 id="scheduleLiveTitle" data-sc="liveTitle"></h2>
-        <div id="scheduleLive"></div>
-      </section>
     </div>`;
   function localize(){
     document.documentElement.lang=lang;document.title=t('title')+' | kiryu11 X';I.apply(view,lang);$('scheduleLanguage').value=lang;
@@ -166,7 +181,8 @@
     $('scheduleMonthTitle').textContent = new Intl.DateTimeFormat(lang,{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(`${month}-01T12:00:00Z`));
     $('scheduleDate').value = selected;
     const today = M.dayKey(now());
-    const cells = Array(new Date(Date.UTC(y, m - 1, 1)).getUTCDay()).fill('<span class="schedule-blank"></span>');
+    const blank = '<span class="schedule-blank" aria-hidden="true"></span>';
+    const cells = Array(new Date(Date.UTC(y, m - 1, 1)).getUTCDay()).fill(blank);
     for (let d = 1; d <= days; d++) {
       const key = `${month}-${M.pad(d)}`;
       const rows = items.filter(item => M.overlapsDay(item, key));
@@ -181,7 +197,8 @@
         ${rows.length ? `<span class="schedule-compact-count" aria-hidden="true">${new Intl.NumberFormat(lang).format(rows.length)}</span>` : ''}
       </button>`);
     }
-    $('scheduleGrid').innerHTML = cells.join('');
+    const remaining = (7 - cells.length % 7) % 7;
+    $('scheduleGrid').innerHTML = cells.concat(Array(remaining).fill(blank)).join('');
     if (focusDate) $('scheduleGrid').querySelector(`[data-date="${focusDate}"]`)?.focus({ preventScroll: true });
     $('schedulePrev').disabled = month <= '1970-01'; $('scheduleNext').disabled = month >= '9998-12';
   }
@@ -190,9 +207,16 @@
     const category = I.categoryText(lang, item.category);
     return category ? kind + ' · ' + category : kind;
   }
+  function agendaTime(value) {
+    const instant = Date.parse(value);
+    if (M.dayKey(instant) === selected) return M.clock(instant);
+    return new Intl.DateTimeFormat(lang, {
+      timeZone: zone, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+    }).format(instant);
+  }
   function eventCard(item) {
     const state = M.phase(item, now());
-    return `<article class="schedule-item" id="schedule-item-${esc(item.id)}" tabindex="-1" data-item="${esc(item.id)}" data-kind="${item.kind === 'todo' ? 'todo' : 'event'}" data-phase="${state}"><div class="schedule-item-head"><span class="schedule-kind">${esc((item.kind === 'todo' ? '☑ ' : '● ') + kindLabel(item))}</span><span class="schedule-status" data-status="${esc(item.id)}">${labels[state]}</span></div><h3>${esc(item.title)}</h3><p class="schedule-item-time">${esc(full(item.starts_at))}<br>– ${esc(full(item.ends_at))}</p><p class="schedule-countdown" data-countdown="${esc(item.id)}"></p>${item.location ? `<p>${esc(t('place',item.location))}</p>` : ''}${item.description ? `<p class="schedule-description">${esc(item.description)}</p>` : ''}</article>`;
+    return `<article class="schedule-item" id="schedule-item-${esc(item.id)}" tabindex="-1" data-item="${esc(item.id)}" data-kind="${item.kind === 'todo' ? 'todo' : 'event'}" data-phase="${state}"><div class="schedule-item-head"><span class="schedule-kind">${esc(kindLabel(item))}</span><span class="schedule-status" data-status="${esc(item.id)}">${labels[state]}</span></div><h3>${esc(item.title)}</h3><p class="schedule-item-time"><time datetime="${esc(item.starts_at)}" title="${esc(full(item.starts_at))}">${esc(agendaTime(item.starts_at))}</time> <span aria-hidden="true">–</span> <time datetime="${esc(item.ends_at)}" title="${esc(full(item.ends_at))}">${esc(agendaTime(item.ends_at))}</time></p><p class="schedule-countdown" data-countdown="${esc(item.id)}"></p>${item.location ? `<p>${esc(t('place',item.location))}</p>` : ''}${item.description ? `<p class="schedule-description">${esc(item.description)}</p>` : ''}</article>`;
   }
   function renderDay(resetScroll) {
     const rows = items.filter(x => M.overlapsDay(x, selected));
@@ -256,7 +280,12 @@
     const time = now(), list = liveItems.concat(items.filter(x => !liveItems.some(y => x.id === y.id)));
     const active = list.filter(x => M.phase(x, time) === 'live');
     if ($('scheduleLive').dataset.ids !== active.map(x => x.id).join(',')) { liveItems = list; renderLive(); }
-    $('scheduleClock').textContent = `${t(R.isSynced()?'synced':'unsynced')} · ${full(time)} (${zone})`;
+    const synchronized = R.isSynced();
+    const clock = $('scheduleClock');
+    clock.dataset.synchronized = String(synchronized);
+    clock.title = t(synchronized ? 'synced' : 'unsynced') + ' · ' + full(time);
+    $('scheduleClockTime').textContent = M.clock(time);
+    $('scheduleClockZone').textContent = zone;
     for (const item of list) {
       const state = M.phase(item, time), start = Date.parse(item.starts_at), end = Date.parse(item.ends_at);
       const row = $(`schedule-item-${item.id}`);
@@ -292,6 +321,17 @@
   }
   window.ContentRefresh.bind($('scheduleReload'), () => load(false, true));
   $('scheduleRetry').addEventListener('click', () => load(true));
+  const settings = $('scheduleSettings');
+  document.addEventListener('click', event => {
+    if (settings.open && !settings.contains(event.target)) settings.open = false;
+  });
+  settings.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && settings.open) {
+      event.preventDefault();
+      settings.open = false;
+      settings.querySelector('summary').focus();
+    }
+  });
   $('scheduleTimelineSection').addEventListener('toggle', () => {
     if ($('scheduleTimelineSection').open) renderTimeline(true, items.filter(item => M.overlapsDay(item, selected)));
   });
