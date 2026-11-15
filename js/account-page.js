@@ -27,21 +27,38 @@ function date(v){
  return`${parts.year}-${parts.month}-${parts.day} ${time}`;
 }
 const siteLogout=()=>((typeof TRANSLATIONS!=='undefined'&&(TRANSLATIONS[lang()]||TRANSLATIONS.ja).btn_logout)||'');
-window.updateAccountDetailLanguage=()=>{
-window.refreshAccountData = (realtime => load(realtime));
-const t=T();document.querySelectorAll('[data-ai]').forEach(e=>e.textContent=(e.dataset.ai==='logout'?siteLogout():t[e.dataset.ai])||e.textContent);if(document.body.classList.contains('account-page-active'))document.title=t.page;if(cache)render(cache);if(document.body.classList.contains('account-page-active'))load(true)};
-function render(d){cache=d;const t=T(),e=d.email||'-',id=d.userId||'-',b=!!d.isBanned,h=Array.isArray(d.history)?d.history:[];const permanent=b&&(d.isPermanent||(!isNaN(new Date(d.bannedUntil))&&new Date(d.bannedUntil).getUTCFullYear()>=2099));const status=b?(permanent?t.permanent:(d.bannedUntil?t.until(date(d.bannedUntil)):t.restricted)):t.normal;document.body.classList.toggle('account-is-banned',b);const banTitle=$('accountBanTitle'),banPeriod=$('accountBanPeriod'),banLogoutText=$('accountBanLogoutText');if(banTitle)banTitle.textContent=t.banHero;if(banPeriod)banPeriod.textContent=`${t.periodLabel}: ${permanent?t.permanent:(d.bannedUntil?date(d.bannedUntil):t.restricted)}`;if(banLogoutText)banLogoutText.textContent=siteLogout();$('accountEmail').textContent=e;$('accountUserId').textContent=`ID: ${id}`;$('accountAvatar').textContent=(e[0]||'U').toUpperCase();$('accountPoints').textContent=Number(d.points||0).toLocaleString();$('accountTier').textContent=(d.tier||'standard').toUpperCase();$('accountStatus').textContent=status;$('accountStatus').className=`account-badge ${b?'danger':'ok'}`;$('infoEmail').textContent=e;$('infoId').textContent=id;$('infoTier').textContent=d.tier||'standard';$('infoStatus').textContent=status;$('historyCount').textContent=t.count(h.length);$('accountHistory').innerHTML=h.length?h.map(x=>`<div class="account-history-item"><div class="account-history-icon"><i data-lucide="${esc(x.icon||'history')}"></i></div><div><div class="account-history-title">${esc(x.title||t.content)}</div><div class="account-muted">${esc(x.code||'')}</div></div><div class="account-history-date">${date(x.date)}</div></div>`).join(''):`<div class="account-muted">${t.empty}</div>`;lucide.createIcons()}
+window.refreshAccountData = realtime => load(realtime);
+window.updateAccountDetailLanguage = data => {
+ const t=T(), active=document.body.classList.contains('account-page-active');
+ document.querySelectorAll('[data-ai]').forEach(e=>{
+  e.textContent=(e.dataset.ai==='logout'?siteLogout():t[e.dataset.ai])||e.textContent;
+ });
+ if(active)document.title=t.page;
+ if(data){
+  accountDataVersion++;
+  render(data);
+  $('accountError').style.display='none';
+ }else if(cache){
+  render(cache);
+ }
+};
+function render(d){cache=d;const t=T(),e=d.email||'-',id=d.userId||'-',b=!!d.isBanned,h=Array.isArray(d.history)?d.history:[];const permanent=b&&(d.isPermanent||(!isNaN(new Date(d.bannedUntil))&&new Date(d.bannedUntil).getUTCFullYear()>=2099));const status=b?(permanent?t.permanent:(d.bannedUntil?t.until(date(d.bannedUntil)):t.restricted)):t.normal;document.body.classList.toggle('account-is-banned',b);const banTitle=$('accountBanTitle'),banPeriod=$('accountBanPeriod'),banLogoutText=$('accountBanLogoutText');if(banTitle)banTitle.textContent=t.banHero;if(banPeriod)banPeriod.textContent=`${t.periodLabel}: ${permanent?t.permanent:(d.bannedUntil?date(d.bannedUntil):t.restricted)}`;if(banLogoutText)banLogoutText.textContent=siteLogout();$('accountEmail').textContent=e;$('accountUserId').textContent=`ID: ${id}`;$('accountAvatar').textContent=(e[0]||'U').toUpperCase();$('accountPoints').textContent=Number(d.points||0).toLocaleString();$('accountTier').textContent=(d.tier||'standard').toUpperCase();$('accountStatus').textContent=status;$('accountStatus').className=`account-badge ${b?'danger':'ok'}`;$('infoEmail').textContent=e;$('infoId').textContent=id;$('infoTier').textContent=d.tier||'standard';$('infoStatus').textContent=status;$('historyCount').textContent=t.count(h.length);$('accountHistory').innerHTML=h.length?h.map(x=>`<div class="account-history-item"><div class="account-history-icon"><i data-lucide="${esc(x.icon||'history')}"></i></div><div><div class="account-history-title">${esc(x.title||t.content)}</div><div class="account-muted">${esc(x.code||'')}</div></div><div class="account-history-date">${date(x.date)}</div></div>`).join(''):`<div class="account-muted">${t.empty}</div>`;window.lucide?.createIcons?.()}
 function load(realtime=false){
- if(request)return request;
- request=loadDetails(realtime).finally(()=>{request=null;});
- return request;
+ const language=lang();
+ if(realtime && document.documentElement.hasAttribute('data-home-language-loading'))return;
+ if(request?.language===language)return request.promise;
+ const pending={language};
+ request=pending;
+ pending.promise=loadDetails(pending,realtime).finally(()=>{if(request===pending)request=null;});
+ return pending.promise;
 }
-async function loadDetails(realtime){
+async function loadDetails(pending,realtime){
  const version=accountDataVersion;
+ const isCurrent=()=>request===pending&&version===accountDataVersion&&lang()===pending.language;
  try{
-  const r=await fetch('api/proxy',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'get_account_details',lang:lang()})});
+  const r=await fetch('api/proxy',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'get_account_details',lang:pending.language})});
   const d=await r.json();
-  if(version!==accountDataVersion)return false;
+  if(!isCurrent())return false;
   if(!r.ok||!d.success)throw Error(d.message||'Request failed');
   render(d);
   if(window.appState?.user)window.appState.user.points=d.points||0;
@@ -49,7 +66,7 @@ async function loadDetails(realtime){
   $('accountError').style.display='none';
   return true;
  }catch(e){
-  if(!realtime){$('accountError').textContent=`${T().error}: ${e.message}`;$('accountError').style.display='block';}
+  if(!realtime&&isCurrent()){$('accountError').textContent=`${T().error}: ${e.message}`;$('accountError').style.display='block';}
   return false;
  }
 }
@@ -73,5 +90,5 @@ document.addEventListener('click',event=>{
 },true);
 function show(on){document.body.classList.toggle('account-page-active',on);document.querySelector('.sidebar-main-nav a[href="index.html"]')?.classList.toggle('active',!on);history.pushState({},'',on?'#account':location.pathname);document.title=on?T().page:'kiryu11 X';if(on)load()}
 
-document.addEventListener('DOMContentLoaded',()=>{window.ContentRefresh?.bind($('accountRefresh'),()=>load());const host=$('brandHeaderActions'),theme=$('themeToggle'),icon=$('btnOpenAccount'),wrap=icon?.parentElement;if(host&&theme)host.appendChild(theme);if(host&&wrap)host.appendChild(wrap);document.body.classList.add('controls-in-sidebar');updateAccountDetailLanguage();icon?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();show(!document.body.classList.contains('account-page-active'))},true);$('accountPassword')?.addEventListener('click',()=>$('btnMenuPassword')?.click());$('accountLogout')?.addEventListener('click',()=>$('btnLogout')?.click());$('accountBanLogout')?.addEventListener('click',()=>$('btnLogout')?.click());window.addEventListener('popstate',()=>{const on=location.hash==='#account';document.body.classList.toggle('account-page-active',on);if(on)load()});if(location.hash==='#account'){document.body.classList.add('account-page-active');load()}setInterval(()=>{if(!document.hidden&&document.body.classList.contains('account-page-active'))load(true)},5000);lucide.createIcons()})})();
+document.addEventListener('DOMContentLoaded',()=>{window.ContentRefresh?.bind($('accountRefresh'),()=>load());const host=$('brandHeaderActions'),theme=$('themeToggle'),icon=$('btnOpenAccount'),wrap=icon?.parentElement;if(host&&theme)host.appendChild(theme);if(host&&wrap)host.appendChild(wrap);document.body.classList.add('controls-in-sidebar');updateAccountDetailLanguage();icon?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();show(!document.body.classList.contains('account-page-active'))},true);$('accountPassword')?.addEventListener('click',()=>$('btnMenuPassword')?.click());$('accountLogout')?.addEventListener('click',()=>$('btnLogout')?.click());$('accountBanLogout')?.addEventListener('click',()=>$('btnLogout')?.click());window.addEventListener('popstate',()=>{const on=location.hash==='#account';document.body.classList.toggle('account-page-active',on);if(on)load()});if(location.hash==='#account'){document.body.classList.add('account-page-active');load()}setInterval(()=>{if(!document.hidden&&document.body.classList.contains('account-page-active'))load(true)},5000);window.lucide?.createIcons?.()})})();
 
