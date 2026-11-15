@@ -202,79 +202,106 @@
 
     const supportLinks = document.getElementById("upgrade8SupportLinks");
     const linksStatus = document.getElementById("upgrade8LinksStatus");
-    const renderSupportLinks = async () => {
+    let linksRequest = 0;
+    let renderedLinksLanguage;
+
+    async function fetchSupportLinks(language, signal) {
+      const response = await fetch("/api/proxy", {
+        method:"POST", credentials:"same-origin",
+        headers:{ "Content-Type":"application/json", "Accept":"application/json" },
+        body:JSON.stringify({ type:"get_support_links", lang:language }),
+        signal
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success || !Array.isArray(data.links)) throw new Error("links");
+      return data.links;
+    }
+
+    function renderSupportLinks(links, language) {
+      const copy = sectionText[language] || sectionText.ja;
+      renderedLinksLanguage = language;
+      supportLinks.replaceChildren();
+      linksStatus.textContent = links.length ? "" : copy.noLinks;
+      links.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "upgrade8-link-card";
+        const media = document.createElement("div");
+        media.className = "upgrade8-link-media";
+        if (item.image_url) {
+          const image = document.createElement("img");
+          image.src = item.image_url;
+          image.alt = "";
+          image.loading = "lazy";
+          media.appendChild(image);
+        } else {
+          media.textContent = "↗";
+        }
+        const details = document.createElement("div");
+        details.className = "upgrade8-link-details";
+        const title = document.createElement("h3");
+        title.textContent = item["title_" + language] || item.title || "";
+        const subtitle = document.createElement("p");
+        subtitle.textContent = item["subtitle_" + language] || item.subtitle || "";
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "upgrade8-link-action";
+        action.textContent = copy.open;
+        action.addEventListener("click", async () => {
+          if (item.action_type === "instagram") {
+            const username = window.prompt(copy.instagramPrompt);
+            if (!username) return;
+            action.disabled = true;
+            try {
+              const authResponse = await fetch("/api/proxy", {
+                method:"POST", credentials:"same-origin",
+                headers:{ "Content-Type":"application/json", "Accept":"application/json" },
+                body:JSON.stringify({ type:"auth_instagram", username, targetUrl:item.url })
+              });
+              const result = await authResponse.json();
+              if (result.success && result.redirectUrl) location.assign(result.redirectUrl);
+              else linksStatus.textContent = copy.instagramDenied;
+            } catch {
+              linksStatus.textContent = copy.networkError;
+            } finally { action.disabled = false; }
+            return;
+          }
+          try {
+            const destination = new URL(item.url);
+            if (destination.protocol !== "https:" && destination.protocol !== "mailto:") return;
+            window.open(destination.toString(), "_blank", "noopener,noreferrer");
+          } catch {}
+        });
+        details.append(title, subtitle, action);
+        card.append(media, details);
+        supportLinks.appendChild(card);
+      });
+    }
+
+    async function loadSupportLinks() {
       if (!supportLinks) return;
+      const language = getSectionLang();
+      if (renderedLinksLanguage === language) return;
+      const request = ++linksRequest;
       const copy = getSectionCopy();
       supportLinks.replaceChildren();
       linksStatus.textContent = copy.loading;
       try {
-        const response = await fetch("/api/proxy", {
-          method:"POST", credentials:"same-origin",
-          headers:{ "Content-Type":"application/json", "Accept":"application/json" },
-          body:JSON.stringify({ type:"get_support_links", lang:getSectionLang() })
-        });
-        const data = await response.json();
-        if (!response.ok || !data.success || !Array.isArray(data.links)) throw new Error("links");
-        if (!data.links.length) { linksStatus.textContent = copy.noLinks; return; }
-        linksStatus.textContent = "";
-        data.links.forEach((item) => {
-          const card = document.createElement("article");
-          card.className = "upgrade8-link-card";
-          const media = document.createElement("div");
-          media.className = "upgrade8-link-media";
-          if (item.image_url) {
-            const image = document.createElement("img");
-            image.src = item.image_url;
-            image.alt = "";
-            image.loading = "lazy";
-            media.appendChild(image);
-          } else {
-            media.textContent = "↗";
-          }
-          const details = document.createElement("div");
-          details.className = "upgrade8-link-details";
-          const title = document.createElement("h3");
-          title.textContent = item["title_" + getSectionLang()] || item.title || "";
-          const subtitle = document.createElement("p");
-          subtitle.textContent = item["subtitle_" + getSectionLang()] || item.subtitle || "";
-          const action = document.createElement("button");
-          action.type = "button";
-          action.className = "upgrade8-link-action";
-          action.textContent = copy.open;
-          action.addEventListener("click", async () => {
-            if (item.action_type === "instagram") {
-              const username = window.prompt(copy.instagramPrompt);
-              if (!username) return;
-              action.disabled = true;
-              try {
-                const authResponse = await fetch("/api/proxy", {
-                  method:"POST", credentials:"same-origin",
-                  headers:{ "Content-Type":"application/json", "Accept":"application/json" },
-                  body:JSON.stringify({ type:"auth_instagram", username, targetUrl:item.url })
-                });
-                const result = await authResponse.json();
-                if (result.success && result.redirectUrl) location.assign(result.redirectUrl);
-                else linksStatus.textContent = copy.instagramDenied;
-              } catch {
-                linksStatus.textContent = copy.networkError;
-              } finally { action.disabled = false; }
-              return;
-            }
-            try {
-              const destination = new URL(item.url);
-              if (destination.protocol !== "https:" && destination.protocol !== "mailto:") return;
-              window.open(destination.toString(), "_blank", "noopener,noreferrer");
-            } catch {}
-          });
-          details.append(title, subtitle, action);
-          card.append(media, details);
-          supportLinks.appendChild(card);
-        });
+        const links = await fetchSupportLinks(language);
+        if (request === linksRequest && getSectionLang() === language) renderSupportLinks(links, language);
       } catch {
-        linksStatus.textContent = copy.loadError;
+        if (request === linksRequest && getSectionLang() === language) linksStatus.textContent = copy.loadError;
       }
+    }
+
+    window.prepareHomeSupportLanguage = async (language, signal) => {
+      if (!supportLinks || !activeSupportModal || !["#support-link", "#suuport-link"].includes(location.hash)) return;
+      const links = await fetchSupportLinks(language, signal);
+      return () => {
+        linksRequest++;
+        renderSupportLinks(links, language);
+      };
     };
-    renderSupportLinks();
+    loadSupportLinks();
 
     const hashRoute = () => {
       const route = location.hash.slice(1);
@@ -293,7 +320,7 @@
     if (location.hash) window.setTimeout(hashRoute, 100);
     new MutationObserver(() => {
       applySectionCopy();
-      renderSupportLinks();
+      loadSupportLinks();
     }).observe(document.documentElement, { attributes:true, attributeFilter:["lang"] });
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready, { once: true });

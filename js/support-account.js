@@ -121,7 +121,7 @@
   try{
    const data=await api('support_'+view,{page:append?nextPage:0,...(view==='tickets'&&filter?{status:filter}:{})});
    if(version!==listVersion||requestedView!==view||!account)return;
-   rows=append?rows.concat(data[view]||[]):data[view]||[];nextPage=data.page+1;hasMore=Boolean(data.hasMore);total=data.total??rows.length;renderList();
+   rows=append?rows.concat(data[view]||[]):data[view]||[];nextPage=data.page+1;hasMore=Boolean(data.hasMore);total=data.total??rows.length;renderList();return true;
   }catch(error){if(version!==listVersion||!account)return;errorPanel(panel,error,()=>loadList(false));}
  }
  function renderList(){
@@ -221,6 +221,19 @@
   try{await api('support_set_status',{ticketId:id,status});notice(T().statusSaved);await openTicket(id);if(view==='tickets')await loadList(false);}
   catch(e){error.textContent=messageFor(e);}finally{busy(d,false);}
  }
+ async function refreshWorkspace(){
+  if(writeBusy||!account)return false;
+  if(view!=='account')return loadList(false);
+  const version=++accountVersion;
+  try{
+   const data=await api('support_account');
+   if(version!==accountVersion||!account||!accountPage()||view!=='account')return false;
+   account=data.account;renderSummary();renderAccount();notice('');return true;
+  }catch(error){
+   if(version===accountVersion)notice(messageFor(error),true);
+   return false;
+  }
+ }
  async function initialize(){
   const version=++accountVersion;
   profileRoots().forEach(loading);
@@ -239,7 +252,9 @@
   document.querySelector('.support-tabs')?.addEventListener('keydown',event=>{
    if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const tabs=[...document.querySelectorAll('[data-view]')].filter(n=>!n.hidden),index=tabs.indexOf(document.activeElement);if(index<0)return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].focus();switchView(tabs[next].dataset.view);
   });
-  $('supportRefresh').addEventListener('click',()=>view==='account'?initialize().then(()=>account&&renderAccount()):loadList(false));
+  const refresh=$('supportRefresh');
+  if(window.ContentRefresh)window.ContentRefresh.bind(refresh,refreshWorkspace);
+  else refresh?.addEventListener('click',()=>view==='account'?initialize().then(()=>account&&renderAccount()):loadList(false));
   $('contactTriggerBtn')?.addEventListener('click',openComposer);
   $('supportAccountToggle')?.addEventListener('click',openAccountPage);
   if(!staff){window.addEventListener('popstate',()=>syncRoute());window.addEventListener('hashchange',()=>syncRoute());}
