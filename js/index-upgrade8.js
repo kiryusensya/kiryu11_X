@@ -293,13 +293,12 @@
       }
     }
 
-    window.prepareHomeSupportLanguage = async (language, signal) => {
+    window.prepareHomeSupportLanguage = (language, signal) => {
       if (!supportLinks || !activeSupportModal || !["#support-link", "#suuport-link"].includes(location.hash)) return;
-      const links = await fetchSupportLinks(language, signal);
-      return () => {
+      return fetchSupportLinks(language, signal).then(links => () => {
         linksRequest++;
         renderSupportLinks(links, language);
-      };
+      });
     };
     loadSupportLinks();
 
