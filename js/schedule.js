@@ -47,6 +47,13 @@
       </header>
       <div id="scheduleError" class="schedule-error" role="alert" hidden></div>
       <div id="scheduleLoading" class="schedule-loading" role="status" data-sc="loading" hidden></div>
+      <section class="schedule-live" aria-labelledby="scheduleLiveTitle">
+        <div class="schedule-live-head">
+          <h2 id="scheduleLiveTitle" data-sc="liveTitle"></h2>
+          <span id="scheduleLiveCount" class="schedule-live-count" hidden></span>
+        </div>
+        <div id="scheduleLive"></div>
+      </section>
       <div class="schedule-layout">
         <section class="schedule-month" aria-labelledby="scheduleMonthTitle">
           <div class="schedule-month-head">
@@ -68,7 +75,7 @@
         </section>
         <div class="schedule-sidebar">
           <section class="schedule-day" aria-labelledby="scheduleDayTitle">
-            <div class="schedule-day-head"><h2 id="scheduleDayTitle"></h2><span id="scheduleDayCount" class="schedule-day-count"></span></div>
+            <div class="schedule-day-head"><h2 id="scheduleDayTitle" tabindex="-1"></h2><span id="scheduleDayCount" class="schedule-day-count"></span></div>
             <div id="scheduleAgenda" class="schedule-agenda"></div>
             <details class="schedule-timeline-section" id="scheduleTimelineSection">
               <summary data-sc="timeline"></summary>
@@ -80,10 +87,6 @@
               </div>
               <div class="schedule-timeline" id="scheduleTimeline" tabindex="0" role="region"><div class="schedule-timeline-canvas" id="scheduleCanvas"></div></div>
             </details>
-          </section>
-          <section class="schedule-live" aria-labelledby="scheduleLiveTitle" hidden>
-            <h2 id="scheduleLiveTitle" data-sc="liveTitle"></h2>
-            <div id="scheduleLive"></div>
           </section>
         </div>
       </div>
@@ -207,9 +210,9 @@
     const category = I.categoryText(lang, item.category);
     return category ? kind + ' · ' + category : kind;
   }
-  function agendaTime(value) {
+  function agendaTime(value, day = selected) {
     const instant = Date.parse(value);
-    if (M.dayKey(instant) === selected) return M.clock(instant);
+    if (M.dayKey(instant) === day) return M.clock(instant);
     return new Intl.DateTimeFormat(lang, {
       timeZone: zone, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
     }).format(instant);
@@ -270,10 +273,27 @@
     if (focusDetail) canvas.querySelector(`[data-detail="${focusDetail}"]`)?.focus({ preventScroll: true });
   }
   function renderLive() {
-    const list = liveItems.filter(x => M.phase(x, now()) === 'live');
-    $('scheduleLive').closest('section').hidden = !list.length;
-    $('scheduleLive').innerHTML = list.map(x => `<button type="button" class="schedule-live-item" data-live-date="${M.dayKey(now())}"><b>${esc(x.title)}</b><span>${esc(kindLabel(x))} · ${esc(t('ends',full(x.ends_at)))}</span><span data-live-countdown="${esc(x.id)}"></span></button>`).join('');
-    $('scheduleLive').dataset.ids = list.map(x => x.id).join(',');
+    const time = now();
+    const today = M.dayKey(time);
+    const list = liveItems.filter(item => M.phase(item, time) === 'live');
+    const panel = $('scheduleLive');
+    const focused = document.activeElement?.dataset.liveId;
+    const count = $('scheduleLiveCount');
+    count.textContent = t('count', list.length);
+    count.hidden = !loaded;
+    panel.dataset.ids = list.map(item => item.id).join(',');
+    if (!list.length) {
+      panel.innerHTML = `<p class="schedule-empty">${esc(t(loaded ? 'emptyLive' : 'loadFirst'))}</p>`;
+      return;
+    }
+    panel.innerHTML = list.map(item => `
+      <button type="button" class="schedule-live-item" data-live-id="${esc(item.id)}">
+        <b>${esc(item.title)}</b>
+        <span>${esc(kindLabel(item))} · ${esc(t('ends', agendaTime(item.ends_at, today)))}</span>
+        <progress max="1" value="0" aria-label="${esc(t('liveProgress'))}"></progress>
+        <span data-live-countdown></span>
+      </button>`).join('');
+    if (focused) panel.querySelector(`[data-live-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   }
   function tick() {
     if (document.hidden || view.hidden) return;
@@ -294,8 +314,11 @@
         row.querySelector('[data-status]').textContent = labels[state];
         row.querySelector('[data-countdown]').textContent = state === 'live' ? t('elapsedRemaining',M.secondsClock((time-start)/1000),M.secondsClock(Math.ceil((end-time)/1000))) : state === 'upcoming' ? t('startsIn',M.secondsClock(Math.ceil((start-time)/1000))) : '';
       }
-      const live = view.querySelector(`[data-live-countdown="${item.id}"]`);
-      if (live) live.textContent = t('remaining',M.secondsClock(Math.ceil((end-time)/1000)));
+      const live = view.querySelector(`[data-live-id="${item.id}"]`);
+      if (live) {
+        live.querySelector('progress').value = (time - start) / (end - start);
+        live.querySelector('[data-live-countdown]').textContent = t('remaining', M.secondsClock(Math.ceil((end - time) / 1000)));
+      }
     }
     if (!$('scheduleTimelineSection').open) return;
     // Update the existing blocks so per-second ticking never replaces a button under a pointer/focus.
@@ -340,7 +363,14 @@
   $('scheduleToday').addEventListener('click', () => choose(M.dayKey(now())));
   $('scheduleDate').addEventListener('change', e => choose(e.target.value));
   $('scheduleGrid').addEventListener('click', e => { const b = e.target.closest('[data-date]'); if (b) choose(b.dataset.date); });
-  $('scheduleLive').addEventListener('click', e => { const b = e.target.closest('[data-live-date]'); if (b) choose(b.dataset.liveDate); });
+  $('scheduleLive').addEventListener('click', event => {
+    const card = event.target.closest('[data-live-id]');
+    if (!card) return;
+    choose(M.dayKey(now()));
+    const detail = $(`schedule-item-${card.dataset.liveId}`) || $('scheduleDayTitle');
+    detail.focus({ preventScroll: true });
+    detail.scrollIntoView({ block: 'nearest' });
+  });
   $('scheduleTimeline').addEventListener('scroll', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paintTimeline); }, { passive: true });
   let previousScale = scale().px;
   $('scheduleZoom').addEventListener('change', () => { const seconds = ($('scheduleTimeline').scrollTop + 70) / previousScale; setScale(); jump(seconds); previousScale = scale().px; });
