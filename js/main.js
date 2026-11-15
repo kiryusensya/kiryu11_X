@@ -385,7 +385,7 @@ const TRANSLATIONS={
   success_desc: "以下のコンテンツが有効化されました:",
   success_msg_box: "正常に処理されました。\nコンテンツを選択してダウンロードしてください。",
   error_title_prefix: "エラー",
-  error_used_msg: "このアクティベーションコードは使用済みです。", invalid_code_format: "このアクティベーションコードは無効です。<br>アクティベーションコードのフォーマット方式は以下のとおりです:",
+  error_used_msg: "このアクティベーションコードは使用済みです。",
   error_locked_msg: "このコンテンツは解禁していません。",
   error_expired_msg: "このコンテンツは配信終了しました。", btn_expired: "配信終了",
   error_owned_msg: "既に所有しているようです。",
@@ -438,7 +438,7 @@ const TRANSLATIONS={
   success_desc: "The following content has been activated:",
   success_msg_box: "Processed successfully.\nPlease select and download your content.",
   error_title_prefix: "Error",
-  error_used_msg: "This Activation Code has already been used.", invalid_code_format: "This Activation Code is invalid.<br>Activation Codes are formatted like:",
+  error_used_msg: "This Activation Code has already been used.",
   error_locked_msg: "This content has not been released.",
   error_expired_msg: "This content is no longer available.", btn_expired: "No longer available",
   error_owned_msg: "You already own this content.",
@@ -491,7 +491,7 @@ const TRANSLATIONS={
   success_desc: "以下内容激活成功:",
   success_msg_box: "处理成功。\n请选择并下载内容。",
   error_title_prefix: "错误",
-  error_used_msg: "此激活代码已被激活。", invalid_code_format: "该激活代码无效。<br>激活代码格式如下：",
+  error_used_msg: "此激活代码已被激活。",
   error_locked_msg: "此内容尚未发布。",
   error_expired_msg: "此内容已停止提供。", btn_expired: "停止提供",
   error_owned_msg: "您已拥有此项目。",
@@ -544,7 +544,7 @@ const TRANSLATIONS={
   success_desc: "該代碼已啟用以下內容:",
   success_msg_box: "已成功處理。\n請選擇內容並下載",
   error_title_prefix: "錯誤",
-  error_used_msg: "此啟用代碼已啟用。", invalid_code_format: "該啟用代碼無效。<br>啟用代碼格式如下：",
+  error_used_msg: "此啟用代碼已啟用。",
   error_locked_msg: "此內容尚未發佈。",
   error_expired_msg: "此內容已結束配信。", btn_expired: "結束配信",
   error_owned_msg: "你已經擁有了。",
@@ -597,7 +597,7 @@ const TRANSLATIONS={
   success_desc: "다음 콘텐츠가 활성화되었습니다:",
   success_msg_box: "정상적으로 처리되었습니다.\n콘텐츠를 선택하여 다운로드해 주세요.",
   error_title_prefix: "오류",
-  error_used_msg: "이 코드는 이미 사용되었습니다.", invalid_code_format: "유효하지 않은 코드입니다.<br>코드 형식은 다음과 같습니다:",
+  error_used_msg: "이 코드는 이미 사용되었습니다.",
   error_locked_msg: "이 콘텐츠는 아직 출시되지 않았습니다.", 
   error_expired_msg: "이 콘텐츠는 배포가 종료되었습니다.", btn_expired: "제공 종료",
   error_owned_msg: "이미 가지고 있습니다.",
@@ -650,7 +650,7 @@ const TRANSLATIONS={
   success_desc: "Если вы продолжите, вы получите следующий контент:",
   success_msg_box: "Успешно обработано.\nВыберите контент и загрузите.",
   error_title_prefix: "Ошибка",
-  error_used_msg: "Этот код уже активирован.", invalid_code_format: "Код активации недействителен.<br>Формат кода следующий:",
+  error_used_msg: "Этот код уже активирован.",
   error_locked_msg: "Этот контент еще не выпущен.",
   error_expired_msg: "Срок действия этого контента истек.", btn_expired: "Раздача окончена",
   error_owned_msg: "Оно у вас уже есть.",
@@ -1538,26 +1538,15 @@ function setHomeLanguageLoading(loading) {
     const scopes = Array.from(document.querySelectorAll(
       '#mainContainer, body > .modal-overlay, body > .mobile-nav-overlay'
     ));
-    const controls = scopes.flatMap(scope => Array.from(scope.querySelectorAll(
-      'button, [role="button"], .theme-pill, .lang-trigger-sidebar, .upgrade8-support-tab, .mobile-nav-item'
-    ))).filter(control => !control.closest('[data-home-language-content], #homeTimeCapsule'));
-    const staticControls = controls.filter(control => getComputedStyle(control).position === 'static');
     homeLanguageLock = {
-      controls,
       unlock: scopes.filter(scope => !scope.inert),
       focus: document.activeElement
     };
-    controls.forEach(control => control.setAttribute('data-home-wait-control', ''));
-    staticControls.forEach(control => control.setAttribute('data-home-wait-static', ''));
     homeLanguageLock.unlock.forEach(scope => { scope.inert = true; });
     status.textContent = TRANSLATIONS[CURRENT_LANG].language_loading;
   } else {
-    const { controls, unlock, focus } = homeLanguageLock;
+    const { unlock, focus } = homeLanguageLock;
     homeLanguageLock = null;
-    controls.forEach(control => {
-      control.removeAttribute('data-home-wait-control');
-      control.removeAttribute('data-home-wait-static');
-    });
     unlock.forEach(scope => { scope.inert = false; });
     status.textContent = '';
     if (focus?.isConnected && document.activeElement === document.body) {
@@ -1593,16 +1582,28 @@ async function switchHomeLanguage(language) {
   const user = currentUser;
   const hasAccount = user && user.userId !== 'GUEST';
   const get = type => safeFetch({ type, lang: language }, controller.signal);
+  const progress = document.documentElement.style;
+  progress.setProperty('--home-language-progress', '0');
   setHomeLanguageLoading(true);
   const timeout = setTimeout(() => controller.abort(), 20000);
 
   try {
-    const [available, history, account, applySupportLanguage] = await Promise.all([
+    const tasks = [
       get('get_available'),
       hasAccount ? get('get_history') : null,
       hasAccount && window.updateAccountDetailLanguage ? get('get_account_details') : null,
       window.prepareHomeSupportLanguage?.(language, controller.signal)
-    ]);
+    ];
+    const total = tasks.filter(Boolean).length;
+    let completed = 0;
+    const [available, history, account, applySupportLanguage] = await Promise.all(tasks.map(task =>
+      task?.then(result => {
+        if (homeLanguageRequest === request && !controller.signal.aborted && result?.success !== false) {
+          progress.setProperty('--home-language-progress', String(++completed / total));
+        }
+        return result;
+      })
+    ));
     if (homeLanguageRequest !== request || currentUser !== user) return;
     if (controller.signal.aborted || !available?.success || !Array.isArray(available.items) ||
         (hasAccount && (!history?.success || !Array.isArray(history.history))) ||
@@ -2352,7 +2353,7 @@ function clearCodeInputError() {
     els.code.removeAttribute('aria-describedby');
 }
 
-function showCodeInputError(code, enteredCode, data = {}, invalidFormat = false) {
+function showCodeInputError(code, enteredCode, data = {}) {
     const t = TRANSLATIONS[CURRENT_LANG];
     let heading = '';
     let message = t.msg_error;
@@ -2369,11 +2370,6 @@ function showCodeInputError(code, enteredCode, data = {}, invalidFormat = false)
             message = errorSummary(code, code === '1013' ? t.msg_used : t.msg_invalid);
         }
     }
-    if (invalidFormat) {
-        const [, formatHelp = ''] = t.invalid_code_format.split('<br>');
-        detail = `<span class="code-input-format-help"><br>${escapeHTML(formatHelp)}<br>AAAA-BBBB-CCCC<br>AAAA-BBBB-CCCC-DDDD<br>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</span>`;
-    }
-
     els.codeInputError.innerHTML = `${heading}<strong>${escapeHTML(message)}</strong>${detail}`;
     els.codeInputError.hidden = false;
     els.pcInputDesc.hidden = true;
@@ -2512,7 +2508,7 @@ async function performAuth(code, mode = 'check') {
         if (thisRequestId !== currentAuthRequestId) return;
         const inlineCode = ['1012', '1013', '1014'].includes(errorCode) ? errorCode : null;
         if (inlineCode || mode === 'check') {
-            showCodeInputError(inlineCode, safeCode, data, mode === 'check' && !isValidFormat);
+            showCodeInputError(inlineCode, safeCode, data);
         } else showCodeRedeemError(data);
     };
     els.code.disabled = true;
