@@ -1694,6 +1694,79 @@ body.account-page-active .account-head > .account-layout-toggle {
   }
 }
 
+html[data-ui-home],
+html[data-ui-home] body {
+  overscroll-behavior-y: contain;
+}
+
+.content-refresh-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#secAvailable .content-refresh-heading {
+  justify-content: space-between;
+  opacity: 1;
+}
+
+#secAvailable .content-refresh-heading > span {
+  opacity: 0.6;
+}
+
+.content-refresh {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--modal-text-main);
+  cursor: pointer;
+}
+
+.content-refresh:hover,
+.content-refresh:focus-visible {
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.content-refresh:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.content-refresh:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.content-refresh-status:not(:empty) {
+  margin-bottom: 10px;
+  color: var(--modal-text-main);
+  font-size: 12px;
+}
+
+.account-is-banned .content-refresh {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .content-refresh:disabled svg {
+    animation: content-refresh-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes content-refresh-spin {
+  to { transform: rotate(360deg); }
+}
+
+html[data-ui-home]:not([data-home-loading]) .home-startup {
+  display: none;
+}
+
 /* Home startup is separate from the code dialog and covers the viewport. */
 html[data-home-loading] body {
   overflow: hidden !important;
