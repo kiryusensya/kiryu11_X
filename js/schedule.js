@@ -1,8 +1,10 @@
 (() => {
   'use strict';
   const R=window.ScheduleModel,I=window.ScheduleI18n;
-  if(!R||!I)return;
-  const $=id=>document.getElementById(id),view=$('scheduleApp');if(!view)return;
+  if (!R || !I) return;
+  const $ = id => document.getElementById(id);
+  const view = $('scheduleApp'), gate = $('scheduleGate');
+  if (!view || !gate) return;
   const read=key=>{try{return localStorage.getItem(key);}catch{return null;}},save=(key,value)=>{try{localStorage.setItem(key,value);}catch{}};
   const params=new URLSearchParams(location.search);
   let lang=I.normalize(params.get('lang')||read('user_lang')||navigator.language),zoneSetting=params.get('tz')||read('schedule_timezone')||'auto';
@@ -17,29 +19,85 @@
   let loaded=false, manualVersion=0;
   const now=()=>R.now();
   const daySeconds=()=>{const b=M.dayBounds(selected);return(b.to-b.from)/1000;};
-  const calendarDate=key=>new Intl.DateTimeFormat(lang,{year:'numeric',month:'long',day:'2-digit',timeZone:'UTC'}).format(new Date(key+'T12:00:00Z'));
-  view.innerHTML=`<div class="schedule-shell"><header class="schedule-heading"><h1 id="scheduleTitle" data-sc="title"></h1></header>
-    <div class="schedule-settings"><label><span data-sc="language"></span><select id="scheduleLanguage"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="ru">Русский</option></select></label><label><span data-sc="timezone"></span><select id="scheduleZone"></select></label><button type="button" class="schedule-button" id="scheduleTheme" data-sc="theme"></button></div>
-    <div class="schedule-sync"><span id="scheduleClock"></span><button type="button" class="content-refresh" id="scheduleReload" data-content-refresh aria-label="更新"></button></div>
-    <div id="scheduleError" class="schedule-error" role="alert" hidden></div><div id="scheduleLoading" role="status" data-sc="loading" hidden></div>
-    <section class="schedule-live" aria-labelledby="scheduleLiveTitle"><h2 id="scheduleLiveTitle" data-sc="liveTitle"></h2><div id="scheduleLive"></div></section>
-    <div class="schedule-layout"><section class="schedule-month"><div class="schedule-month-head"><button type="button" class="schedule-button" id="schedulePrev">‹</button><h2 id="scheduleMonthTitle"></h2><button type="button" class="schedule-button" id="scheduleNext">›</button></div><div class="schedule-jump-day"><label><span data-sc="date"></span><input type="date" id="scheduleDate" min="1970-01-01" max="9998-12-31"></label><button type="button" class="schedule-button" id="scheduleToday" data-sc="today"></button></div><div class="schedule-week" id="scheduleWeek" aria-hidden="true"></div><div class="schedule-grid" id="scheduleGrid"></div></section>
-    <section class="schedule-day" aria-labelledby="scheduleDayTitle"><div class="schedule-day-head"><h2 id="scheduleDayTitle"></h2><span id="scheduleDayCount"></span></div><div class="schedule-timeline-toolbar"><label><span data-sc="scale"></span><select id="scheduleZoom"><option value="hour" data-sc="hour"></option><option value="minute" selected data-sc="minute"></option><option value="second" data-sc="second"></option></select></label><label><span data-sc="time"></span><input id="scheduleTime" type="time" step="1" value="09:00:00"></label><button type="button" class="schedule-button" id="scheduleGo" data-sc="go"></button><button type="button" class="schedule-button" id="scheduleNow" data-sc="now"></button></div><div class="schedule-timeline" id="scheduleTimeline" tabindex="0" role="region"><div class="schedule-timeline-canvas" id="scheduleCanvas"></div></div><div id="scheduleAgenda" class="schedule-agenda"></div></section></div></div>`;
+  const calendarDate=key=>new Intl.DateTimeFormat(lang,{weekday:'short',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(key+'T12:00:00Z'));
+  view.innerHTML = `
+    <div class="schedule-shell">
+      <header class="schedule-heading">
+        <div>
+          <a class="schedule-home" href="/" data-sc="home"></a>
+          <h1 id="scheduleTitle" data-sc="title"></h1>
+        </div>
+        <div class="schedule-sync">
+          <span id="scheduleClock"></span>
+          <button type="button" class="content-refresh" id="scheduleReload" data-content-refresh aria-label="更新"></button>
+        </div>
+      </header>
+      <div class="schedule-settings">
+        <label><span data-sc="language"></span><select id="scheduleLanguage"><option value="ja">日本語</option><option value="en">English</option><option value="zh">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option><option value="ru">Русский</option></select></label>
+        <label><span data-sc="timezone"></span><select id="scheduleZone"></select></label>
+        <button type="button" class="schedule-button" id="scheduleTheme" data-sc="theme"></button>
+      </div>
+      <div id="scheduleError" class="schedule-error" role="alert" hidden></div>
+      <div id="scheduleLoading" class="schedule-loading" role="status" data-sc="loading" hidden></div>
+      <div class="schedule-layout">
+        <section class="schedule-month" aria-labelledby="scheduleMonthTitle">
+          <div class="schedule-month-head">
+            <h2 id="scheduleMonthTitle" aria-live="polite"></h2>
+            <div class="schedule-month-nav">
+              <button type="button" class="schedule-button" id="schedulePrev">‹</button>
+              <button type="button" class="schedule-button" id="scheduleToday" data-sc="today"></button>
+              <button type="button" class="schedule-button" id="scheduleNext">›</button>
+            </div>
+          </div>
+          <div class="schedule-jump-day"><label><span data-sc="date"></span><input type="date" id="scheduleDate" min="1970-01-01" max="9998-12-31"></label></div>
+          <div class="schedule-week" id="scheduleWeek" aria-hidden="true"></div>
+          <div class="schedule-grid" id="scheduleGrid"></div>
+        </section>
+        <section class="schedule-day" aria-labelledby="scheduleDayTitle">
+          <div class="schedule-day-head"><h2 id="scheduleDayTitle"></h2><span id="scheduleDayCount" class="schedule-day-count"></span></div>
+          <div id="scheduleAgenda" class="schedule-agenda"></div>
+          <details class="schedule-timeline-section" id="scheduleTimelineSection">
+            <summary data-sc="timeline"></summary>
+            <div class="schedule-timeline-toolbar">
+              <label><span data-sc="scale"></span><select id="scheduleZoom"><option value="hour" data-sc="hour" selected></option><option value="minute" data-sc="minute"></option><option value="second" data-sc="second"></option></select></label>
+              <label><span data-sc="time"></span><input id="scheduleTime" type="time" step="1" value="09:00:00"></label>
+              <button type="button" class="schedule-button" id="scheduleGo" data-sc="go"></button>
+              <button type="button" class="schedule-button" id="scheduleNow" data-sc="now"></button>
+            </div>
+            <div class="schedule-timeline" id="scheduleTimeline" tabindex="0" role="region"><div class="schedule-timeline-canvas" id="scheduleCanvas"></div></div>
+          </details>
+        </section>
+      </div>
+      <section class="schedule-live" aria-labelledby="scheduleLiveTitle" hidden>
+        <h2 id="scheduleLiveTitle" data-sc="liveTitle"></h2>
+        <div id="scheduleLive"></div>
+      </section>
+    </div>`;
   function localize(){
     document.documentElement.lang=lang;document.title=t('title')+' | kiryu11 X';I.apply(view,lang);$('scheduleLanguage').value=lang;
-    $('schedulePrev').setAttribute('aria-label',t('prev'));$('scheduleNext').setAttribute('aria-label',t('next'));$('scheduleTimeline').setAttribute('aria-label',t('timelineLabel'));view.querySelector('.schedule-month').setAttribute('aria-label',t('monthCalendar'));
+    $('schedulePrev').setAttribute('aria-label',t('prev'));$('scheduleNext').setAttribute('aria-label',t('next'));$('scheduleTimeline').setAttribute('aria-label',t('timelineLabel'));
     const zones=[...new Set(['UTC','Asia/Tokyo','Asia/Shanghai','Asia/Taipei','Asia/Seoul','Asia/Kolkata','Europe/London','Europe/Berlin','America/New_York','America/Los_Angeles',zone])];
     $('scheduleZone').innerHTML=`<option value="auto">${esc(t('auto'))} (${esc(R.localZone())})</option>`+zones.map(z=>`<option value="${esc(z)}">${esc(z)}</option>`).join('');$('scheduleZone').value=zoneSetting;
     $('scheduleWeek').innerHTML=Array.from({length:7},(_,i)=>`<span>${new Intl.DateTimeFormat(lang,{weekday:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2026,0,4+i)))}</span>`).join('');
   }
   const theme=read('schedule_theme')||read('user_theme')||read('theme')||'dark';document.documentElement.dataset.theme=theme==='light'?'light':'dark';
   localize();
+  function showGate(message, retry = false) {
+    view.hidden = true;
+    gate.hidden = false;
+    $('scheduleGateStatus').textContent = message;
+    $('scheduleRetry').textContent = t('reload');
+    $('scheduleRetry').hidden = !retry;
+  }
+  showGate(t('loading'));
   function syncURL(){const url=new URL(location.href);url.searchParams.set('lang',lang);if(zoneSetting==='auto')url.searchParams.delete('tz');else url.searchParams.set('tz',zoneSetting);history.replaceState(null,'',url.pathname+url.search+url.hash);}
   function showError(text) { $('scheduleError').textContent = text; $('scheduleError').hidden = !text; }
   async function request(body, signal) {
-    const res = await fetch('api/proxy', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({...body,lang}), signal });
+    const res = await fetch('/api/proxy', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({...body,lang}), signal });
+    if (res.status === 401) throw Object.assign(new Error(t('unauthorized')), { status: 401 });
+    if (res.status === 403) throw Object.assign(new Error(t('banned')), { status: 403 });
     const data = await res.json();
-    if (!res.ok || !data.success) throw Error(I.error(lang,data));
+    if (!res.ok || !data.success) throw new Error(I.error(lang, data));
     return data;
   }
   async function pages(type, range, signal) {
@@ -55,25 +113,47 @@
   }
   async function load(resetScroll = false, manual = false) {
     if (manualVersion && !manual && !resetScroll) return;
-    controller?.abort(); controller = new AbortController();
+    controller?.abort();
+    const requestController = new AbortController();
+    controller = requestController;
     const current = ++version;
     if (manual) manualVersion = current;
-    $('scheduleLoading').hidden = false;
+    if (view.hidden) showGate(t('loading'));
+    $('scheduleLoading').hidden = !resetScroll || view.hidden;
     showError('');
     try {
-      const [rows, live] = await Promise.all([pages('schedule_list', M.monthBounds(month), controller.signal), pages('schedule_live', {}, controller.signal)]);
+      const [rows, live] = await Promise.all([pages('schedule_list', M.monthBounds(month), requestController.signal), pages('schedule_live', {}, requestController.signal)]);
       if (current !== version) return;
       items = rows; liveItems = live; loaded = true;
+      gate.hidden = true;
+      view.hidden = false;
       renderMonth(); renderDay(resetScroll); renderLive(); tick();
       return true;
     } catch (e) {
       if (current !== version || e.name === 'AbortError') return;
-      // Clear stale schedules so a failed month change cannot show the previous month's data.
-      if (!manual) {
+      if (e.status === 401 || e.status === 403) {
+        requestController.abort();
         items = []; liveItems = []; loaded = false;
+        showGate(t(e.status === 401 ? 'unauthorized' : 'banned'));
         renderMonth(); renderDay(false); renderLive();
+        $('scheduleCanvas').replaceChildren();
+        if (e.status === 401) {
+          const signIn = new URL('/Access.html', location.href);
+          signIn.searchParams.set('redirect', location.pathname + location.search + location.hash);
+          signIn.searchParams.set('auth', 'required');
+          location.replace(signIn.href);
+        }
+        return false;
       }
-      showError(e.message || t('error'));
+      if (view.hidden) {
+        showGate(t('error'), true);
+      } else {
+        if (!manual) {
+          items = []; liveItems = []; loaded = false;
+          renderMonth(); renderDay(false); renderLive();
+        }
+        showError(e.message || t('error'));
+      }
       return false;
     } finally {
       if (current === manualVersion) manualVersion = 0;
@@ -88,8 +168,18 @@
     const today = M.dayKey(now());
     const cells = Array(new Date(Date.UTC(y, m - 1, 1)).getUTCDay()).fill('<span class="schedule-blank"></span>');
     for (let d = 1; d <= days; d++) {
-      const key = `${month}-${M.pad(d)}`, count = items.filter(x => M.overlapsDay(x, key)).length;
-      cells.push(`<button type="button" class="schedule-date${key === selected ? ' selected' : ''}" data-date="${key}" aria-pressed="${key === selected}" ${key === today ? 'aria-current="date"' : ''} aria-label="${esc(calendarDate(key))}, ${loaded ? esc(t('count',count)) : esc(t('notLoaded'))}"><span>${d}</span><small>${count ? esc(t('count',count)) : '　'}</small></button>`);
+      const key = `${month}-${M.pad(d)}`;
+      const rows = items.filter(item => M.overlapsDay(item, key));
+      const preview = rows.slice(0, 2).map(item =>
+        `<span class="schedule-preview" data-kind="${item.kind === 'todo' ? 'todo' : 'event'}" title="${esc(item.title)}"><span>${esc(item.title)}</span></span>`
+      ).join('');
+      const overflow = rows.length > 2 ? `<span class="schedule-more">${esc(t('moreItems', rows.length - 2))}</span>` : '';
+      const count = loaded ? t('count', rows.length) : t('notLoaded');
+      cells.push(`<button type="button" class="schedule-date${key === selected ? ' selected' : ''}" data-date="${key}" aria-pressed="${key === selected}" ${key === today ? 'aria-current="date"' : ''} aria-label="${esc(calendarDate(key))}, ${esc(count)}">
+        <span class="schedule-date-number">${d}</span>
+        <span class="schedule-previews" aria-hidden="true">${preview}${overflow}</span>
+        ${rows.length ? `<span class="schedule-compact-count" aria-hidden="true">${new Intl.NumberFormat(lang).format(rows.length)}</span>` : ''}
+      </button>`);
     }
     $('scheduleGrid').innerHTML = cells.join('');
     if (focusDate) $('scheduleGrid').querySelector(`[data-date="${focusDate}"]`)?.focus({ preventScroll: true });
@@ -102,19 +192,26 @@
   }
   function eventCard(item) {
     const state = M.phase(item, now());
-    return `<article class="schedule-item" id="schedule-item-${esc(item.id)}" tabindex="-1" data-item="${esc(item.id)}" data-phase="${state}"><div class="schedule-item-head"><span class="schedule-kind">${esc((item.kind === 'todo' ? '☑ ' : '● ') + kindLabel(item))}</span><span class="schedule-status" data-status="${esc(item.id)}">${labels[state]}</span></div><h3>${esc(item.title)}</h3><p class="schedule-item-time">${esc(full(item.starts_at))}<br>– ${esc(full(item.ends_at))}</p><p class="schedule-countdown" data-countdown="${esc(item.id)}"></p>${item.location ? `<p>${esc(t('place',item.location))}</p>` : ''}${item.description ? `<p class="schedule-description">${esc(item.description)}</p>` : ''}</article>`;
+    return `<article class="schedule-item" id="schedule-item-${esc(item.id)}" tabindex="-1" data-item="${esc(item.id)}" data-kind="${item.kind === 'todo' ? 'todo' : 'event'}" data-phase="${state}"><div class="schedule-item-head"><span class="schedule-kind">${esc((item.kind === 'todo' ? '☑ ' : '● ') + kindLabel(item))}</span><span class="schedule-status" data-status="${esc(item.id)}">${labels[state]}</span></div><h3>${esc(item.title)}</h3><p class="schedule-item-time">${esc(full(item.starts_at))}<br>– ${esc(full(item.ends_at))}</p><p class="schedule-countdown" data-countdown="${esc(item.id)}"></p>${item.location ? `<p>${esc(t('place',item.location))}</p>` : ''}${item.description ? `<p class="schedule-description">${esc(item.description)}</p>` : ''}</article>`;
   }
   function renderDay(resetScroll) {
     const rows = items.filter(x => M.overlapsDay(x, selected));
     $('scheduleDayTitle').textContent = t('dayTitle',calendarDate(selected));
     $('scheduleDayCount').textContent = loaded ? t('count',rows.length) : t('notLoaded');
     $('scheduleAgenda').innerHTML = rows.length ? rows.map(eventCard).join('') : `<p class="schedule-empty">${esc(t(loaded ? 'emptyDay' : 'loadFirst'))}</p>`;
+    if ($('scheduleTimelineSection').open) renderTimeline(resetScroll, rows);
+  }
+  function renderTimeline(resetScroll, rows) {
     setScale();
     if (resetScroll) {
-      const target = selected === M.dayKey(now()) ? (now() - M.dayStart(selected)) / 1000 : rows.length ? (Math.max(M.dayStart(selected), Date.parse(rows[0].starts_at)) - M.dayStart(selected)) / 1000 : (Date.parse(R.inputISO(selected+'T09:00:00',zone))-M.dayStart(selected))/1000;
-      jump(target);
+      const start = M.dayStart(selected);
+      const current = now();
+      if (selected === M.dayKey(current)) jump((current - start) / 1000);
+      else if (rows.length) jump((Math.max(start, Date.parse(rows[0].starts_at)) - start) / 1000);
+      else jump((Date.parse(R.inputISO(selected + 'T09:00:00', zone)) - start) / 1000);
+    } else {
+      paintTimeline();
     }
-    paintTimeline();
   }
   const scales = { hour: { px: 0.04, tick: 3600 }, minute: { px: 0.7, tick: 60 }, second: { px: 28, tick: 1 } };
   const scale = () => scales[$('scheduleZoom').value];
@@ -126,7 +223,7 @@
     paintTimeline();
   }
   function paintTimeline() {
-    if (document.hidden) return;
+    if (document.hidden || view.hidden || !$('scheduleTimelineSection').open) return;
     const box = $('scheduleTimeline'), canvas = $('scheduleCanvas'), { px, tick } = scale();
     const top = box.scrollTop, bottom = top + box.clientHeight, from = M.dayStart(selected);
     const focusDetail = document.activeElement?.dataset.detail;
@@ -150,11 +247,12 @@
   }
   function renderLive() {
     const list = liveItems.filter(x => M.phase(x, now()) === 'live');
-    $('scheduleLive').innerHTML = list.length ? list.map(x => `<button type="button" class="schedule-live-item" data-live-date="${M.dayKey(now())}"><b>${esc(x.title)}</b><span>${esc(kindLabel(x))} · ${esc(t('ends',full(x.ends_at)))}</span><span data-live-countdown="${esc(x.id)}"></span></button>`).join('') : `<p class="schedule-empty">${esc(t(loaded?'emptyLive':'loadFirst'))}</p>`;
+    $('scheduleLive').closest('section').hidden = !list.length;
+    $('scheduleLive').innerHTML = list.map(x => `<button type="button" class="schedule-live-item" data-live-date="${M.dayKey(now())}"><b>${esc(x.title)}</b><span>${esc(kindLabel(x))} · ${esc(t('ends',full(x.ends_at)))}</span><span data-live-countdown="${esc(x.id)}"></span></button>`).join('');
     $('scheduleLive').dataset.ids = list.map(x => x.id).join(',');
   }
   function tick() {
-    if (document.hidden) return;
+    if (document.hidden || view.hidden) return;
     const time = now(), list = liveItems.concat(items.filter(x => !liveItems.some(y => x.id === y.id)));
     const active = list.filter(x => M.phase(x, time) === 'live');
     if ($('scheduleLive').dataset.ids !== active.map(x => x.id).join(',')) { liveItems = list; renderLive(); }
@@ -170,6 +268,7 @@
       const live = view.querySelector(`[data-live-countdown="${item.id}"]`);
       if (live) live.textContent = t('remaining',M.secondsClock(Math.ceil((end-time)/1000)));
     }
+    if (!$('scheduleTimelineSection').open) return;
     // Update the existing blocks so per-second ticking never replaces a button under a pointer/focus.
     $('scheduleCanvas').querySelectorAll('[data-detail]').forEach(block => {
       const item = items.find(x => x.id === block.dataset.detail);
@@ -192,6 +291,10 @@
     choose(key);
   }
   window.ContentRefresh.bind($('scheduleReload'), () => load(false, true));
+  $('scheduleRetry').addEventListener('click', () => load(true));
+  $('scheduleTimelineSection').addEventListener('toggle', () => {
+    if ($('scheduleTimelineSection').open) renderTimeline(true, items.filter(item => M.overlapsDay(item, selected)));
+  });
   $('schedulePrev').addEventListener('click', () => changeMonth(-1));
   $('scheduleNext').addEventListener('click', () => changeMonth(1));
   $('scheduleToday').addEventListener('click', () => choose(M.dayKey(now())));
@@ -204,11 +307,20 @@
   $('scheduleGo').addEventListener('click', () => { const value = $('scheduleTime').value; if (value) { try { jump((Date.parse(R.inputISO(`${selected}T${value.length===5?value+':00':value}`,zone))-M.dayStart(selected))/1000); } catch { showError(t('invalidTime')); } } });
   $('scheduleNow').addEventListener('click', () => { choose(M.dayKey(now())); jump((now() - M.dayStart(M.dayKey(now()))) / 1000); });
   $('scheduleCanvas').addEventListener('click', e => { const b = e.target.closest('[data-detail]'); if (b) { const item = $(`schedule-item-${b.dataset.detail}`); item?.scrollIntoView({ block: 'nearest' }); item?.focus({ preventScroll: true }); } });
-  document.addEventListener('visibilitychange', () => {if(!document.hidden){tick();paintTimeline();load();}});
-  window.addEventListener('pageshow',event=>{if(event.persisted){tick();paintTimeline();load();}});
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      showGate(t('loading'));
+      load(false, true);
+    }
+  });
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) showGate(t('loading'));
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) load(false, true);
+  });
   window.addEventListener('resize', paintTimeline);
   setInterval(() => { if (!document.hidden) load(); }, 60000);
-  renderMonth(); renderDay(false); renderLive();
   R.startTicker(tick);R.startSync();
   $('scheduleLanguage').addEventListener('change',e=>{lang=I.normalize(e.target.value);save('user_lang',lang);syncURL();localize();renderMonth();renderDay(false);renderLive();tick();if(!$('scheduleError').hidden)showError(t('error'));});
   $('scheduleZone').addEventListener('change',e=>{zoneSetting=e.target.value;zone=zoneSetting==='auto'?R.localZone():zoneSetting;save('schedule_timezone',zoneSetting);syncURL();choose(M.dayKey(now()));localize();load(true);});

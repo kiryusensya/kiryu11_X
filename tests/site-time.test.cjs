@@ -46,9 +46,21 @@ check('automatic timezone is independent of language and host settings',()=>{
   const r=spawnSync(process.execPath,['-e',code],{env:{...process.env,TZ:zone},encoding:'utf8'});assert.equal(r.status,0,r.stderr);assert.equal(r.stdout,hour,zone);
  }
 });
-check('standalone calendar is protected and the home has only its requested clock changes',()=>{
+check('calendar routes require the same session cookie as the home',()=>{
  const source=fs.readFileSync(path.join(__dirname,'../middleware.js'),'utf8').replace('export const config','const config').replace('export default function middleware','function middleware'),c=vm.createContext({URL,Response});vm.runInContext(source,c);
- for(const route of ['/calender','/calender.html']){const req={url:'https://example.test'+route+'?lang=en',cookies:{has:()=>false}};assert.equal(c.middleware(req).status,307);req.cookies.has=k=>k==='user_session_token';assert.equal(c.middleware(req),undefined);req.cookies.has=k=>k==='admin_token';assert.equal(c.middleware(req),undefined);}
+ for (const route of ['/', '/index.html', '/calender', '/calender.html']) {
+   const url = 'https://example.test' + route + '?lang=en';
+   for (const cookie of ['', 'admin_token=session']) {
+     const result = c.middleware({ url, headers: new Headers({ cookie }) });
+     assert.equal(result.status, 307);
+     const target = new URL(result.headers.get('location'));
+     assert.equal(target.pathname, '/Access.html');
+     assert.equal(target.searchParams.get('redirect'), route + '?lang=en');
+   }
+   assert.equal(c.middleware({ url, headers: new Headers({ cookie: 'x=1;user_session_token=session' }) }), undefined);
+   assert.equal(c.middleware({ url, cookies: { has: key => key === 'user_session_token' } }), undefined);
+   assert.equal(c.middleware({ url, cookies: { has: key => key === 'admin_token' } }).status, 307);
+ }
  const home=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');assert.doesNotMatch(home,/schedule\.js|schedule\.css|schedule-model|data-open-schedule|#schedule/);assert.ok(home.includes('id="homeClock"'));assert.ok(home.indexOf('id="homeClock"')>home.indexOf('sidebar-main-nav capsule-menu'));
  const page=fs.readFileSync(path.join(__dirname,'../calender.html'),'utf8');assert.ok(page.includes('id="scheduleApp"'));assert.doesNotMatch(page,/js\/main\.js/);
 });

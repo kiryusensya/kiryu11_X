@@ -26,8 +26,7 @@ export default function middleware(request) {
 
     // --- 2. 一般ユーザー画面のチェック ---
     if (['/', '/index', '/index.html', '/redeem', '/index-upgrade', '/index-upgrade.html', '/calender', '/calender.html'].includes(url.pathname) || url.pathname.startsWith('/videos.html')) {
-        const calendarAdmin = ['/calender', '/calender.html'].includes(url.pathname) && (request.cookies ? request.cookies.has('admin_token') : /(?:^|; )admin_token=/.test(request.headers.get('cookie') || ''));
-        const hasUserToken = calendarAdmin || (request.cookies ? request.cookies.has('user_session_token') : /(?:^|; )user_session_token=/.test(request.headers.get('cookie') || ''));
+        const hasUserToken = request.cookies ? request.cookies.has('user_session_token') : /(?:^|;\s*)user_session_token=/.test(request.headers.get('cookie') || '');
 
         if (!hasUserToken) {
             const redirectUrl = new URL('/Access.html', request.url);
