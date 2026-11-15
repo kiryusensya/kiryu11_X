@@ -413,6 +413,7 @@ const TRANSLATIONS={
   label_store_cat: "ストア", label_available: "利用可能",
   content_refresh_error: "更新に失敗しました。もう一度お試しください。",
   language_load_error: "翻訳されたコンテンツを取得できませんでした。もう一度お試しください。",
+  language_loading: "コンテンツの翻訳を読み込み中",
   btn_redeem_code: "コード認証", btn_hero_download: "ダウンロード",
   status_owned: "所有済み", status_locked: "未所有",
   btn_have_code: "アクティベーションコードをお持ちですか?",
@@ -465,6 +466,7 @@ const TRANSLATIONS={
   label_store_cat: "Store", label_available: "Available",
   content_refresh_error: "Could not refresh content. Try again.",
   language_load_error: "Could not load the translated content. Try again.",
+  language_loading: "Loading translated content",
   btn_redeem_code: "Redeem Code", btn_hero_download: "DOWNLOAD",
   status_owned: "Owned", status_locked: "Not Owned",
   btn_have_code: "Do you have an Activation Code?",
@@ -517,6 +519,7 @@ const TRANSLATIONS={
   label_store_cat: "商店", label_available: "可用",
   content_refresh_error: "刷新失败，请重试。",
   language_load_error: "无法加载翻译内容，请重试。",
+  language_loading: "正在加载翻译内容",
   btn_redeem_code: "兑換代码", btn_hero_download: "下载",
   status_owned: "已拥有", status_locked: "未拥有",
   btn_have_code: "有激活代码吗？",
@@ -569,6 +572,7 @@ const TRANSLATIONS={
   label_store_cat: "商店", label_available: "可用",
   content_refresh_error: "更新失敗，請重試。",
   language_load_error: "無法載入翻譯內容，請重試。",
+  language_loading: "正在載入翻譯內容",
   btn_redeem_code: "兌換代碼", btn_hero_download: "下載",
   status_owned: "已擁有", status_locked: "未擁有",
   btn_have_code: "您有啟用代碼嗎？",
@@ -621,6 +625,7 @@ const TRANSLATIONS={
   label_store_cat: "상점", label_available: "사용 가능",
   content_refresh_error: "콘텐츠를 업데이트하지 못했습니다. 다시 시도해 주세요.",
   language_load_error: "번역된 콘텐츠를 불러오지 못했습니다. 다시 시도해 주세요.",
+  language_loading: "번역된 콘텐츠를 불러오는 중",
   btn_redeem_code: "코드 교환", btn_hero_download: "다운로드",
   status_owned: "소유함", status_locked: "미소유",
   btn_have_code: "활성화 코드가 있으신가요?",
@@ -673,6 +678,7 @@ const TRANSLATIONS={
   label_store_cat: "Магазин", label_available: "Доступно",
   content_refresh_error: "Не удалось обновить контент. Попробуйте ещё раз.",
   language_load_error: "Не удалось загрузить перевод. Попробуйте ещё раз.",
+  language_loading: "Загрузка переведённого контента",
   btn_redeem_code: "Код активации", btn_hero_download: "Скачать",
   status_owned: "В наличии", status_locked: "Не в наличии",
   btn_have_code: "У вас есть Код активации?",
@@ -1101,6 +1107,7 @@ function setupEventListeners() {
       });
   }
   document.addEventListener('keydown', (e) => {
+      if (homeLanguageLock) return;
       if (e.key === 'Tab' && (document.documentElement.hasAttribute('data-home-loading') || els.modalCon.classList.contains('is-auth-loading'))) {
           e.preventDefault();
           return;
@@ -1521,13 +1528,47 @@ function initCustomDropdown() {
 }
 
 let homeLanguageRequest = null;
+let homeLanguageLock = null;
 
 function setHomeLanguageLoading(loading) {
+  if (loading === Boolean(homeLanguageLock)) return;
+
+  const status = gId('homeLanguageStatus');
+  if (loading) {
+    const scopes = Array.from(document.querySelectorAll(
+      '#mainContainer, body > .modal-overlay, body > .mobile-nav-overlay'
+    ));
+    const controls = scopes.flatMap(scope => Array.from(scope.querySelectorAll(
+      'button, [role="button"], .theme-pill, .lang-trigger-sidebar, .upgrade8-support-tab, .mobile-nav-item'
+    ))).filter(control => !control.closest('[data-home-language-content], #homeTimeCapsule'));
+    const staticControls = controls.filter(control => getComputedStyle(control).position === 'static');
+    homeLanguageLock = {
+      controls,
+      unlock: scopes.filter(scope => !scope.inert),
+      focus: document.activeElement
+    };
+    controls.forEach(control => control.setAttribute('data-home-wait-control', ''));
+    staticControls.forEach(control => control.setAttribute('data-home-wait-static', ''));
+    homeLanguageLock.unlock.forEach(scope => { scope.inert = true; });
+    status.textContent = TRANSLATIONS[CURRENT_LANG].language_loading;
+  } else {
+    const { controls, unlock, focus } = homeLanguageLock;
+    homeLanguageLock = null;
+    controls.forEach(control => {
+      control.removeAttribute('data-home-wait-control');
+      control.removeAttribute('data-home-wait-static');
+    });
+    unlock.forEach(scope => { scope.inert = false; });
+    status.textContent = '';
+    if (focus?.isConnected && document.activeElement === document.body) {
+      focus.focus({ preventScroll: true });
+    }
+  }
+
   document.documentElement.toggleAttribute('data-home-language-loading', loading);
-  document.querySelectorAll('[data-home-language-region]').forEach(region => {
+  document.querySelectorAll('[data-home-language-region], #homeTimeCapsule').forEach(region => {
     if (loading) region.setAttribute('aria-busy', 'true');
     else region.removeAttribute('aria-busy');
-    region.querySelector('[data-home-language-content]').inert = loading;
   });
 }
 
