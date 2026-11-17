@@ -109,14 +109,9 @@ function startPointPurchasePresentation(price, { codeText } = {}) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inertElements = [];
     const title = gId('purchaseProcessingTitle');
-    const symbol = gId('purchaseProcessingSymbol');
     const stages = startProcessingStages(title.querySelector('.purchase-processing-label'), codeText?.processing || text.title, (step, state) => {
         panel.dataset.step = step;
         panel.dataset.state = state;
-        symbol.hidden = !state;
-        symbol.innerHTML = state === 'success'
-            ? '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
-            : state === 'error' ? '⚠' : '';
     });
     const preventKeys = event => {
         if (['Escape', 'Esc', 'Tab'].includes(event.key)) {
@@ -2253,15 +2248,13 @@ function startCodeCheckPresentation(text) {
     const originalStyle = heading.getAttribute('style');
     const originalAttributes = Object.fromEntries(['aria-live', 'aria-atomic', 'tabindex'].map(name => [name, heading.getAttribute(name)]));
     const originalButtonLabel = els.confirm.getAttribute('aria-label');
+    const originalButtonText = els.confirm.textContent;
     const headingStyle = getComputedStyle(heading);
     const fontSize = parseFloat(headingStyle.fontSize);
     const align = headingStyle.textAlign;
     const height = heading.offsetHeight;
     const from = { width: els.modalCon.offsetWidth, height: els.modalCon.offsetHeight };
     const inertElements = [];
-    const symbol = document.createElement('span');
-    symbol.id = 'codeCheckSymbol';
-    symbol.setAttribute('aria-hidden', 'true');
     const label = document.createElement('span');
     label.style.cssText = 'display:inline-flex;align-items:baseline;white-space:nowrap;flex-shrink:0;';
     const title = document.createElement('span');
@@ -2271,8 +2264,8 @@ function startCodeCheckPresentation(text) {
     dots.setAttribute('aria-hidden', 'true');
     dots.style.width = '1.2em';
     label.append(title, dots);
-    heading.replaceChildren(symbol, label);
-    Object.assign(heading.style, { display: 'flex', alignItems: 'center', justifyContent: align === 'left' ? 'flex-start' : 'center', gap: '6px', width: '100%', height: `${height}px`, flexShrink: '0', outline: 'none' });
+    heading.replaceChildren(label);
+    Object.assign(heading.style, { display: 'flex', alignItems: 'center', justifyContent: align === 'left' ? 'flex-start' : 'center', width: '100%', height: `${height}px`, flexShrink: '0', outline: 'none' });
     heading.setAttribute('aria-live', 'polite');
     heading.setAttribute('aria-atomic', 'true');
     heading.setAttribute('tabindex', '-1');
@@ -2286,22 +2279,15 @@ function startCodeCheckPresentation(text) {
         title.textContent = text[stage];
         clearInterval(dotsTimer);
         const checking = stage === 'checking';
-        symbol.hidden = checking;
-        symbol.style.color = stage === 'passed' ? '#16a34a' : '#dc2626';
-        symbol.innerHTML = stage === 'passed'
-            ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
-            : checking ? '' : '⚠';
         if (!checking) {
-            const buttonIcon = stage === 'passed' ? symbol.innerHTML
-                : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.1A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
-            els.confirm.innerHTML = `<span aria-hidden="true" style="display:inline-flex;align-items:center;color:#fff;">${buttonIcon}</span>`;
-            els.confirm.setAttribute('aria-label', text[stage]);
+            els.confirm.textContent = originalButtonText;
+            if (originalButtonLabel === null) els.confirm.removeAttribute('aria-label');
+            else els.confirm.setAttribute('aria-label', originalButtonLabel);
         }
         dots.hidden = !checking;
         dots.textContent = checking ? '.' : '';
         heading.style.fontSize = `${fontSize}px`;
-        const available = heading.clientWidth - (checking ? 0 : symbol.getBoundingClientRect().width + 6);
-        heading.style.fontSize = `${Math.min(fontSize, fontSize * available / Math.max(1, label.getBoundingClientRect().width))}px`;
+        heading.style.fontSize = `${Math.min(fontSize, fontSize * heading.clientWidth / Math.max(1, label.getBoundingClientRect().width))}px`;
         if (checking) {
             let count = 1;
             dotsTimer = setInterval(() => { count = count % 3 + 1; dots.textContent = '.'.repeat(count); }, 250);
