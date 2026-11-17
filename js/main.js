@@ -42,12 +42,12 @@ const POINT_PURCHASE_TEXT = {
 
 
 const CODE_AUTH_TEXT = {
-    ja: { processing: '認証処理中', license: 'ライセンス確認中', valid: '有効', granting: 'アカウントに付与中', finalizing: '最終処理中', complete: '完了', failed: '失敗', used: '使用済み', owned: '既に所有済み', invalid: '無効', connection: '接続失敗', network: '通信エラーが発生しました。時間をおいて再度お試しください。', invalidCode: 'コードが無効', success: '認証成功' },
-    en: { processing: 'Processing Activation', license: 'Checking License', valid: 'Valid', granting: 'Adding to your account', finalizing: 'Finalizing', complete: 'Complete', failed: 'Failed', used: 'Already used', owned: 'Already owned', invalid: 'Invalid', connection: 'Connection failed', network: 'A communication error occurred. Please try again later.', invalidCode: 'Invalid code', success: 'Activation successful' },
-    zh: { processing: '正在处理激活', license: '正在检查许可证', valid: '有效', granting: '正在添加到账户', finalizing: '正在完成处理', complete: '完成', failed: '失败', used: '已使用', owned: '已拥有', invalid: '无效', connection: '连接失败', network: '发生通信错误。请稍后重试。', invalidCode: '代码无效', success: '激活成功' },
-    'zh-TW': { processing: '正在處理啟用', license: '正在檢查授權', valid: '有效', granting: '正在加入帳戶', finalizing: '正在完成處理', complete: '完成', failed: '失敗', used: '已使用', owned: '已擁有', invalid: '無效', connection: '連線失敗', network: '發生通訊錯誤。請稍後重試。', invalidCode: '代碼無效', success: '啟用成功' },
-    ko: { processing: '인증 처리 중', license: '라이선스 확인 중', valid: '유효', granting: '계정에 추가 중', finalizing: '최종 처리 중', complete: '완료', failed: '실패', used: '사용됨', owned: '이미 보유', invalid: '무효', connection: '연결 실패', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.', invalidCode: '유효하지 않은 코드', success: '인증 성공' },
-    ru: { processing: 'Обработка активации', license: 'Проверка лицензии', valid: 'Действительна', granting: 'Добавление в аккаунт', finalizing: 'Завершение обработки', complete: 'Завершено', failed: 'Ошибка', used: 'Код использован', owned: 'Уже в аккаунте', invalid: 'Недействителен', connection: 'Ошибка подключения', network: 'Ошибка связи. Повторите попытку позже.', invalidCode: 'Недействительный код', success: 'Активация успешна' }
+    ja: { checking: 'アクティベーションコードを確認中', passed: '通過', processing: '認証処理中', license: 'ライセンス確認中', valid: '有効', granting: 'アカウントに付与中', finalizing: '最終処理中', complete: '完了', failed: '失敗', used: '使用済み', owned: '既に所有済み', invalid: '無効', connection: '接続失敗', network: '通信エラーが発生しました。時間をおいて再度お試しください。', invalidCode: 'コードが無効', success: '認証成功' },
+    en: { checking: 'Checking Activation Code', passed: 'Passed', processing: 'Processing Activation', license: 'Checking License', valid: 'Valid', granting: 'Adding to your account', finalizing: 'Finalizing', complete: 'Complete', failed: 'Failed', used: 'Already used', owned: 'Already owned', invalid: 'Invalid', connection: 'Connection failed', network: 'A communication error occurred. Please try again later.', invalidCode: 'Invalid code', success: 'Activation successful' },
+    zh: { checking: '正在检查激活码', passed: '通过', processing: '正在处理激活', license: '正在检查许可证', valid: '有效', granting: '正在添加到账户', finalizing: '正在完成处理', complete: '完成', failed: '失败', used: '已使用', owned: '已拥有', invalid: '无效', connection: '连接失败', network: '发生通信错误。请稍后重试。', invalidCode: '代码无效', success: '激活成功' },
+    'zh-TW': { checking: '正在檢查啟用碼', passed: '通過', processing: '正在處理啟用', license: '正在檢查授權', valid: '有效', granting: '正在加入帳戶', finalizing: '正在完成處理', complete: '完成', failed: '失敗', used: '已使用', owned: '已擁有', invalid: '無效', connection: '連線失敗', network: '發生通訊錯誤。請稍後重試。', invalidCode: '代碼無效', success: '啟用成功' },
+    ko: { checking: '활성화 코드 확인 중', passed: '통과', processing: '인증 처리 중', license: '라이선스 확인 중', valid: '유효', granting: '계정에 추가 중', finalizing: '최종 처리 중', complete: '완료', failed: '실패', used: '사용됨', owned: '이미 보유', invalid: '무효', connection: '연결 실패', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.', invalidCode: '유효하지 않은 코드', success: '인증 성공' },
+    ru: { checking: 'Проверка кода активации', passed: 'Проверка пройдена', processing: 'Обработка активации', license: 'Проверка лицензии', valid: 'Действительна', granting: 'Добавление в аккаунт', finalizing: 'Завершение обработки', complete: 'Завершено', failed: 'Ошибка', used: 'Код использован', owned: 'Уже в аккаунте', invalid: 'Недействителен', connection: 'Ошибка подключения', network: 'Ошибка связи. Повторите попытку позже.', invalidCode: 'Недействительный код', success: 'Активация успешна' }
 };
 
 const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、次のコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行","requiredFallback":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。"},"en":{"required":"You must own the following content to use this Add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry","requiredFallback":"You must own the main content to use this add-on."},"zh":{"required":"要使用此附加内容，必须拥有以下内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试","requiredFallback":"必须拥有主内容才能使用此附加内容。"},"zh-TW":{"required":"若要使用此附加內容，必須擁有以下內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試","requiredFallback":"必須擁有主內容才能使用此附加內容。"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 다음 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도","requiredFallback":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다."},"ru":{"required":"Для использования этого дополнения необходимо владеть следующим контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить","requiredFallback":"Для этого дополнения необходимо владеть основным контентом."}};
@@ -59,20 +59,16 @@ function bundleDescription(data,description){return [description,data.includedAd
 for(const language of Object.keys(CODE_AUTH_TEXT)) CODE_AUTH_TEXT[language].parent = ADDON_TEXT[language].parent;
 
 function startProcessingStages(label, prefix, renderState) {
-    const name = document.createElement('span');
-    const dots = document.createElement('span');
+    const status = document.createElement('span');
     const detail = document.createElement('span');
-    name.textContent = prefix;
-    dots.setAttribute('aria-hidden', 'true');
-    label.replaceChildren(name, dots, detail);
+    detail.className = 'processing-stage-detail';
+    label.replaceChildren(status, detail);
 
     let step = 0;
     let stageStartedAt;
     let state = '';
-    let dotsTimer;
     const hold = (duration = PROCESSING_STAGE_MS) =>
         new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + duration - performance.now())));
-    const stopDots = () => clearInterval(dotsTimer);
     const setState = next => {
         state = next;
         renderState(step, state);
@@ -80,23 +76,14 @@ function startProcessingStages(label, prefix, renderState) {
     const start = (text, nextState = '') => {
         step += 1;
         stageStartedAt = performance.now();
-        detail.textContent = `(${step}/4) ${text}`;
-        stopDots();
-        dots.textContent = step === 1 ? '.' : '...';
-        if (step === 1) {
-            let count = 1;
-            dotsTimer = setInterval(() => {
-                count = count % 3 + 1;
-                dots.textContent = '.'.repeat(count);
-            }, 250);
-        }
+        status.textContent = `${prefix}...(${step}/4)`;
+        detail.textContent = ` ${text}`;
         setState(nextState);
     };
     return {
         get step() { return step; },
         start,
         hold,
-        stopDots,
         async advance(text, nextState = '') {
             await hold();
             start(text, nextState);
@@ -180,7 +167,6 @@ function startPointPurchasePresentation(price, { codeText } = {}) {
     entry.finished.then(() => entry.cancel(), () => {});
     return Object.assign(stages, {
         finish: async () => {
-            stages.stopDots();
             // Measure the actual destination size, without competing CSS size transitions.
             container.style.transition = 'none';
             let exit, resize, reveal;
@@ -2267,35 +2253,60 @@ function startCodeCheckPresentation(text) {
     const originalStyle = heading.getAttribute('style');
     const originalAttributes = Object.fromEntries(['aria-live', 'aria-atomic', 'tabindex'].map(name => [name, heading.getAttribute(name)]));
     const originalButtonLabel = els.confirm.getAttribute('aria-label');
-    const align = getComputedStyle(heading).textAlign;
+    const headingStyle = getComputedStyle(heading);
+    const fontSize = parseFloat(headingStyle.fontSize);
+    const align = headingStyle.textAlign;
     const height = heading.offsetHeight;
     const from = { width: els.modalCon.offsetWidth, height: els.modalCon.offsetHeight };
     const inertElements = [];
     const symbol = document.createElement('span');
+    symbol.id = 'codeCheckSymbol';
     symbol.setAttribute('aria-hidden', 'true');
     const label = document.createElement('span');
-    label.className = 'purchase-processing-label';
+    label.style.cssText = 'display:inline-flex;align-items:baseline;white-space:nowrap;flex-shrink:0;';
+    const title = document.createElement('span');
+    title.id = 'codeCheckTitleText';
+    const dots = document.createElement('span');
+    dots.id = 'codeCheckDots';
+    dots.setAttribute('aria-hidden', 'true');
+    dots.style.width = '1.2em';
+    label.append(title, dots);
     heading.replaceChildren(symbol, label);
-    Object.assign(heading.style, { display: 'flex', alignItems: 'center', justifyContent: align === 'left' ? 'flex-start' : 'center', gap: '6px', width: '100%', minHeight: `${height}px`, flexShrink: '0', outline: 'none' });
+    Object.assign(heading.style, { display: 'flex', alignItems: 'center', justifyContent: align === 'left' ? 'flex-start' : 'center', gap: '6px', width: '100%', height: `${height}px`, flexShrink: '0', outline: 'none' });
     heading.setAttribute('aria-live', 'polite');
     heading.setAttribute('aria-atomic', 'true');
     heading.setAttribute('tabindex', '-1');
     els.confirm.innerHTML = '<span class="loading-spinner" aria-hidden="true" style="border-top-color:currentColor;width:18px;height:18px;border-width:2px;margin:0;"></span>';
-    els.confirm.setAttribute('aria-label', text.license);
-    const stages = startProcessingStages(label, text.processing, (step, state) => {
-        phase.dataset.checkState = state;
-        symbol.hidden = !state;
-        symbol.style.color = state === 'success' ? '#16a34a' : 'currentColor';
-        symbol.innerHTML = state === 'success'
+    els.confirm.setAttribute('aria-label', text.checking);
+    let stageStartedAt, dotsTimer;
+    const hold = () => new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + PROCESSING_STAGE_MS - performance.now())));
+    const setStage = stage => {
+        stageStartedAt = performance.now();
+        phase.dataset.checkStage = stage;
+        title.textContent = text[stage];
+        clearInterval(dotsTimer);
+        const checking = stage === 'checking';
+        symbol.hidden = checking;
+        symbol.style.color = stage === 'passed' ? '#16a34a' : '#dc2626';
+        symbol.innerHTML = stage === 'passed'
             ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>'
-            : state === 'error' ? '⚠' : '';
-        if (state) {
-            const buttonIcon = state === 'success' ? symbol.innerHTML
+            : checking ? '' : '⚠';
+        if (!checking) {
+            const buttonIcon = stage === 'passed' ? symbol.innerHTML
                 : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.1A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg>';
             els.confirm.innerHTML = `<span aria-hidden="true" style="display:inline-flex;align-items:center;color:#fff;">${buttonIcon}</span>`;
-            els.confirm.setAttribute('aria-label', state === 'success' ? text.valid : text.failed);
+            els.confirm.setAttribute('aria-label', text[stage]);
         }
-    });
+        dots.hidden = !checking;
+        dots.textContent = checking ? '.' : '';
+        heading.style.fontSize = `${fontSize}px`;
+        const available = heading.clientWidth - (checking ? 0 : symbol.getBoundingClientRect().width + 6);
+        heading.style.fontSize = `${Math.min(fontSize, fontSize * available / Math.max(1, label.getBoundingClientRect().width))}px`;
+        if (checking) {
+            let count = 1;
+            dotsTimer = setInterval(() => { count = count % 3 + 1; dots.textContent = '.'.repeat(count); }, 250);
+        }
+    };
     const preventKeys = event => {
         if (['Escape', 'Esc', 'Tab'].includes(event.key)) {
             event.preventDefault();
@@ -2309,11 +2320,13 @@ function startCodeCheckPresentation(text) {
             if (sibling !== current) { inertElements.push([sibling, sibling.inert]); sibling.inert = true; }
         }
     }
-    stages.start(text.license);
+    setStage('checking');
     heading.focus();
-    return Object.assign(stages, {
+    return {
+        hold,
+        advance: async stage => { await hold(); setStage(stage); },
         finish: async () => {
-            stages.stopDots();
+            clearInterval(dotsTimer);
             const container = els.modalCon;
             const transition = container.style.transition;
             let resize, reveal;
@@ -2340,12 +2353,12 @@ function startCodeCheckPresentation(text) {
                 }
                 if (originalButtonLabel === null) els.confirm.removeAttribute('aria-label');
                 else els.confirm.setAttribute('aria-label', originalButtonLabel);
-                delete phase.dataset.checkState;
+                delete phase.dataset.checkStage;
                 phase.removeEventListener('keydown', preventKeys);
                 inertElements.forEach(([element, wasInert]) => { element.inert = wasInert; });
             }
         }
-    });
+    };
 }
 
 function getCodeAuthErrorCode(data) {
@@ -2514,22 +2527,26 @@ async function performAuth(code, mode = 'check') {
     let presentation;
     const fail = async data => {
         const errorCode = getCodeAuthErrorCode(data);
-        const alreadyOwned = errorCode === '1011';
-        const reason = { '1012': text.invalid, '1013': text.used, '1014': text.parent, '5000': text.connection }[errorCode];
-        if (presentation.step === 1) {
-            await presentation.advance(alreadyOwned ? text.valid : reason, alreadyOwned ? 'success' : 'error');
+        if (mode === 'check') {
+            await presentation.advance('failed');
+        } else {
+            const alreadyOwned = errorCode === '1011';
+            const reason = { '1012': text.invalid, '1013': text.used, '1014': text.parent, '5000': text.connection }[errorCode];
+            if (presentation.step === 1) {
+                await presentation.advance(alreadyOwned ? text.valid : reason, alreadyOwned ? 'success' : 'error');
+            }
+            if (presentation.step === 2) {
+                await presentation.advance(alreadyOwned ? text.granting : text.finalizing, alreadyOwned ? '' : 'error');
+            }
+            if (presentation.step === 3) {
+                await presentation.markError();
+                const result = alreadyOwned
+                    ? processingResult(text.complete, text.owned)
+                    : processingResult(text.failed, errorCode === '1012' ? text.invalidCode : reason);
+                await presentation.advance(result, 'error');
+            }
         }
-        if (presentation.step === 2) {
-            await presentation.advance(alreadyOwned ? text.granting : text.finalizing, alreadyOwned ? '' : 'error');
-        }
-        if (presentation.step === 3) {
-            await presentation.markError();
-            const result = alreadyOwned
-                ? processingResult(text.complete, text.owned)
-                : processingResult(text.failed, errorCode === '1012' ? text.invalidCode : reason);
-            await presentation.advance(result, 'error');
-            await presentation.hold();
-        }
+        await presentation.hold();
         if (thisRequestId !== currentAuthRequestId) return;
         if (errorCode === '1014' || (mode === 'check' && errorCode === '5000')) {
             showCodeInputError(errorCode === '1014' ? errorCode : null, safeCode, data);
@@ -2560,7 +2577,7 @@ async function performAuth(code, mode = 'check') {
             return;
         }
         if (mode === 'check') {
-            await presentation.advance(text.valid, 'success');
+            await presentation.advance('passed');
             await presentation.hold();
             if (thisRequestId === currentAuthRequestId) showCodeContentPreview(data, safeCode);
         } else {
