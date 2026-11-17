@@ -2534,8 +2534,9 @@ async function performAuth(code, mode = 'check') {
         }
         await presentation.hold();
         if (thisRequestId !== currentAuthRequestId) return;
-        if (errorCode === '1014' || (mode === 'check' && errorCode === '5000')) {
-            showCodeInputError(errorCode === '1014' ? errorCode : null, safeCode, data);
+        if (mode === 'check' || errorCode === '1014') {
+            const inlineCode = ['1012', '1013', '1014'].includes(errorCode) ? errorCode : null;
+            showCodeInputError(inlineCode, safeCode, data);
         } else {
             showCodeRedeemError(data);
         }
