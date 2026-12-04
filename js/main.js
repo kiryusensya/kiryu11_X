@@ -42,12 +42,12 @@ const POINT_PURCHASE_TEXT = {
 
 
 const CODE_AUTH_TEXT = {
-    ja: { checking: 'アクティベーションコードを確認中', processing: '認証処理中', license: 'ライセンス確認中', valid: '有効', granting: 'アカウントに付与中', finalizing: '最終処理中', complete: '完了', failed: '失敗', used: '使用済み', owned: '既に所有済み', invalid: '無効', connection: '接続失敗', network: '通信エラーが発生しました。時間をおいて再度お試しください。', invalidCode: 'コードが無効', success: '認証成功' },
-    en: { checking: 'Checking Activation Code', processing: 'Processing Activation', license: 'Checking License', valid: 'Valid', granting: 'Adding to your account', finalizing: 'Finalizing', complete: 'Complete', failed: 'Failed', used: 'Already used', owned: 'Already owned', invalid: 'Invalid', connection: 'Connection failed', network: 'A communication error occurred. Please try again later.', invalidCode: 'Invalid code', success: 'Activation successful' },
-    zh: { checking: '正在检查激活码', processing: '正在处理激活', license: '正在检查许可证', valid: '有效', granting: '正在添加到账户', finalizing: '正在完成处理', complete: '完成', failed: '失败', used: '已使用', owned: '已拥有', invalid: '无效', connection: '连接失败', network: '发生通信错误。请稍后重试。', invalidCode: '代码无效', success: '激活成功' },
-    'zh-TW': { checking: '正在檢查啟用碼', processing: '正在處理啟用', license: '正在檢查授權', valid: '有效', granting: '正在加入帳戶', finalizing: '正在完成處理', complete: '完成', failed: '失敗', used: '已使用', owned: '已擁有', invalid: '無效', connection: '連線失敗', network: '發生通訊錯誤。請稍後重試。', invalidCode: '代碼無效', success: '啟用成功' },
-    ko: { checking: '활성화 코드 확인 중', processing: '인증 처리 중', license: '라이선스 확인 중', valid: '유효', granting: '계정에 추가 중', finalizing: '최종 처리 중', complete: '완료', failed: '실패', used: '사용됨', owned: '이미 보유', invalid: '무효', connection: '연결 실패', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.', invalidCode: '유효하지 않은 코드', success: '인증 성공' },
-    ru: { checking: 'Проверка кода активации', processing: 'Обработка активации', license: 'Проверка лицензии', valid: 'Действительна', granting: 'Добавление в аккаунт', finalizing: 'Завершение обработки', complete: 'Завершено', failed: 'Ошибка', used: 'Код использован', owned: 'Уже в аккаунте', invalid: 'Недействителен', connection: 'Ошибка подключения', network: 'Ошибка связи. Повторите попытку позже.', invalidCode: 'Недействительный код', success: 'Активация успешна' }
+    ja: { checking: 'アクティベーションコードを確認中', activationCode: 'アクティベーションコード', processing: '認証処理中', license: 'ライセンス確認中', valid: '有効', granting: 'アカウントに付与中', finalizing: '最終処理中', complete: '完了', failed: '失敗', used: '使用済み', owned: '既に所有済み', invalid: '無効', connection: '接続失敗', network: '通信エラーが発生しました。時間をおいて再度お試しください。', invalidCode: 'コードが無効', success: '認証成功' },
+    en: { checking: 'Checking Activation Code', activationCode: 'Activation Code', processing: 'Processing Activation', license: 'Checking License', valid: 'Valid', granting: 'Adding to your account', finalizing: 'Finalizing', complete: 'Complete', failed: 'Failed', used: 'Already used', owned: 'Already owned', invalid: 'Invalid', connection: 'Connection failed', network: 'A communication error occurred. Please try again later.', invalidCode: 'Invalid code', success: 'Activation successful' },
+    zh: { checking: '正在检查激活码', activationCode: '激活代码', processing: '正在处理激活', license: '正在检查许可证', valid: '有效', granting: '正在添加到账户', finalizing: '正在完成处理', complete: '完成', failed: '失败', used: '已使用', owned: '已拥有', invalid: '无效', connection: '连接失败', network: '发生通信错误。请稍后重试。', invalidCode: '代码无效', success: '激活成功' },
+    'zh-TW': { checking: '正在檢查啟用碼', activationCode: '啟用代碼', processing: '正在處理啟用', license: '正在檢查授權', valid: '有效', granting: '正在加入帳戶', finalizing: '正在完成處理', complete: '完成', failed: '失敗', used: '已使用', owned: '已擁有', invalid: '無效', connection: '連線失敗', network: '發生通訊錯誤。請稍後重試。', invalidCode: '代碼無效', success: '啟用成功' },
+    ko: { checking: '활성화 코드 확인 중', activationCode: '활성화 코드', processing: '인증 처리 중', license: '라이선스 확인 중', valid: '유효', granting: '계정에 추가 중', finalizing: '최종 처리 중', complete: '완료', failed: '실패', used: '사용됨', owned: '이미 보유', invalid: '무효', connection: '연결 실패', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.', invalidCode: '유효하지 않은 코드', success: '인증 성공' },
+    ru: { checking: 'Проверка кода активации', activationCode: 'Код активации', processing: 'Обработка активации', license: 'Проверка лицензии', valid: 'Действительна', granting: 'Добавление в аккаунт', finalizing: 'Завершение обработки', complete: 'Завершено', failed: 'Ошибка', used: 'Код использован', owned: 'Уже в аккаунте', invalid: 'Недействителен', connection: 'Ошибка подключения', network: 'Ошибка связи. Повторите попытку позже.', invalidCode: 'Недействительный код', success: 'Активация успешна' }
 };
 
 const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、次のコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行","requiredFallback":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。"},"en":{"required":"You must own the following content to use this Add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry","requiredFallback":"You must own the main content to use this add-on."},"zh":{"required":"要使用此附加内容，必须拥有以下内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试","requiredFallback":"必须拥有主内容才能使用此附加内容。"},"zh-TW":{"required":"若要使用此附加內容，必須擁有以下內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試","requiredFallback":"必須擁有主內容才能使用此附加內容。"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 다음 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도","requiredFallback":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다."},"ru":{"required":"Для использования этого дополнения необходимо владеть следующим контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить","requiredFallback":"Для этого дополнения необходимо владеть основным контентом."}};
@@ -1163,7 +1163,6 @@ function showLockedError() {
 
     els.authModal.classList.add('active');
     els.modalCon.classList.add('is-wide');
-    els.modalCon.classList.remove('is-code-redemption');
     
     els.phaseError.style.opacity = '0';
     els.phaseError.style.display = 'flex';
@@ -1724,7 +1723,6 @@ async function openAuthModal() {
 
   const needsCheck = Boolean(currentUser);
   els.modalCon.classList.add('is-input-wide');
-  els.modalCon.classList.add('is-code-redemption');
   els.modalCon.classList.toggle('is-auth-loading', needsCheck);
   resetAuthModal();
   els.phaseInput.inert = needsCheck;
@@ -1760,7 +1758,7 @@ function hideAuthModal() {
   els.authModal.classList.remove('active');
   setTimeout(() => {
     if (els.authModal.classList.contains('active')) return;
-    els.modalCon.classList.remove('is-wide', 'is-input-wide', 'is-auth-loading', 'is-code-redemption');
+    els.modalCon.classList.remove('is-wide', 'is-input-wide', 'is-auth-loading');
     els.phaseInput.inert = false;
   }, 500);
 }
@@ -2256,13 +2254,8 @@ function startCodeCheckPresentation(text) {
     const label = document.createElement('span');
     label.style.cssText = 'display:inline-flex;align-items:baseline;white-space:nowrap;flex-shrink:0;';
     const title = document.createElement('span');
-    title.textContent = text.checking;
-    const dots = document.createElement('span');
-    dots.id = 'codeCheckDots';
-    dots.setAttribute('aria-hidden', 'true');
-    dots.style.width = '1.2em';
-    dots.textContent = '.';
-    label.append(title, dots);
+    title.textContent = text.activationCode;
+    label.append(title);
     heading.replaceChildren(label);
     Object.assign(heading.style, { display: 'flex', alignItems: 'center', justifyContent: align === 'left' ? 'flex-start' : 'center', width: '100%', height: `${height}px`, flexShrink: '0', outline: 'none' });
     heading.setAttribute('aria-live', 'polite');
@@ -2286,15 +2279,9 @@ function startCodeCheckPresentation(text) {
     heading.style.fontSize = `${Math.min(fontSize, fontSize * heading.clientWidth / Math.max(1, label.getBoundingClientRect().width))}px`;
     heading.focus();
     const startedAt = performance.now();
-    let count = 1;
-    const dotsTimer = setInterval(() => {
-        count = count % 3 + 1;
-        dots.textContent = '.'.repeat(count);
-    }, 250);
     return {
         hold: () => new Promise(resolve => setTimeout(resolve, Math.max(0, startedAt + PROCESSING_STAGE_MS - performance.now()))),
         finish: async () => {
-            clearInterval(dotsTimer);
             const container = els.modalCon;
             const transition = container.style.transition;
             let resize, reveal;
