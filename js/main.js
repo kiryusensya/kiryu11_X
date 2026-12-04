@@ -2345,24 +2345,24 @@ function showCodeInputError(code, enteredCode, data = {}) {
     let message = t.msg_error;
     let detail = '';
     if (code) {
-        const separator = CURRENT_LANG === 'ja' ? '' : ' ';
-        const label = escapeHTML(t.error_title_prefix + separator + code);
-        heading = `<a href="/error/#error-code_${code}" target="_blank" rel="noopener noreferrer">${label}</a><br>`;
+        const label = escapeHTML(t.error_title_prefix);
+        heading = `<h2 class="code-input-error-heading">${label} <a href="/error/#error-code_${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer">${escapeHTML(code)}</a></h2>`;
         if (code === '1014') {
             const title = requiredParentTitle(data);
             message = parentRequirementLead(data);
-            if (title) detail = `<br>- ${escapeHTML(title)}`;
+            if (title) detail = `<p class="code-input-error-detail">- ${escapeHTML(title)}</p>`;
         } else {
             message = errorSummary(code, code === '1013' ? t.msg_used : t.msg_invalid);
         }
     }
-    els.codeInputError.innerHTML = `${heading}<strong>${escapeHTML(message)}</strong>${detail}`;
+    els.codeInputError.innerHTML = `${heading}<h3 class="code-input-error-message">${escapeHTML(message)}</h3>${detail}`;
     els.codeInputError.hidden = false;
     els.pcInputDesc.hidden = true;
     els.code.value = enteredCode;
     if (code) els.code.setAttribute('aria-invalid', 'true');
     els.code.setAttribute('aria-describedby', 'codeInputError');
     els.modalCon.classList.remove('is-wide');
+    els.modalCon.classList.add('is-input-wide');
     showCodeAuthPhase(els.phaseInput);
 }
 
@@ -2499,7 +2499,7 @@ async function performAuth(code, mode = 'check') {
         }
         await presentation.hold();
         if (thisRequestId !== currentAuthRequestId) return;
-        if (mode === 'check' || errorCode === '1014') {
+        if (mode === 'check' || ['1012', '1013', '1014'].includes(errorCode)) {
             const inlineCode = ['1012', '1013', '1014'].includes(errorCode) ? errorCode : null;
             showCodeInputError(inlineCode, safeCode, data);
         } else {
@@ -3458,4 +3458,5 @@ function stopBanPolling() {
   }
   banPollInFlight = false;
 }
+
 

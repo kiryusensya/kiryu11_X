@@ -24,6 +24,24 @@ html[data-theme] #activationCode {
   text-decoration: underline;
 }
 
+#codeInputError .code-input-error-heading {
+  margin: 0 0 6px;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 800;
+}
+
+#codeInputError .code-input-error-message {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 700;
+}
+
+#codeInputError .code-input-error-detail {
+  margin: 6px 0 0;
+}
+
 .redemption-ticket-header,
 .redemption-title-mobile,
 .redemption-ticket-formats,
@@ -260,3 +278,4 @@ html[data-theme] #activationCode {
     background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 8px, currentColor 8px 11px, transparent 11px 13px);
   }
 }
+
