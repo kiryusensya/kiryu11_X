@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261105-mobile-surfaces-2">
-<link rel="stylesheet" href="css/code-redemption.css?v=20261112-code-errors">
+<link rel="stylesheet" href="css/code-redemption.css?v=20261205-inline-code-errors">
 <link rel="stylesheet" href="/css/page-surfaces.css?v=20261115">
 <link rel="stylesheet" href="css/sidebar-preferences.css?v=20261204-footer">
 </head>
@@ -410,7 +410,7 @@
 </div>
 <div class="modal-grey-box phase-input-desc-pc">
 <p class="modal-box-text" data-translate="modal_sub" id="pcInputDesc">アクティベーションコードを使用すると、コンテンツにアクセスできます。<br/>アクティベーションコードを利用するには、以下の入力欄に入力してください。</p>
-<p class="modal-box-text" id="codeInputError" hidden></p>
+<div class="modal-box-text" id="codeInputError" role="alert" aria-atomic="true" hidden></div>
 </div>
 </div>
 </div>
@@ -500,7 +500,7 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261204-no-corner-label-final"></script>
+<script src="js/main.js?v=20261205-inline-code-errors"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js?v=20261204-footer-controls"></script>
 <script src="js/index-upgrade8.js?v=20261204-footer-controls"></script>
