@@ -60,9 +60,7 @@ for(const language of Object.keys(CODE_AUTH_TEXT)) CODE_AUTH_TEXT[language].pare
 
 function startProcessingStages(label, prefix, renderState) {
     const status = document.createElement('span');
-    const detail = document.createElement('span');
-    detail.className = 'processing-stage-detail';
-    label.replaceChildren(status, detail);
+    label.replaceChildren(status);
 
     let step = 0;
     let stageStartedAt;
@@ -76,8 +74,7 @@ function startProcessingStages(label, prefix, renderState) {
     const start = (text, nextState = '') => {
         step += 1;
         stageStartedAt = performance.now();
-        status.textContent = `${prefix}...(${step}/4)`;
-        detail.textContent = ` ${text}`;
+        status.textContent = `${prefix}...`;
         setState(nextState);
     };
     return {
