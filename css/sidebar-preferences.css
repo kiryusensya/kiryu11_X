@@ -1,0 +1,15 @@
+.sidebar-preferences{display:flex;align-items:center;gap:10px;min-width:0;width:100%;position:relative}
+.sidebar-preferences .sidebar-language{position:relative;flex:1;min-width:0}
+.sidebar-preferences #themeToggle{position:static!important;inset:auto!important;display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 40px;width:40px!important;height:40px!important;margin:0!important;padding:0!important;border-radius:50%;color:var(--sidebar-text,var(--modal-text-main));cursor:pointer}
+.sidebar-preferences #themeToggle svg{width:20px;height:20px;display:block}
+.sidebar-preferences .lang-trigger-sidebar{height:40px;min-width:0;padding:0 12px!important}
+.sidebar-preferences .lang-list{left:0;right:auto;top:auto;bottom:calc(100% + 10px);width:100%;min-width:180px}
+.sidebar-preferences #themeToggle:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+/* The card layout has no visible sidebar; keep the same controls at its left bottom. */
+.upgrade8-page .desktop-preferences{position:fixed;left:20px;bottom:20px;width:auto;z-index:600}
+.upgrade8-page .desktop-preferences .sidebar-language{min-width:156px}
+@media(max-width:768px){
+ .mobile-preferences{margin-top:auto}
+ .mobile-preferences .lang-list{bottom:calc(100% + 10px);min-width:0}
+ .upgrade8-page .desktop-preferences{left:12px;bottom:12px}
+}
