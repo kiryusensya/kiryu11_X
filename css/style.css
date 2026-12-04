@@ -62,7 +62,6 @@ html[data-theme="dark"] .purchase-processing[data-state="error"] #purchaseProces
 .purchase-processing[data-step="4"][data-state="error"] .purchase-processing-track span { background: #dc2626; box-shadow: 0 0 12px rgba(220, 38, 38, .65); }
 @keyframes purchaseBlueSweep { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
 @media (max-width: 768px) {
-  .processing-stage-detail { display: none; }
   .purchase-processing { padding: 0 0 76px; }
   .purchase-processing-body { display: contents; }
   .purchase-processing-art { order: 0; flex: none; }
