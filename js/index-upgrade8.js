@@ -21,7 +21,7 @@
 
     const language = document.getElementById("langTrigger");
     const languageMenu = document.getElementById("langMenu");
-    if (header && language && languageMenu) {
+    if (header && language && languageMenu && !language.closest(".sidebar-preferences")) {
       const control = document.createElement("div");
       control.className = "upgrade8-language";
       control.append(language, languageMenu);
@@ -325,3 +325,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready, { once: true });
   else ready();
 })();
+
