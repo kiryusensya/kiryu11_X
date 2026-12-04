@@ -1163,7 +1163,6 @@ function showLockedError() {
 
     els.authModal.classList.add('active');
     els.modalCon.classList.add('is-wide');
-    els.modalCon.classList.remove('is-code-redemption');
     
     els.phaseError.style.opacity = '0';
     els.phaseError.style.display = 'flex';
@@ -1724,7 +1723,6 @@ async function openAuthModal() {
 
   const needsCheck = Boolean(currentUser);
   els.modalCon.classList.add('is-input-wide');
-  els.modalCon.classList.add('is-code-redemption');
   els.modalCon.classList.toggle('is-auth-loading', needsCheck);
   resetAuthModal();
   els.phaseInput.inert = needsCheck;
@@ -1760,7 +1758,7 @@ function hideAuthModal() {
   els.authModal.classList.remove('active');
   setTimeout(() => {
     if (els.authModal.classList.contains('active')) return;
-    els.modalCon.classList.remove('is-wide', 'is-input-wide', 'is-auth-loading', 'is-code-redemption');
+    els.modalCon.classList.remove('is-wide', 'is-input-wide', 'is-auth-loading');
     els.phaseInput.inert = false;
   }, 500);
 }
@@ -3471,5 +3469,4 @@ function stopBanPolling() {
   }
   banPollInFlight = false;
 }
-
 
