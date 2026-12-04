@@ -28,7 +28,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261203-progress-text-hidden">
+<link rel="stylesheet" href="css/style.css?v=20261204-progress-heading">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
@@ -377,8 +377,8 @@
   <span class="auth-ripple" aria-hidden="true"><span></span><span></span></span>
   <span class="auth-loading-label" data-translate="msg_verifying">確認中</span>
 </div>
-<section id="purchaseProcessingDialog" class="purchase-processing" hidden aria-hidden="true">
-<h2 class="modal-title-top purchase-processing-heading" id="purchaseProcessingTitle" tabindex="-1" aria-hidden="true" aria-live="polite" aria-atomic="true"><span class="purchase-processing-label"></span></h2>
+<section id="purchaseProcessingDialog" class="purchase-processing" hidden aria-labelledby="purchaseProcessingTitle">
+<h2 class="modal-title-top purchase-processing-heading" id="purchaseProcessingTitle" tabindex="-1" aria-live="polite" aria-atomic="true"><span class="purchase-processing-label"></span></h2>
 <div class="purchase-processing-body">
 <div class="purchase-processing-art"><img id="purchaseProcessingImage" alt="" /><div class="modal-thumb-title" id="purchaseProcessingImageTitle"></div></div>
 <div class="purchase-processing-details">
@@ -390,6 +390,7 @@
 <div class="purchase-processing-actions"><div class="purchase-processing-track" aria-hidden="true"><span></span></div></div>
 </section>
 <div id="modalCloseBtn" style="position:absolute; top:20px; right:20px; cursor:pointer; z-index:10;"><svg aria-hidden="true" class="lucide lucide-x" data-lucide="x" fill="none" height="24" size="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></div>
+<span id="codeRedemptionModalLabel" class="code-redemption-modal-label" data-translate="modal_title">アクティベーションコード</span>
 <div id="phase-input" style="display: flex; opacity: 1;">
 <div class="redemption-ticket-header">
 <div class="redemption-ticket-brand">
@@ -500,7 +501,7 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261203-progress-text-hidden"></script>
+<script src="js/main.js?v=20261204-progress-heading"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js?v=20261115-auth-progress"></script>
 <script src="js/index-upgrade8.js?v=20261115-auth-progress"></script>
