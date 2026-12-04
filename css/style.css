@@ -11,29 +11,7 @@
   display: flex !important; align-items: center; flex-shrink: 0;
   font-size: 26px; font-weight: 800; line-height: normal; margin: 0 0 24px; outline: none;
 }
-.code-redemption-modal-label { display: none; }
-.modal-sheet.is-code-redemption .code-redemption-modal-label {
-  display: block;
-  position: absolute;
-  top: 20px;
-  right: 58px;
-  z-index: 10;
-  max-width: calc(100% - 110px);
-  overflow: hidden;
-  color: var(--modal-text-main);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#modalContainer.is-purchasing.is-code-redemption > #codeRedemptionModalLabel {
-  visibility: visible;
-  opacity: 1;
-}
 .purchase-processing-label { min-width: 0; overflow-wrap: anywhere; }
-#codeCheckDots { text-align: left; direction: ltr; white-space: nowrap; flex-shrink: 0; }
 .purchase-processing[data-state="error"] #purchaseProcessingTitle { color: #b91c1c; }
 html[data-theme="dark"] .purchase-processing[data-state="error"] #purchaseProcessingTitle { color: #ff7770; }
 .purchase-processing-body { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 30px; flex: 1; min-height: 0; }
@@ -67,7 +45,6 @@ html[data-theme="dark"] .purchase-processing[data-state="error"] #purchaseProces
   .purchase-processing-art { order: 0; flex: none; }
   .purchase-processing-art img { flex: none; height: 220px; border-radius: 24px 24px 0 0; }
   #purchaseProcessingTitle { order: 1; font-size: 22px; margin: 24px 24px 16px; }
-  .modal-sheet.is-code-redemption .code-redemption-modal-label { top: 16px; right: 52px; }
   .purchase-processing-details {
     order: 2; flex: 1; min-height: 0; overflow: auto; margin: 0 24px; padding: 0;
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
