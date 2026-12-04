@@ -29,7 +29,7 @@ button,input{font:inherit}button{cursor:pointer}button,a,input{-webkit-tap-highl
 .reader::before,.reader::after{content:"";position:absolute;top:16px;width:8px;height:8px;border-radius:50%;border:1px solid #7d838e;background:linear-gradient(135deg,transparent 40%,#090b1059 40% 58%,transparent 58%),#777e8a;box-shadow:0 1px 2px #0007}.reader::before{left:10px}.reader::after{right:10px}
 .reader-upper{display:flex;justify-content:space-between;align-items:center;gap:16px}.reader-name{display:block;margin-bottom:4px;color:var(--text-sub);font-size:12px;font-weight:700;letter-spacing:.14em}h1{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.03em}
 .reader-screen{display:flex;align-items:center;gap:9px;max-width:60%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:var(--input-bg);box-shadow:inset 0 2px 5px #0002}.reader-light{width:7px;height:7px;flex-shrink:0;border-radius:50%;background:var(--text-sub)}.reader-status{margin:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.reader-warning{display:none;color:var(--danger);font-size:20px}
-.reader-track{position:relative;pointer-events:none;height:28px;margin-top:14px;border:1px solid #0b0d13;border-radius:7px;background:linear-gradient(#0b0e14,#363b45 45%,#090c12 48% 66%,#575f6c 68%,#222731);box-shadow:0 1px 0 #ffffff45,inset 0 3px 6px #0009}
+.reader-track{position:relative;pointer-events:none;width:40vw;margin-left:auto;margin-right:auto;justify-self:center;height:28px;margin-top:14px;border:1px solid #0b0d13;border-radius:7px;background:linear-gradient(#0b0e14,#363b45 45%,#090c12 48% 66%,#575f6c 68%,#222731);box-shadow:0 1px 0 #ffffff45,inset 0 3px 6px #0009}
 .reader-track::before{content:"";position:absolute;inset:11px 12px 10px;border-radius:4px;background:var(--slot);box-shadow:0 1px 0 #ffffff25}.reader-track::after{content:"";position:absolute;left:12px;right:12px;top:12px;height:3px;border-radius:3px;transform:scaleX(var(--progress));transform-origin:left;background:var(--primary);box-shadow:0 0 10px var(--primary)}
 .reader-direction{position:absolute;right:10px;top:-2px;color:#b1b8c6;font-size:20px;line-height:28px;opacity:.6;pointer-events:none}.reader.is-contact{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary),transparent 65%),0 12px 24px #0003,inset 0 1px 0 #ffffff50}.reader.is-contact .reader-light{background:var(--primary);box-shadow:0 0 10px var(--primary)}
 .access-station{position:relative;z-index:3;padding:0 24px;min-width:0;min-height:0;display:grid;place-items:center;width:100%;margin:0 auto}.card-bay{width:min(480px,100%);min-width:0;position:relative}
@@ -305,7 +305,12 @@ function initCardReader(containerId,onComplete){
  };
  const getBounds=()=>{
   const rect=grip.getBoundingClientRect();if(!rect.width)return null;
-  return {left:28-(rect.right-x),right:window.innerWidth-28-(rect.left-x),top:6-(rect.top-y),bottom:window.innerHeight-28-(rect.top-y)};
+  const stripRect=stripe.getBoundingClientRect(),slotRect=track.getBoundingClientRect();
+  // The stripe can rise only as far as the middle of the physical reader slot.
+  // Measure untransformed origins so repeated drags cannot move this limit.
+  const readingY=slotRect.top+(slotRect.height-stripRect.height)/2-(stripRect.top-y);
+  const top=Math.max(6-(rect.top-y),Math.min(0,readingY));
+  return {left:28-(rect.right-x),right:window.innerWidth-28-(rect.left-x),top,bottom:0};
  };
  const moveWithPointer=event=>{
   let nextX=originX+event.clientX-startX,nextY=originY+event.clientY-startY;
