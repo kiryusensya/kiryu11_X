@@ -310,9 +310,9 @@ function initCardReader(containerId,onComplete){
  const inputs=[...container.querySelectorAll('input')];
  let pointer=null,startX=0,startY=0,x=0,y=0,originX=0,originY=0,isUnlocked=false,submitTimer,bounds=null;
  let contactX=null,contactY=0,lastX=0,readDistance=0;
- // The complete physical slot is 100%; read only after a continuous 85% pass.
+ // The complete physical slot is 100%; require 65% on mobile, 85% on desktop.
  const trackLength=()=>Math.max(1,track.getBoundingClientRect().width);
- const threshold=()=>trackLength()*.85;
+ const threshold=()=>trackLength()*(window.matchMedia('(max-width: 640px)').matches ? 0.65 : 0.85);
  const position=(nextX,nextY)=>{
   x=nextX;y=nextY;container.style.setProperty('--card-x',x+'px');container.style.setProperty('--card-y',y+'px');
  };
