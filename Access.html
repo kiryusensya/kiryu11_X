@@ -15,55 +15,37 @@
   @font-face { font-family: 'HarmonyOS Sans TC'; src: url('assets/fonts/HarmonyOS_SansTC_Regular.woff') format('woff'); font-weight: 400; font-style: normal; }
   @font-face { font-family: 'HarmonyOS Sans TC'; src: url('assets/fonts/HarmonyOS_SansTC_Bold.woff') format('woff'); font-weight: 700; font-style: normal; }
 
-:root{--font-stack:'HarmonyOS Sans','Noto Sans JP',sans-serif;--primary:#b7a5ff;--bg-color:#0e1015;--text-main:#f1effa;--text-sub:#b0b3c2;--danger:#ffaaa8;--success:#8be0bf;--line:#333642;--input-bg:#181b24;--surface:#222530;--card-bg:linear-gradient(125deg,#353349,#232633 58%,#303044);--terminal-bg:linear-gradient(165deg,#535964,#2d313c 45%,#1b1e26);--slot:#07090d;--progress:0}
-[data-theme="light"]{--primary:#5b419c;--bg-color:#eef0f4;--text-main:#222435;--text-sub:#5d6273;--danger:#b5273e;--success:#16704e;--line:#c7c9d6;--input-bg:#f8f8fc;--surface:#fff;--card-bg:linear-gradient(125deg,#f8f5ff,#e6e8f1 58%,#ebe3fa);--terminal-bg:linear-gradient(165deg,#f8f9fc,#d5d9e3 45%,#aab1bf);--slot:#151921}
+:root{--font-stack:'HarmonyOS Sans','Noto Sans JP',sans-serif;--primary:#b7a5ff;--bg-color:#0e1015;--text-main:#f1effa;--text-sub:#b0b3c2;--danger:#ffaaa8;--success:#8be0bf;--line:#333642;--input-bg:#181b24;--surface:#222530;--card-bg:linear-gradient(125deg,#353349,#232633 58%,#303044);--terminal-bg:linear-gradient(165deg,#535964,#2d313c 45%,#1b1e26);--scan-bg:#000;--scan-ink:#fff;--progress:0}
+[data-theme="light"]{--primary:#5b419c;--bg-color:#eef0f4;--text-main:#222435;--text-sub:#5d6273;--danger:#b5273e;--success:#16704e;--line:#c7c9d6;--input-bg:#f8f8fc;--surface:#fff;--card-bg:linear-gradient(125deg,#f8f5ff,#e6e8f1 58%,#ebe3fa);--terminal-bg:linear-gradient(165deg,#f8f9fc,#d5d9e3 45%,#aab1bf);--scan-bg:#fff;--scan-ink:#000}
+body.is-sliding{--scan-bg:#fff;--scan-ink:#000}[data-theme="light"] body.is-sliding{--scan-bg:#000;--scan-ink:#fff}
 :root:lang(zh){--font-stack:'HarmonyOS Sans','HarmonyOS Sans SC',sans-serif}:root:lang(zh-TW){--font-stack:'HarmonyOS Sans','HarmonyOS Sans TC',sans-serif}
-*{box-sizing:border-box}html{height:100%;overflow:hidden}body{height:var(--screen-height,100dvh);margin:0;padding:0 0 12px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:14px;overflow:hidden;overscroll-behavior:none;background:var(--bg-color);color:var(--text-main);font-family:var(--font-stack);font-size:16px;line-height:1.4}
+*{box-sizing:border-box}html{height:100%;overflow:hidden}body{height:var(--screen-height,100dvh);margin:0;padding:0 0 10px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;overflow:hidden;overscroll-behavior:none;background:var(--bg-color);color:var(--text-main);font-family:var(--font-stack);font-size:16px;line-height:1.4}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#8672ce16,transparent 60%),linear-gradient(#85899b08 1px,transparent 1px),linear-gradient(90deg,#85899b08 1px,transparent 1px);background-size:auto,56px 56px,56px 56px}
 button,input{font:inherit}button{cursor:pointer}button,a,input{-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible{outline:3px solid var(--primary);outline-offset:3px}button:disabled{cursor:wait}svg{display:block;width:20px;height:20px;flex-shrink:0}
-.site-header{position:relative;top:0;width:100%;margin:0}.site-topbar{position:relative;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;margin-bottom:14px}
-.brand{display:flex;gap:10px;align-items:center}.brand-emblem{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;font-size:20px;font-weight:800;color:var(--primary)}.brand-name{font-size:22px;font-weight:800;letter-spacing:-.8px;color:inherit;text-decoration:none}.brand-name:hover{text-decoration:underline}
-.top-controls{display:flex;gap:8px;align-items:center}.ctrl-btn{height:38px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--text-main);font-size:14px}.ctrl-btn:hover{background:var(--surface)}.icon-only{width:38px;padding:0}.ctrl-btn svg{width:17px;height:17px}.lang-trigger{padding:0 10px}.lang-trigger .chevron{width:12px;height:12px}
-.language-picker{position:relative}.lang-menu{position:absolute;right:0;top:100%;margin:8px 0 0;padding:5px;list-style:none;width:176px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 12px 35px #0003;display:none}.lang-menu.open{display:block}.lang-option{display:block;width:100%;border:0;border-radius:8px;background:transparent;color:var(--text-main);padding:8px 12px;text-align:left;font-size:14px}.lang-option:hover,.lang-option[aria-current="true"]{background:var(--input-bg)}
-.reader{position:relative;z-index:8;pointer-events:none;padding:18px 28px 16px;border:1px solid #7e84924d;border-bottom:6px solid #14172066;border-radius:0 0 18px 18px;background:var(--terminal-bg);box-shadow:0 12px 24px #0003,inset 0 1px 0 #ffffff50,inset 0 -1px 0 #0008}
-.reader::before,.reader::after{content:"";position:absolute;top:16px;width:8px;height:8px;border-radius:50%;border:1px solid #7d838e;background:linear-gradient(135deg,transparent 40%,#090b1059 40% 58%,transparent 58%),#777e8a;box-shadow:0 1px 2px #0007}.reader::before{left:10px}.reader::after{right:10px}
-.reader-upper{display:flex;justify-content:space-between;align-items:center;gap:16px}.reader-name{display:block;margin-bottom:4px;color:var(--text-sub);font-size:12px;font-weight:700;letter-spacing:.14em}h1{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.03em}
-.reader-screen{display:flex;align-items:center;gap:9px;max-width:60%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:var(--input-bg);box-shadow:inset 0 2px 5px #0002}.reader-light{width:7px;height:7px;flex-shrink:0;border-radius:50%;background:var(--text-sub)}.reader-status{margin:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.reader-warning{display:none;color:var(--danger);font-size:20px}
-.reader-track{position:relative;pointer-events:none;height:28px;margin-top:14px;border:1px solid #0b0d13;border-radius:7px;background:linear-gradient(#0b0e14,#363b45 45%,#090c12 48% 66%,#575f6c 68%,#222731);box-shadow:0 1px 0 #ffffff45,inset 0 3px 6px #0009}
-.reader-track::before{content:"";position:absolute;inset:11px 12px 10px;border-radius:4px;background:var(--slot);box-shadow:0 1px 0 #ffffff25}.reader-track::after{content:"";position:absolute;left:12px;right:12px;top:12px;height:3px;border-radius:3px;transform:scaleX(var(--progress));transform-origin:left;background:var(--primary);box-shadow:0 0 10px var(--primary)}
-.reader-direction{position:absolute;right:10px;top:-2px;color:#b1b8c6;font-size:20px;line-height:28px;opacity:.6;pointer-events:none}.reader.is-contact{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary),transparent 65%),0 12px 24px #0003,inset 0 1px 0 #ffffff50}.reader.is-contact .reader-light{background:var(--primary);box-shadow:0 0 10px var(--primary)}
-.access-station{position:relative;z-index:3;padding:0 24px;min-width:0;min-height:0;display:grid;place-items:center;width:100%;margin:0 auto}.card-bay{width:min(480px,100%);min-width:0;position:relative}
-.access-card{position:relative;width:100%;padding:0 24px 16px;border:1px solid color-mix(in srgb,var(--primary),var(--line) 65%);border-radius:18px;background:var(--card-bg);box-shadow:0 14px 28px #0003,inset 0 1px 0 #ffffff18;transform:translate(var(--card-x,0px),var(--card-y,0px));transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s;touch-action:none;cursor:grab}
-.card-grip{display:flex;min-height:42px;margin:0 -24px;padding:11px 24px;align-items:center;justify-content:space-between;gap:12px;border-radius:18px 18px 0 0;touch-action:none;user-select:none;-webkit-user-select:none}.card-title{font-size:14px;font-weight:700;letter-spacing:.06em}.grip-dots{width:26px;height:14px;background:radial-gradient(circle,currentColor 1.4px,transparent 1.8px) 0 0/7px 7px;opacity:.5}
-.magnetic-strip{height:24px;margin:0 -24px 14px;background:#080a0e;box-shadow:inset 0 1px 0 #ffffff10,inset 0 -1px 0 #ffffff10;pointer-events:none}.card-details{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.card-chip{width:34px;height:25px;border:1px solid #c4ac75;border-radius:6px;background:linear-gradient(125deg,#c6b683,#ead5a0 50%,#ad9766);position:relative}.card-chip::before{content:"";position:absolute;inset:7px 0;border-top:1px solid #807452;border-bottom:1px solid #807452}.card-chip::after{content:"";position:absolute;inset:0 10px;border-left:1px solid #807452;border-right:1px solid #807452}.card-caption{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--text-sub)}
-.credential-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.form-group{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}.field-label{display:block;min-height:18px;margin-bottom:6px;font-size:14px;line-height:1.25;font-weight:500;color:var(--text-sub);overflow-wrap:anywhere}
-input{width:100%;min-width:0;height:48px;padding:0 13px;border:1px solid var(--line);border-radius:10px;outline:0;background:var(--input-bg);color:var(--text-main);font-size:16px}input::placeholder{color:var(--text-sub);opacity:.65;font-size:14px}input:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary),transparent 85%)}input:disabled{opacity:.65}.card-owner{margin:10px 0 0;font-size:12px;line-height:16px;min-height:16px;color:var(--text-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.msg{font-size:13px;line-height:1.4;color:var(--danger);margin:0 0 10px;overflow-wrap:anywhere}.msg:empty{display:none}.card-intro{font-size:13px;line-height:1.4;color:var(--text-sub);margin:0 0 10px}
-.station-footer{position:relative;z-index:6;padding:0 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:12px;width:min(600px,100%);margin:auto;min-height:38px}.station-footer a{font-size:12px;color:var(--text-sub);text-underline-offset:3px;overflow-wrap:anywhere;text-align:center}.card-reset{min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--text-sub);font-size:13px;line-height:1.2}.card-reset:hover{border-color:var(--primary)}
-.is-dragging{transition:none;cursor:grabbing;user-select:none;-webkit-user-select:none}.is-loading{opacity:.55;cursor:wait}.is-verifying .reader-light{background:var(--primary);animation:reader-pulse 1s ease-in-out infinite alternate}.is-cleared .reader-light{background:var(--success);box-shadow:0 0 15px var(--success)}.is-cleared .reader-status{color:var(--success)}.is-cleared .reader-track::after{background:var(--success)}.is-denied .reader-light{display:none}.is-denied .reader-warning{display:block}.is-denied .reader-status{color:var(--danger)}.is-complete{opacity:.35}
-@keyframes reader-pulse{to{opacity:.35}}
-@media(max-width:640px){body{padding:0 0 8px;gap:10px}.access-station{padding:0 14px}.reader{border-radius:0 0 15px 15px}.site-topbar{margin-bottom:10px;min-height:36px}.brand{gap:8px}.brand-name{font-size:20px}.brand-emblem{width:30px;height:30px}.ctrl-btn{height:34px}.icon-only{width:34px}.lang-trigger{padding:0 8px}.lang-trigger>svg:first-child{display:none}.reader{padding:14px 20px 12px;border-radius:0 0 15px 15px}.reader-name{font-size:12px;letter-spacing:.06em}h1{font-size:23px}.reader-screen{padding:8px 10px;min-height:44px;max-width:55%}.reader-status{font-size:12px}.reader-track{margin-top:12px;height:26px}.access-card{padding:0 18px 14px}.card-grip{margin:0 -18px;padding:10px 18px;min-height:38px}.magnetic-strip{margin:0 -18px 12px}.credential-fields{gap:10px}.card-details{margin-bottom:12px}.station-footer{gap:8px}.card-reset{font-size:12px}}
-@media(max-width:360px){.access-station{padding-left:10px;padding-right:10px}.brand-emblem{display:none}.brand-name{font-size:18px}.reader-name{letter-spacing:0}.reader-screen{max-width:54%;padding:7px 8px}.reader-upper{gap:8px}.reader{padding-left:18px;padding-right:18px}.access-card{padding-left:16px;padding-right:16px}.card-grip{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}.magnetic-strip{margin-left:-16px;margin-right:-16px}.field-label{font-size:13px}.card-caption{letter-spacing:.02em}}
-@media(max-height:640px){body{padding-top:0;padding-bottom:6px;gap:8px}.site-topbar{min-height:32px;margin-bottom:8px}.ctrl-btn{height:32px}.icon-only{width:32px}.reader{padding-top:10px;padding-bottom:10px}.reader-name{margin-bottom:2px}h1{font-size:22px}.reader-screen{min-height:40px;padding-top:6px;padding-bottom:6px}.reader-track{height:24px;margin-top:10px}.card-grip{min-height:34px;padding-top:8px;padding-bottom:8px}.magnetic-strip{height:20px;margin-bottom:10px}.card-details{margin-bottom:10px}.access-card{padding-bottom:12px}.card-owner{margin-top:6px}.station-footer{min-height:34px}.card-reset{min-height:34px}.card-intro{font-size:12px}}
-@media(max-height:480px){body{padding:0 0 6px;gap:6px}.access-station{padding-left:12px;padding-right:12px}.site-topbar{min-height:30px;margin-bottom:6px}.brand-emblem{display:none}.brand-name{font-size:18px}.ctrl-btn{height:30px}.icon-only{width:30px}.reader{padding:8px 24px;border-bottom-width:3px}.reader-name{display:none}h1{font-size:20px}.reader-screen{min-height:30px;padding:4px 10px}.reader-track{height:20px;margin-top:7px}.reader-track::before{top:7px;bottom:6px}.reader-track::after{top:9px}.reader-direction{line-height:20px}.card-grip{min-height:28px;padding-top:5px;padding-bottom:5px}.magnetic-strip{height:18px;margin-bottom:8px}.card-details{display:none}.field-label{font-size:13px;margin-bottom:4px}input{height:40px}.card-owner{margin-top:5px}.access-card{padding-bottom:9px}.msg,.card-intro{font-size:12px;margin-bottom:6px}.station-footer,.card-reset{min-height:30px}}
-@media(max-height:360px){.card-intro,.card-owner{display:none}.magnetic-strip{height:16px;margin-bottom:6px}.card-grip{min-height:26px;padding-top:4px;padding-bottom:4px}.reader{padding-top:6px;padding-bottom:6px}.reader-track{height:18px;margin-top:5px}.site-topbar{margin-bottom:4px}}
-
-/* One continuous, full-width header surface; only real controls intercept input. */
-.site-topbar{padding:0 0 12px;margin-bottom:14px;border-bottom:1px solid var(--line)}
-.brand-name,.top-controls,.lang-menu{pointer-events:auto}
-.reader-name{display:none}
-.reader-threshold{position:absolute;left:85%;top:4px;bottom:4px;width:1px;background:var(--primary);opacity:.65;pointer-events:none}
-@media(max-width:640px),(max-height:480px) and (max-width:950px){.credential-fields{grid-template-columns:minmax(0,1fr);gap:12px}.site-topbar{padding-bottom:8px;margin-bottom:10px}.card-details{margin-bottom:10px}}
-@media(max-height:480px){.card-details,.card-owner,.card-intro{display:none}.card-grip{min-height:26px;padding-top:4px;padding-bottom:4px}.magnetic-strip{height:16px;margin-bottom:6px}.credential-fields{gap:6px}.field-label{min-height:16px;font-size:12px;margin-bottom:3px}input{height:36px}.site-topbar{padding-bottom:6px;margin-bottom:8px}}
-@media(max-height:480px) and (min-width:481px) and (max-width:950px){.site-header{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:6px 12px}.site-topbar{min-width:0;margin:0;padding:0;border:0}.reader-upper{min-width:0;gap:8px}.reader-screen{padding:4px 8px}.reader-status{font-size:12px}.reader-track{grid-column:1/-1;margin-top:0}.brand{gap:6px}.brand-name{font-size:17px}.top-controls{gap:5px}.lang-trigger{padding:0 6px;gap:5px;font-size:12px}.lang-trigger>svg:first-child{display:none}}
-
+.site-header{position:relative;top:0;width:60vw;margin:0 auto}.reader{z-index:8;pointer-events:none;padding:16px 22px 14px;border:1px solid #7e84924d;border-bottom:4px solid #14172066;border-radius:0 0 16px 16px;background:var(--terminal-bg);box-shadow:0 12px 24px #0003,inset 0 1px 0 #ffffff40}
+.site-topbar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;min-width:0}.brand-name{font-size:21px;font-weight:800;letter-spacing:-.7px;color:inherit;text-decoration:none;white-space:nowrap;pointer-events:auto}.brand-name:hover{text-decoration:underline}
+.top-controls{display:flex;gap:7px;align-items:center;pointer-events:auto}.ctrl-btn{height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:9px;background:var(--input-bg);color:var(--text-main);font-size:13px}.ctrl-btn:hover{background:var(--surface)}.icon-only{width:34px;padding:0}.ctrl-btn svg{width:16px;height:16px}.lang-trigger{padding:0 8px}.lang-trigger .chevron{width:11px;height:11px}.language-picker{position:relative}.lang-menu{position:absolute;right:0;top:100%;margin:7px 0 0;padding:5px;list-style:none;width:166px;border:1px solid var(--line);border-radius:11px;background:var(--surface);box-shadow:0 12px 35px #0003;display:none;pointer-events:auto}.lang-menu.open{display:block}.lang-option{display:block;width:100%;border:0;border-radius:7px;background:transparent;color:var(--text-main);padding:8px 10px;text-align:left;font-size:14px}.lang-option:hover,.lang-option[aria-current="true"]{background:var(--input-bg)}
+.reader-upper{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}h1{min-width:0;max-width:65%;margin:0;font-size:23px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}.reader-screen{display:flex;align-items:center;gap:7px;width:fit-content;max-width:50%;min-height:26px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--input-bg);box-shadow:inset 0 1px 3px #0002}.reader-light{width:6px;height:6px;flex-shrink:0;border-radius:50%;background:var(--text-sub)}.reader-warning{display:none;color:var(--danger);font-size:18px}.reader-status{margin:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}.reader-status[data-tone="danger"]{color:var(--danger)}.reader-status[data-tone="success"]{color:var(--success)}.reader-status[data-tone="info"]{color:var(--primary)}
+.reader-track{position:relative;width:100%;height:26px;margin-top:12px;border:1px solid var(--line);border-radius:6px;background:var(--scan-bg);box-shadow:inset 0 1px 3px #80808040;pointer-events:none}.reader-track::before{content:"";position:absolute;inset:9px 8px;border-radius:3px;background:var(--scan-bg)}.reader-track::after{content:"";position:absolute;left:8px;right:8px;top:11px;height:2px;transform:scaleX(var(--progress));transform-origin:left;background:var(--scan-ink)}.reader-direction{position:absolute;right:7px;top:0;font-size:18px;line-height:24px;color:var(--scan-ink);opacity:.6;pointer-events:none}
+.reader.is-contact{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary),0 12px 24px #0003}.reader.is-contact .reader-light{background:var(--primary)}
+.access-station{position:relative;z-index:3;min-width:0;min-height:0;display:grid;place-items:center;width:100%;padding:0 20px}.card-bay{width:min(480px,100%);min-width:0;position:relative}.access-card{position:relative;width:100%;padding:0 22px 14px;border:1px solid color-mix(in srgb,var(--primary),var(--line) 65%);border-radius:17px;background:var(--card-bg);box-shadow:0 14px 28px #0003,inset 0 1px 0 #ffffff18;transform:translate(var(--card-x,0px),var(--card-y,0px));transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s;touch-action:none;cursor:grab}
+.card-grip{display:flex;min-height:40px;margin:0 -22px;padding:10px 22px;align-items:center;justify-content:space-between;gap:10px;border-radius:17px 17px 0 0;touch-action:none;user-select:none;-webkit-user-select:none}.card-title{font-size:14px;font-weight:700;letter-spacing:.05em}.grip-dots{width:26px;height:14px;background:radial-gradient(circle,currentColor 1.4px,transparent 1.8px) 0 0/7px 7px;opacity:.5}.magnetic-strip{height:24px;margin:0 -22px 14px;background:var(--scan-bg);pointer-events:none}.card-details{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.card-chip{width:34px;height:25px;border:1px solid #c4ac75;border-radius:6px;background:linear-gradient(125deg,#c6b683,#ead5a0 50%,#ad9766);position:relative}.card-chip::before{content:"";position:absolute;inset:7px 0;border-top:1px solid #807452;border-bottom:1px solid #807452}.card-chip::after{content:"";position:absolute;inset:0 10px;border-left:1px solid #807452;border-right:1px solid #807452}.card-caption{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--text-sub)}
+.credential-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.form-group{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}.field-label{display:block;min-height:18px;margin-bottom:6px;font-size:14px;line-height:1.25;color:var(--text-sub);overflow-wrap:anywhere}input{width:100%;min-width:0;height:48px;padding:0 13px;border:1px solid var(--line);border-radius:10px;outline:0;background:var(--input-bg);color:var(--text-main);font-size:16px}input::placeholder{color:var(--text-sub);opacity:.65;font-size:14px}input:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary),transparent 85%)}input:disabled{opacity:.65}.card-owner{margin:9px 0 0;min-height:16px;font-size:12px;line-height:16px;color:var(--text-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.station-footer{position:relative;z-index:6;display:flex;align-items:center;justify-content:center;gap:16px 28px;flex-wrap:wrap;width:100%;padding:0 14px;min-height:28px}.station-footer a{font-size:12px;color:var(--text-sub);text-underline-offset:3px;overflow-wrap:anywhere;text-align:center}
+.is-dragging{transition:none;cursor:grabbing;user-select:none;-webkit-user-select:none}.is-loading{opacity:.55;cursor:wait}.is-verifying .reader-light{background:var(--primary);animation:reader-pulse 1s ease-in-out infinite alternate}.is-cleared .reader-light{background:var(--success)}.is-denied .reader-light{display:none}.is-denied .reader-warning{display:block}.is-complete{opacity:.35}@keyframes reader-pulse{to{opacity:.35}}
+@media(max-width:900px){.reader{padding:12px 14px 12px}.brand-name{font-size:18px}.ctrl-btn{height:32px;font-size:12px}.icon-only{width:32px}.lang-trigger{padding:0 6px}.lang-trigger>svg:first-child{display:none}.top-controls{gap:5px}h1{font-size:18px}.reader-upper{gap:8px}.reader-screen{min-height:24px}.reader-track{height:24px}.reader-direction{line-height:22px}.reader-track::after{top:10px}}
+@media(max-width:640px){body{gap:10px;padding-bottom:6px}.reader{padding:10px 12px 10px}.site-topbar{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:7px;min-height:0;padding-bottom:8px;margin-bottom:9px}.reader-upper{flex-direction:column;align-items:center;gap:7px}h1{max-width:100%;font-size:16px;text-align:center}.reader-screen{max-width:100%}.reader-track{margin-top:10px}.access-station{padding:0 14px}.access-card{padding:0 18px 12px}.card-grip{margin:0 -18px;padding:9px 18px;min-height:38px}.magnetic-strip{margin-left:-18px;margin-right:-18px}.credential-fields{grid-template-columns:minmax(0,1fr);gap:10px}.card-details{margin-bottom:10px}.station-footer{gap:10px 18px}}
+@media(max-height:640px){body{gap:8px;padding-bottom:4px}.reader{padding-top:8px;padding-bottom:8px}.site-topbar{padding-bottom:6px;margin-bottom:7px}.reader-track{margin-top:8px;height:22px}.reader-direction{line-height:20px}.reader-track::after{top:9px}.card-grip{min-height:32px;padding-top:6px;padding-bottom:6px}.magnetic-strip{height:20px;margin-bottom:10px}.card-details,.card-owner{display:none}.access-card{padding-bottom:10px}.field-label{font-size:13px;min-height:17px;margin-bottom:5px}input{height:44px}.station-footer{min-height:24px}}
+@media(max-height:400px){body{gap:4px;padding-bottom:2px}.reader{padding:6px 10px;border-bottom-width:3px}.site-topbar{display:flex;justify-content:space-between;min-height:28px;padding-bottom:4px;margin-bottom:5px;gap:6px}.brand-name{font-size:16px}.ctrl-btn{height:28px;font-size:12px}.icon-only{width:28px}.top-controls{gap:4px}.reader-upper{flex-direction:row;gap:7px}h1{font-size:16px;max-width:60%;text-align:left}.reader-screen{max-width:50%;min-height:22px;padding:3px 6px}.reader-status{font-size:12px}.reader-track{height:18px;margin-top:6px}.reader-track::before{inset:6px}.reader-track::after{top:7px;left:6px;right:6px}.reader-direction{line-height:16px;font-size:16px}.access-card{padding-bottom:6px}.card-grip{min-height:23px;padding-top:3px;padding-bottom:3px}.magnetic-strip{height:14px;margin-bottom:5px}.credential-fields{grid-template-columns:minmax(0,1fr);gap:5px}.field-label{min-height:16px;font-size:13px;margin-bottom:3px}input{height:36px}.station-footer{min-height:22px}}
+@media(max-height:400px) and (max-width:480px){.site-topbar{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px}.reader-upper{flex-direction:column}h1{max-width:100%;text-align:center}.reader-screen{max-width:100%}}
+@media(max-height:340px){.card-grip{min-height:18px;padding-top:0;padding-bottom:0;line-height:1.2}.magnetic-strip{height:12px;margin-bottom:4px}.field-label{margin-bottom:2px}.access-card{padding-bottom:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body id="accessTicket">
 
 <header class="site-header reader" id="cardReader" data-i18n-label="reader_label"><div class="site-topbar">
- <div class="brand"><span class="brand-emblem" aria-hidden="true">X</span><a class="brand-name" href="https://kiryu11-x.vercel.app">kiryu11 X</a></div>
+ <div class="brand"><a class="brand-name" href="https://kiryu11-x.vercel.app">kiryu11 X</a></div>
   <div class="top-controls">
    <button class="ctrl-btn icon-only" type="button" id="themeToggle" data-i18n-label="theme_toggle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg></button>
    <div class="language-picker">
@@ -80,9 +62,9 @@ input{width:100%;min-width:0;height:48px;padding:0 13px;border:1px solid var(--l
   </div>
 </div>
 
- <div class="reader-upper"><div><span class="reader-name">KIRYU11 X</span><h1 data-i18n="title_login"></h1></div>
- <div class="reader-screen"><span class="reader-light" aria-hidden="true"></span><span class="reader-warning" aria-hidden="true">!</span><p class="reader-status" id="gateStatus" data-i18n="gate_closed" role="status" aria-live="polite"></p></div></div>
- <div class="reader-track" id="readerTrack" aria-hidden="true"><span class="reader-threshold"></span><span class="reader-direction">› › ›</span></div>
+ <div class="reader-upper"><h1 data-i18n="title_login"></h1>
+ <div class="reader-screen"><span class="reader-light" aria-hidden="true"></span><span class="reader-warning" aria-hidden="true">!</span><p class="reader-status" id="gateStatus" data-i18n="gate_closed" role="status" aria-live="polite" aria-atomic="true"></p></div></div>
+ <div class="reader-track" id="readerTrack" aria-hidden="true"><span class="reader-direction">› › ›</span></div>
 </header>
 <main class="access-station" aria-label="Access card">
 
@@ -92,7 +74,6 @@ input{width:100%;min-width:0;height:48px;padding:0 13px;border:1px solid var(--l
  <div class="magnetic-strip" aria-hidden="true"></div>
  <div class="card-details"><span class="card-chip" aria-hidden="true"></span><span class="card-caption">KIRYU11 X · ACCESS</span></div>
 
- <div id="authStatus" class="msg" role="status" aria-live="polite"></div>
  <form id="loginForm" novalidate><div class="credential-fields">
  <div class="form-group"><label class="field-label" for="inputEmail" data-i18n="ph_user"></label><input type="text" id="inputEmail" autocomplete="username" data-i18n-ph="ph_user" autocapitalize="none" spellcheck="false"></div>
  <div class="form-group"><label class="field-label" for="inputPass" data-i18n="ph_pass"></label><input type="password" id="inputPass" autocomplete="current-password" data-i18n-ph="ph_pass"></div>
@@ -104,8 +85,6 @@ input{width:100%;min-width:0;height:48px;padding:0 13px;border:1px solid var(--l
  <div class="card-grip"><span class="card-title" id="forceCardTitle" data-i18n="title_force"></span><span class="grip-dots" aria-hidden="true"></span></div>
  <div class="magnetic-strip" aria-hidden="true"></div>
  <div class="card-details"><span class="card-chip" aria-hidden="true"></span><span class="card-caption">KIRYU11 X · ACCESS</span></div>
- <p class="card-intro" data-i18n="desc_force"></p>
- <div id="newPassError" class="msg" role="status" aria-live="polite"></div>
  <form id="forcePasswordForm" novalidate><div class="credential-fields">
  <div class="form-group"><label class="field-label" for="newPassInput" data-i18n="ph_new_pass"></label><input type="password" id="newPassInput" autocomplete="new-password" data-i18n-ph="ph_new_pass"></div>
  <div class="form-group"><label class="field-label" for="newPassConfirm" data-i18n="ph_conf_pass"></label><input type="password" id="newPassConfirm" autocomplete="new-password" data-i18n-ph="ph_conf_pass"></div>
@@ -115,7 +94,7 @@ input{width:100%;min-width:0;height:48px;padding:0 13px;border:1px solid var(--l
  </section></div>
  </div>
 </main>
-<footer class="station-footer"><button class="card-reset" type="button" id="resetCardPosition" data-i18n="card_reset"></button><a href="support.html" data-i18n="link_support"></a><a href="terms-of-service.html" target="_blank" rel="noopener noreferrer" data-i18n="link_terms"></a></footer>
+<footer class="station-footer"><a href="support.html" data-i18n="link_support"></a><a href="terms-of-service.html" target="_blank" rel="noopener noreferrer" data-i18n="link_terms"></a></footer>
 <script>
 const ICONS={"moon":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z\"/></svg>","sun":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4\"/></svg>"};
   const urlParams = new URLSearchParams(window.location.search);
@@ -225,12 +204,13 @@ systemTheme.addEventListener('change',event=>{if(!localStorage.getItem('user_the
   };
 
 
-const ACCESS_TRANSLATIONS={"ja":{"title_login":"ログイン","boarding_pass":"入域用ボーディングパス","departure":"出発","arrival":"到着","route_account":"YOUR ACCOUNT","passenger":"搭乗者 / 個人識別子","gate_label":"搭乗ゲート","terminal_label":"ターミナル","zone_label":"アクセス","gate_closed":"ゲートは閉まっています","gate_verifying":"パスを照合しています","gate_password":"パスワードの変更が必要です","gate_open":"ゲートが開きました","slide_granted":"入域が許可されました","slide_updated":"変更しました","theme_toggle":"ライト / ダークモードを切り替え","language_label":"表示言語を選択","link_support":"ログインできない場合","err_empty":"個人識別子とパスワードを入力してください。","err_invalid":"個人識別子またはパスワードが正しくありません。","msg_password_updated":"パスワードを変更しました。再ログインしています。"},"en":{"title_login":"Sign in","boarding_pass":"Your access boarding pass","departure":"Departure","arrival":"Arrival","route_account":"YOUR ACCOUNT","passenger":"Passenger / Personal identifier","gate_label":"Boarding gate","terminal_label":"Terminal","zone_label":"Access","gate_closed":"Gate is closed","gate_verifying":"Verifying your pass","gate_password":"Password update required","gate_open":"Gate is open","slide_granted":"Access granted","slide_updated":"Password updated","theme_toggle":"Switch light / dark mode","language_label":"Choose language","link_support":"Need help signing in?","msg_password_updated":"Password updated. Signing you in again."},"zh":{"title_login":"登录","boarding_pass":"您的访问登机牌","departure":"出发","arrival":"到达","route_account":"您的帐户","passenger":"乘客 / 个人标识符","gate_label":"登机口","terminal_label":"航站楼","zone_label":"访问","gate_closed":"闸门已关闭","gate_verifying":"正在验证通行证","gate_password":"需要修改密码","gate_open":"闸门已打开","slide_granted":"允许进入","slide_updated":"密码已修改","theme_toggle":"切换浅色 / 深色模式","language_label":"选择显示语言","msg_password_updated":"密码已修改。正在重新登录。"},"zh-TW":{"title_login":"登入","boarding_pass":"您的存取登機證","departure":"出發","arrival":"抵達","route_account":"您的帳戶","passenger":"旅客 / 個人識別碼","gate_label":"登機口","terminal_label":"航廈","zone_label":"存取","gate_closed":"閘門已關閉","gate_verifying":"正在驗證通行證","gate_password":"需要變更密碼","gate_open":"閘門已開啟","slide_granted":"允許進入","slide_updated":"密碼已變更","theme_toggle":"切換淺色 / 深色模式","language_label":"選擇顯示語言","msg_password_updated":"密碼已變更。正在重新登入。"},"ko":{"title_login":"로그인","boarding_pass":"입장 탑승권","departure":"출발","arrival":"도착","route_account":"내 계정","passenger":"탑승자 / 개인 식별자","gate_label":"탑승 게이트","terminal_label":"터미널","zone_label":"접근","gate_closed":"게이트가 닫혀 있습니다","gate_verifying":"출입증 확인 중","gate_password":"비밀번호 변경이 필요합니다","gate_open":"게이트가 열렸습니다","slide_granted":"출입이 허가되었습니다","slide_updated":"변경되었습니다","theme_toggle":"라이트 / 다크 모드 전환","language_label":"표시 언어 선택","msg_password_updated":"비밀번호가 변경되었습니다. 다시 로그인 중입니다."},"ru":{"title_login":"Вход","boarding_pass":"Ваш пропуск на посадку","departure":"Отправление","arrival":"Прибытие","route_account":"ВАШ АККАУНТ","passenger":"Пассажир / Идентификатор","gate_label":"Выход на посадку","terminal_label":"Терминал","zone_label":"Доступ","gate_closed":"Ворота закрыты","gate_verifying":"Проверяем пропуск","gate_password":"Необходимо сменить пароль","gate_open":"Ворота открыты","slide_granted":"Доступ разрешён","slide_updated":"Пароль обновлён","theme_toggle":"Светлая / тёмная тема","language_label":"Выбрать язык","msg_password_updated":"Пароль изменён. Выполняется повторный вход."}};
+const ACCESS_TRANSLATIONS={"ja":{"boarding_pass":"入域用ボーディングパス","departure":"出発","arrival":"到着","route_account":"YOUR ACCOUNT","passenger":"搭乗者 / 個人識別子","gate_label":"搭乗ゲート","terminal_label":"ターミナル","zone_label":"アクセス","gate_closed":"ゲートは閉まっています","gate_verifying":"パスを照合しています","gate_password":"パスワードの変更が必要です","gate_open":"ゲートが開きました","slide_granted":"入域が許可されました","slide_updated":"変更しました","theme_toggle":"ライト / ダークモードを切り替え","language_label":"表示言語を選択","link_support":"ログインできない場合","err_empty":"個人識別子とパスワードを入力してください。","err_invalid":"個人識別子またはパスワードが正しくありません。","msg_password_updated":"パスワードを変更しました。再ログインしています。"},"en":{"boarding_pass":"Your access boarding pass","departure":"Departure","arrival":"Arrival","route_account":"YOUR ACCOUNT","passenger":"Passenger / Personal identifier","gate_label":"Boarding gate","terminal_label":"Terminal","zone_label":"Access","gate_closed":"Gate is closed","gate_verifying":"Verifying your pass","gate_password":"Password update required","gate_open":"Gate is open","slide_granted":"Access granted","slide_updated":"Password updated","theme_toggle":"Switch light / dark mode","language_label":"Choose language","link_support":"Need help signing in?","msg_password_updated":"Password updated. Signing you in again."},"zh":{"boarding_pass":"您的访问登机牌","departure":"出发","arrival":"到达","route_account":"您的帐户","passenger":"乘客 / 个人标识符","gate_label":"登机口","terminal_label":"航站楼","zone_label":"访问","gate_closed":"闸门已关闭","gate_verifying":"正在验证通行证","gate_password":"需要修改密码","gate_open":"闸门已打开","slide_granted":"允许进入","slide_updated":"密码已修改","theme_toggle":"切换浅色 / 深色模式","language_label":"选择显示语言","msg_password_updated":"密码已修改。正在重新登录。"},"zh-TW":{"boarding_pass":"您的存取登機證","departure":"出發","arrival":"抵達","route_account":"您的帳戶","passenger":"旅客 / 個人識別碼","gate_label":"登機口","terminal_label":"航廈","zone_label":"存取","gate_closed":"閘門已關閉","gate_verifying":"正在驗證通行證","gate_password":"需要變更密碼","gate_open":"閘門已開啟","slide_granted":"允許進入","slide_updated":"密碼已變更","theme_toggle":"切換淺色 / 深色模式","language_label":"選擇顯示語言","msg_password_updated":"密碼已變更。正在重新登入。"},"ko":{"boarding_pass":"입장 탑승권","departure":"출발","arrival":"도착","route_account":"내 계정","passenger":"탑승자 / 개인 식별자","gate_label":"탑승 게이트","terminal_label":"터미널","zone_label":"접근","gate_closed":"게이트가 닫혀 있습니다","gate_verifying":"출입증 확인 중","gate_password":"비밀번호 변경이 필요합니다","gate_open":"게이트가 열렸습니다","slide_granted":"출입이 허가되었습니다","slide_updated":"변경되었습니다","theme_toggle":"라이트 / 다크 모드 전환","language_label":"표시 언어 선택","msg_password_updated":"비밀번호가 변경되었습니다. 다시 로그인 중입니다."},"ru":{"boarding_pass":"Ваш пропуск на посадку","departure":"Отправление","arrival":"Прибытие","route_account":"ВАШ АККАУНТ","passenger":"Пассажир / Идентификатор","gate_label":"Выход на посадку","terminal_label":"Терминал","zone_label":"Доступ","gate_closed":"Ворота закрыты","gate_verifying":"Проверяем пропуск","gate_password":"Необходимо сменить пароль","gate_open":"Ворота открыты","slide_granted":"Доступ разрешён","slide_updated":"Пароль обновлён","theme_toggle":"Светлая / тёмная тема","language_label":"Выбрать язык","msg_password_updated":"Пароль изменён. Выполняется повторный вход."}};
 Object.entries(ACCESS_TRANSLATIONS).forEach(([language,text])=>Object.assign(TRANSLATIONS[language],text));
 const GATE_INVALID={ja:'認証情報が無効です',en:'Invalid credentials',zh:'登录信息无效','zh-TW':'登入資訊無效',ko:'로그인 정보가 유효하지 않습니다',ru:'Неверные учётные данные'};
 Object.entries(GATE_INVALID).forEach(([language,text])=>{TRANSLATIONS[language].gate_invalid=text;});
-const CARD_TRANSLATIONS={"ja":{"card_title":"アクセスカード","reader_label":"カード読み取り端末","gate_closed":"カード待機中","gate_verifying":"カードを照合しています","gate_password":"パスワードを変更してください","gate_open":"認証完了 · アクセスを許可しました","card_reset":"位置を戻す","desc_force":"初期パスワードを変更してください。"},"en":{"card_title":"ACCESS CARD","reader_label":"Card reader","gate_closed":"Waiting for card","gate_verifying":"Verifying your card","gate_password":"Please update your password","gate_open":"Verified · Access granted","card_reset":"Reset position","desc_force":"Choose a new password."},"zh":{"card_title":"访问卡","reader_label":"读卡终端","gate_closed":"等待卡片","gate_verifying":"正在验证卡片","gate_password":"请修改密码","gate_open":"验证完成 · 允许访问","card_reset":"重置位置","desc_force":"请修改初始密码。"},"zh-TW":{"card_title":"存取卡","reader_label":"讀卡終端","gate_closed":"等待卡片","gate_verifying":"正在驗證卡片","gate_password":"請變更密碼","gate_open":"驗證完成 · 允許存取","card_reset":"重設位置","desc_force":"請變更初始密碼。"},"ko":{"card_title":"출입 카드","reader_label":"카드 리더","gate_closed":"카드 대기 중","gate_verifying":"카드 확인 중","gate_password":"비밀번호를 변경해 주세요","gate_open":"인증 완료 · 접근 허용","card_reset":"위치 초기화","desc_force":"초기 비밀번호를 변경해 주세요."},"ru":{"card_title":"КАРТА ДОСТУПА","reader_label":"Считыватель карт","gate_closed":"Ожидание карты","gate_verifying":"Проверяем карту","gate_password":"Измените пароль","gate_open":"Проверено · Доступ разрешён","card_reset":"Вернуть карту","desc_force":"Измените начальный пароль."}};
+const CARD_TRANSLATIONS={"ja":{"card_title":"アクセスカード","reader_label":"カード読み取り端末","gate_closed":"カード待機中","gate_verifying":"カードを照合しています","gate_password":"パスワードを変更してください","gate_open":"認証完了 · アクセスを許可しました"},"en":{"card_title":"ACCESS CARD","reader_label":"Card reader","gate_closed":"Waiting for card","gate_verifying":"Verifying your card","gate_password":"Please update your password","gate_open":"Verified · Access granted"},"zh":{"card_title":"访问卡","reader_label":"读卡终端","gate_closed":"等待卡片","gate_verifying":"正在验证卡片","gate_password":"请修改密码","gate_open":"验证完成 · 允许访问"},"zh-TW":{"card_title":"存取卡","reader_label":"讀卡終端","gate_closed":"等待卡片","gate_verifying":"正在驗證卡片","gate_password":"請變更密碼","gate_open":"驗證完成 · 允許存取"},"ko":{"card_title":"출입 카드","reader_label":"카드 리더","gate_closed":"카드 대기 중","gate_verifying":"카드 확인 중","gate_password":"비밀번호를 변경해 주세요","gate_open":"인증 완료 · 접근 허용"},"ru":{"card_title":"КАРТА ДОСТУПА","reader_label":"Считыватель карт","gate_closed":"Ожидание карты","gate_verifying":"Проверяем карту","gate_password":"Измените пароль","gate_open":"Проверено · Доступ разрешён"}};
 Object.entries(CARD_TRANSLATIONS).forEach(([language,text])=>Object.assign(TRANSLATIONS[language],text));
+Object.values(TRANSLATIONS).forEach(t=>{t.gate_password=t.desc_force;t.gate_open=t.msg_success;t.gate_verifying=t.slide_loading;});
 let CURRENT_LANG=localStorage.getItem('user_lang')||'ja';
 let tempChangeData=null;
 let gateOpening=false;
@@ -263,14 +243,18 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&langMenu.cl
 applyLanguage(CURRENT_LANG);
 const passenger=document.getElementById('boardingPassenger'),identifier=document.getElementById('inputEmail');
 identifier.addEventListener('input',()=>{passenger.textContent=identifier.value.trim()||'—';});
-function setGateState(key){
- const status=document.getElementById('gateStatus');status.dataset.i18n=key;status.textContent=TRANSLATIONS[CURRENT_LANG][key];
+function setGateState(key,tone=null,literal=null){
+ const status=document.getElementById('gateStatus');
+ if(literal===null){status.dataset.i18n=key;status.textContent=TRANSLATIONS[CURRENT_LANG][key]||'';}
+ else{delete status.dataset.i18n;status.textContent=literal;}
+ const color=tone||(key==='gate_invalid'?'danger':key==='gate_open'?'success':key==='gate_password'?'info':'neutral');
+ status.dataset.tone=color;
  ticket.classList.toggle('is-verifying',key==='gate_verifying');
- ticket.classList.toggle('is-denied',key==='gate_invalid');
+ ticket.classList.toggle('is-denied',color==='danger');
  if(key!=='gate_open')ticket.classList.remove('is-cleared');
 }
 if(urlParams.get('auth')==='required'){
- const status=document.getElementById('authStatus');status.textContent=TRANSLATIONS[CURRENT_LANG].msg_auth_required;status.style.color='var(--primary)';
+ setGateState('msg_auth_required','info');
  urlParams.delete('auth');const search=urlParams.toString();
  window.history.replaceState(null,'',window.location.pathname+(search?'?'+search:''));
 }
@@ -278,7 +262,7 @@ if(urlParams.get('auth')==='required'){
 function initCardReader(containerId,onComplete){
  const container=document.getElementById(containerId),grip=container.querySelector('.card-grip');
  const stripe=container.querySelector('.magnetic-strip'),reader=document.getElementById('cardReader'),track=document.getElementById('readerTrack');
- const inputs=[...container.querySelectorAll('input')],resetButton=document.getElementById('resetCardPosition');
+ const inputs=[...container.querySelectorAll('input')];
  let pointer=null,startX=0,startY=0,x=0,y=0,originX=0,originY=0,isUnlocked=false,submitTimer,bounds=null;
  let contactX=null,contactY=0,lastX=0,readDistance=0;
  // The complete physical slot is 100%; read only after a continuous 85% pass.
@@ -313,7 +297,7 @@ function initCardReader(containerId,onComplete){
   position(nextX,nextY);sampleContact();
  };
  const releasePointer=()=>{
-  const id=pointer;pointer=null;
+  const id=pointer;pointer=null;ticket.classList.remove('is-sliding');
   if(id!==null&&container.hasPointerCapture(id))container.releasePointerCapture(id);
  };
  const cancelDrag=()=>{
@@ -329,12 +313,10 @@ function initCardReader(containerId,onComplete){
   const missing=inputs.find(input=>input===identifier?!input.value.trim():!input.value);
   if(missing){
    clearContact();position(0,0);
-   const status=container.querySelector('.msg');status.style.color='var(--danger)';
-   status.textContent=TRANSLATIONS[CURRENT_LANG][containerId==='loginSlider'?'err_empty':'err_input_all'];missing.focus();return;
+   setGateState(containerId==='loginSlider'?'err_empty':'err_input_all','danger');missing.focus();return;
   }
-  container.querySelector('.msg').textContent='';
   isUnlocked=true;releasePointer();container.classList.remove('is-dragging');container.classList.add('is-loading');reader.classList.remove('is-contact');
-  ticket.style.setProperty('--progress','1');container.setAttribute('aria-busy','true');resetButton.disabled=true;
+  ticket.style.setProperty('--progress','1');container.setAttribute('aria-busy','true');
   if(document.activeElement?.matches('input'))document.activeElement.blur();
   inputs.forEach(input=>input.disabled=true);
   setGateState('gate_verifying');passenger.textContent=identifier.value.trim()||'—';
@@ -344,7 +326,7 @@ function initCardReader(containerId,onComplete){
   if(isUnlocked||pointer!==null||!event.isPrimary||(event.pointerType==='mouse'&&event.button!==0))return;
   if(event.target.closest('input,label,a,button'))return;
   event.preventDefault();pointer=event.pointerId;startX=event.clientX;startY=event.clientY;originX=x;originY=y;bounds=getBounds();
-  container.classList.add('is-dragging');container.setPointerCapture(pointer);clearContact();sampleContact();
+  container.classList.add('is-dragging');ticket.classList.add('is-sliding');container.setPointerCapture(pointer);clearContact();sampleContact();
  });
  container.addEventListener('pointermove',event=>{
   if(pointer!==event.pointerId||isUnlocked)return;moveWithPointer(event);
@@ -364,8 +346,9 @@ function initCardReader(containerId,onComplete){
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&pointer!==null){event.preventDefault();cancelDrag();}});
  window.addEventListener('blur',()=>{if(pointer!==null)cancelDrag();});
  window.addEventListener('resize',()=>{
-  cancelDrag();if(isUnlocked||!container.getClientRects().length)return;
-  const limits=getBounds();if(limits)position(Math.max(limits.left,Math.min(x,limits.right)),Math.max(limits.top,Math.min(y,limits.bottom)));clearContact();
+  // Responsive layout changes invalidate the old drag offset. Reset it without
+  // measuring an in-flight transform, which can otherwise accumulate drift.
+  recenter();
  });
  container.recenter=recenter;
  // Only the successful, already authenticated password-change flow can resume
@@ -374,7 +357,7 @@ function initCardReader(containerId,onComplete){
  container.complete=()=>{container.classList.add('is-complete');container.setAttribute('aria-busy','false');};
  container.reset=()=>{
   clearTimeout(submitTimer);releasePointer();isUnlocked=false;gateOpening=false;
-  container.classList.remove('is-loading','is-complete','is-dragging');position(0,0);clearContact();resetButton.disabled=false;
+  container.classList.remove('is-loading','is-complete','is-dragging');position(0,0);clearContact();
   container.setAttribute('aria-busy','false');inputs.forEach(input=>input.disabled=false);
   setGateState(tempChangeData?'gate_password':'gate_closed');
  };
@@ -391,50 +374,43 @@ async function confirmAccessAndNavigate(target,slider){
 const API_URL='api/proxy';
 const loginSliderObj=initCardReader('loginSlider',async()=>{
  const email=identifier.value.trim(),pass=document.getElementById('inputPass').value;
- const status=document.getElementById('authStatus'),t=TRANSLATIONS[CURRENT_LANG];
- status.style.color='var(--danger)';status.textContent='';
- if(!email||!pass){status.textContent=t.err_empty;loginSliderObj.reset();document.getElementById(!email?'inputEmail':'inputPass').focus();return;}
+ if(!email||!pass){loginSliderObj.reset();setGateState('err_empty','danger');document.getElementById(!email?'inputEmail':'inputPass').focus();return;}
  try{
   const response=await fetch(API_URL,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user_login',email,password:pass})});
   const data=await response.json();
-  if(!data.success){status.textContent=t.err_invalid;loginSliderObj.reset();setGateState('gate_invalid');return;}
+  if(!data.success){loginSliderObj.reset();setGateState('err_invalid','danger');return;}
   if(data.requirePasswordChange){
    tempChangeData={userId:data.userId,oldPassword:pass};
    document.getElementById('loginView').style.display='none';document.getElementById('forcePasswordChangeView').style.display='block';
    loginSliderObj.reset();setGateState('gate_password');document.getElementById('newPassInput').focus();return;
   }
-  status.style.color='var(--success)';status.textContent=TRANSLATIONS[CURRENT_LANG].msg_success;
   const params=new URLSearchParams(window.location.search);
   const target=data.isAdmin?'/Enforcement-Administrator.html':params.get('redirect')||('/'+(params.get('code')?'?code='+params.get('code'):''));
   await confirmAccessAndNavigate(target,loginSliderObj);
- }catch(error){status.style.color='var(--danger)';status.textContent=TRANSLATIONS[CURRENT_LANG].err_net;loginSliderObj.reset();}
+ }catch(error){loginSliderObj.reset();setGateState('err_net','danger');}
 });
 const forceSliderObj=initCardReader('forceSlider',async()=>{
  const newPass=document.getElementById('newPassInput').value,confirmPass=document.getElementById('newPassConfirm').value;
- const status=document.getElementById('newPassError'),t=TRANSLATIONS[CURRENT_LANG];status.style.color='var(--danger)';
- if(!newPass||!confirmPass){status.textContent=t.err_input_all;forceSliderObj.reset();return;}
- if(newPass.length<6){status.textContent=t.err_len;forceSliderObj.reset();return;}
- if(newPass!==confirmPass){status.textContent=t.err_match;forceSliderObj.reset();return;}
+ if(!newPass||!confirmPass){forceSliderObj.reset();setGateState('err_input_all','danger');return;}
+ if(newPass.length<6){forceSliderObj.reset();setGateState('err_len','danger');return;}
+ if(newPass!==confirmPass){forceSliderObj.reset();setGateState('err_match','danger');return;}
  try{
   const response=await fetch(API_URL,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({
    type:'change_password',userId:tempChangeData.userId,oldPassword:tempChangeData.oldPassword,newPassword:newPass
   })});
   const data=await response.json();
-  if(!data.success){status.textContent=data.message||t.err_invalid;forceSliderObj.reset();return;}
-  status.style.color='var(--success)';status.textContent=TRANSLATIONS[CURRENT_LANG].msg_password_updated;forceSliderObj.complete('slide_updated');
+  if(!data.success){forceSliderObj.reset();setGateState('err_invalid','danger',typeof data.message==='string'&&data.message.trim()?data.message:null);return;}
+  forceSliderObj.complete();setGateState('msg_password_updated','success');
   await new Promise(resolve=>setTimeout(resolve,500));
   document.getElementById('inputPass').value=newPass;tempChangeData=null;
   document.getElementById('forcePasswordChangeView').style.display='none';document.getElementById('loginView').style.display='block';
   forceSliderObj.reset();loginSliderObj.resumeAfterPasswordChange();
- }catch(error){status.style.color='var(--danger)';status.textContent=TRANSLATIONS[CURRENT_LANG].err_net;forceSliderObj.reset();}
+ }catch(error){forceSliderObj.reset();setGateState('err_net','danger');}
 });
 ['loginForm','forcePasswordForm'].forEach(formId=>{
  const form=document.getElementById(formId);
  form.addEventListener('submit',event=>event.preventDefault());
  form.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing)event.preventDefault();});
-});
-document.getElementById('resetCardPosition').addEventListener('click',()=>{
- (tempChangeData?forceSliderObj:loginSliderObj).recenter();
 });
 </script>
 </body>
