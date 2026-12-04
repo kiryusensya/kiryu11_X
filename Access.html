@@ -30,7 +30,7 @@
 :root:lang(zh){--font-stack:'HarmonyOS Sans','HarmonyOS Sans SC',sans-serif}
 :root:lang(zh-TW){--font-stack:'HarmonyOS Sans','HarmonyOS Sans TC',sans-serif}
 *{box-sizing:border-box}
-body{margin:0;min-height:100svh;background:var(--bg-color);color:var(--text-main);font-family:var(--font-stack);font-size:16px;line-height:1.5}
+body{overflow-x:clip;margin:0;min-height:100svh;background:var(--bg-color);color:var(--text-main);font-family:var(--font-stack);font-size:16px;line-height:1.5}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#8672ce16,transparent 60%),linear-gradient(#85899b08 1px,transparent 1px),linear-gradient(90deg,#85899b08 1px,transparent 1px);background-size:auto,56px 56px,56px 56px}
 button,input{font:inherit}button{cursor:pointer}button,a,input{-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible{outline:3px solid var(--primary);outline-offset:4px}
@@ -53,9 +53,9 @@ h1{margin:0;font-size:clamp(25px,4vw,32px);font-weight:700;letter-spacing:-.04em
 .reader-status{margin:0;font-size:14px;line-height:1.55}.reader-warning{display:none;color:var(--danger);font-size:22px}
 .reader-slot{height:12px;border-radius:8px;background:var(--slot);box-shadow:0 2px 0 #ffffff1c,inset 0 3px 4px #0009;padding:5px 12px}
 .reader-slot::after{content:"";display:block;height:2px;border-radius:2px;background:var(--primary);opacity:calc(.25 + var(--progress)*.75);box-shadow:0 0 calc(var(--progress)*16px) var(--primary)}
-.card-bay{position:relative;z-index:2;overflow:clip;margin-top:-30px;padding:48px 20px 12px}
-.card-bay::before,.card-bay::after{content:"";position:absolute;top:30px;bottom:22px;border-left:1px dashed var(--line);pointer-events:none}.card-bay::before{left:6px}.card-bay::after{right:6px}
-.access-card{position:relative;padding:0 26px 22px;border:1px solid color-mix(in srgb,var(--primary),var(--line) 65%);border-radius:20px;background:var(--card-bg);box-shadow:0 14px 28px #0003,inset 0 1px 0 #ffffff18;transform:translateY(var(--card-y,0px));transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .25s;touch-action:pan-y}
+.card-bay{position:relative;z-index:4;overflow:visible;margin-top:-30px;padding:48px 20px 12px}
+
+.access-card{position:relative;padding:0 26px 22px;border:1px solid color-mix(in srgb,var(--primary),var(--line) 65%);border-radius:20px;background:var(--card-bg);box-shadow:0 14px 28px #0003,inset 0 1px 0 #ffffff18;transform:translate(var(--card-x,0px),var(--card-y,0px));transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .25s;touch-action:none;cursor:grab}
 .card-grip{display:flex;width:calc(100% + 52px);margin:0 -26px;padding:17px 26px 14px;align-items:center;justify-content:space-between;gap:12px;border:0;border-radius:20px 20px 0 0;background:transparent;color:var(--text-main);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;text-align:left}
 .card-grip:active{cursor:grabbing}.card-title{font-size:14px;font-weight:700;letter-spacing:.08em}.grip-dots{width:26px;height:14px;background:radial-gradient(circle,currentColor 1.4px,transparent 1.8px) 0 0/7px 7px;opacity:.5}
 .magnetic-strip{height:22px;margin:0 -26px 20px;background:#11131b;box-shadow:inset 0 1px 0 #ffffff08;pointer-events:none}
@@ -68,11 +68,12 @@ input::placeholder{color:var(--text-sub);opacity:.7;font-size:14px}input:focus{b
 .card-owner{margin:4px 0 0;font-size:12px;overflow-wrap:anywhere;color:var(--text-sub);min-height:18px}
 .card-action{display:block;width:100%;min-height:44px;margin-top:18px;padding:10px 16px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg);color:var(--text-main);font-size:14px;font-weight:500}.card-action:hover{border-color:var(--primary);background:var(--surface)}
 .swipe-help{text-align:center;margin:10px 12px 0;color:var(--text-sub);font-size:14px;line-height:1.7}.swipe-direction{display:block;font-size:22px;color:var(--primary);line-height:1.2;margin-bottom:4px}
+.card-reset{display:block;margin:14px auto 0;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--input-bg);color:var(--text-sub);font:inherit;font-size:14px}.card-reset:hover{border-color:var(--primary)}
 .keyboard-hint{text-align:center;color:var(--text-sub);font-size:12px;margin:12px 0 0}kbd{padding:2px 6px;border:1px solid var(--line);border-radius:5px;font:inherit}
 .station-links{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 28px;margin:24px 12px 0}.station-links a{font-size:14px;color:var(--text-sub);text-underline-offset:4px}
 .msg{font-size:14px;line-height:1.6;color:var(--danger);margin:0 0 16px}.msg:empty{display:none}.card-intro{font-size:14px;color:var(--text-sub);margin:0 0 18px}h2{font-size:21px;margin:0 0 8px}
 .is-dragging{transition:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
-.is-loading{--card-y:-130px;opacity:.55}.is-loading .card-grip{cursor:wait}.is-loading .card-action{visibility:hidden}
+.is-loading{opacity:.55;cursor:wait}.is-loading .card-grip{cursor:wait}.is-loading .card-action{visibility:hidden}
 .is-verifying .reader-symbol{animation:reader-pulse 1s ease-in-out infinite alternate}
 .is-cleared .reader-light{background:var(--success);box-shadow:0 0 15px var(--success)}.is-cleared .reader-status{color:var(--success)}.is-cleared .reader-slot::after{background:var(--success);opacity:1}
 .is-denied .reader-light{display:none}.is-denied .reader-warning{display:block}.is-denied .reader-status{color:var(--danger)}
@@ -138,8 +139,9 @@ input::placeholder{color:var(--text-sub);opacity:.7;font-size:14px}input:focus{b
 
  </section></div>
  </div>
- <p class="swipe-help" id="swipeHelp"><span class="swipe-direction" aria-hidden="true">⌃</span><span data-i18n="card_hint"></span></p>
+ <p class="swipe-help" id="swipeHelp"><span class="swipe-direction" aria-hidden="true">⟶</span><span data-i18n="card_hint"></span></p>
  <p class="keyboard-hint"><span data-i18n="keyboard_hint"></span> <kbd>Enter</kbd></p>
+ <button class="card-reset" type="button" id="resetCardPosition" data-i18n="card_reset"></button>
  <footer class="station-links"><a href="support.html" data-i18n="link_support"></a><a href="terms-of-service.html" target="_blank" rel="noopener noreferrer" data-i18n="link_terms"></a></footer>
 </main>
 <script>
@@ -255,7 +257,7 @@ const ACCESS_TRANSLATIONS={"ja":{"title_login":"ログイン","boarding_pass":"�
 Object.entries(ACCESS_TRANSLATIONS).forEach(([language,text])=>Object.assign(TRANSLATIONS[language],text));
 const GATE_INVALID={ja:'認証情報が無効です',en:'Invalid credentials',zh:'登录信息无效','zh-TW':'登入資訊無效',ko:'로그인 정보가 유효하지 않습니다',ru:'Неверные учётные данные'};
 Object.entries(GATE_INVALID).forEach(([language,text])=>{TRANSLATIONS[language].gate_invalid=text;});
-const CARD_TRANSLATIONS={"ja":{"intro_login":"あなたのカードを、スライドして認証。","card_title":"アクセスカード","reader_label":"カード読み取り端末","card_grab":"カードをつかんで上へスライド。Enterまたはスペースでも認証できます","card_hint":"カード上部をつかんで、上のリーダーへスライド","card_read":"カードを読み取る","card_update":"変更してカードを読み取る","gate_closed":"カードをスライドしてください","gate_verifying":"カードを照合しています","gate_password":"パスワードを変更してください","gate_open":"認証完了 · アクセスを許可しました","slide_login":"カードを上へスライド","slide_force":"カードを上へスライドして変更"},"en":{"intro_login":"Your card. Your way in.","card_title":"ACCESS CARD","reader_label":"Card reader","card_grab":"Drag the card up, or press Enter or Space to verify","card_hint":"Grab the top of your card and slide up into the reader","card_read":"Read card","card_update":"Update and read card","gate_closed":"Slide your card to begin","gate_verifying":"Verifying your card","gate_password":"Please update your password","gate_open":"Verified · Access granted","slide_login":"Slide card up","slide_force":"Slide card up to update"},"zh":{"intro_login":"滑动您的卡片，验证身份。","card_title":"访问卡","reader_label":"读卡终端","card_grab":"抓住卡片向上滑动，或按 Enter 或空格键验证","card_hint":"抓住卡片顶部，向上滑入读卡器","card_read":"读取卡片","card_update":"更新并读取卡片","gate_closed":"请滑动卡片","gate_verifying":"正在验证卡片","gate_password":"请修改密码","gate_open":"验证完成 · 允许访问"},"zh-TW":{"intro_login":"滑動您的卡片，驗證身分。","card_title":"存取卡","reader_label":"讀卡終端","card_grab":"抓住卡片向上滑動，或按 Enter 或空白鍵驗證","card_hint":"抓住卡片頂部，向上滑入讀卡機","card_read":"讀取卡片","card_update":"更新並讀取卡片","gate_closed":"請滑動卡片","gate_verifying":"正在驗證卡片","gate_password":"請變更密碼","gate_open":"驗證完成 · 允許存取"},"ko":{"intro_login":"카드를 슬라이드하여 인증하세요.","card_title":"출입 카드","reader_label":"카드 리더","card_grab":"카드를 잡고 위로 밀거나 Enter 또는 스페이스를 눌러 인증","card_hint":"카드 상단을 잡고 리더 쪽으로 올려 주세요","card_read":"카드 읽기","card_update":"변경 후 카드 읽기","gate_closed":"카드를 슬라이드해 주세요","gate_verifying":"카드 확인 중","gate_password":"비밀번호를 변경해 주세요","gate_open":"인증 완료 · 접근 허용"},"ru":{"intro_login":"Проведите картой для входа.","card_title":"КАРТА ДОСТУПА","reader_label":"Считыватель карт","card_grab":"Потяните карту вверх или нажмите Enter или пробел для проверки","card_hint":"Возьмите карту за верхний край и потяните к считывателю","card_read":"Считать карту","card_update":"Обновить и считать карту","gate_closed":"Проведите картой","gate_verifying":"Проверяем карту","gate_password":"Измените пароль","gate_open":"Проверено · Доступ разрешён"}};
+const CARD_TRANSLATIONS={"ja":{"intro_login":"カードを自由に動かして、左から右へスワイプ。","card_title":"アクセスカード","reader_label":"カード読み取り端末","card_grab":"カードを自由に動かせます。左から右へスワイプして認証。Enterまたはスペースでも認証できます","card_hint":"カードの余白をつかんで自由に移動。左から右へスワイプして読み取り","card_read":"カードを読み取る","card_update":"変更してカードを読み取る","gate_closed":"カードを左から右へスワイプしてください","gate_verifying":"カードを照合しています","gate_password":"パスワードを変更してください","gate_open":"認証完了 · アクセスを許可しました","slide_login":"カードを左から右へスワイプ","slide_force":"カードを左から右へスワイプして変更","card_reset":"カードの位置を戻す"},"en":{"intro_login":"Move your card freely. Swipe left to right to sign in.","card_title":"ACCESS CARD","reader_label":"Card reader","card_grab":"Move the card freely and swipe left to right to verify, or press Enter or Space","card_hint":"Grab any blank area to move your card. Swipe left to right to read it.","card_read":"Read card","card_update":"Update and read card","gate_closed":"Swipe your card from left to right","gate_verifying":"Verifying your card","gate_password":"Please update your password","gate_open":"Verified · Access granted","slide_login":"Swipe card left to right","slide_force":"Swipe card left to right to update","card_reset":"Reset card position"},"zh":{"intro_login":"自由移动卡片，从左向右滑动登录。","card_title":"访问卡","reader_label":"读卡终端","card_grab":"自由移动卡片，从左向右滑动验证，或按 Enter 或空格键","card_hint":"抓住卡片空白处自由移动，从左向右滑动读取","card_read":"读取卡片","card_update":"更新并读取卡片","gate_closed":"请从左向右滑动卡片","gate_verifying":"正在验证卡片","gate_password":"请修改密码","gate_open":"验证完成 · 允许访问","card_reset":"重置卡片位置"},"zh-TW":{"intro_login":"自由移動卡片，從左向右滑動登入。","card_title":"存取卡","reader_label":"讀卡終端","card_grab":"自由移動卡片，從左向右滑動驗證，或按 Enter 或空白鍵","card_hint":"抓住卡片空白處自由移動，從左向右滑動讀取","card_read":"讀取卡片","card_update":"更新並讀取卡片","gate_closed":"請從左向右滑動卡片","gate_verifying":"正在驗證卡片","gate_password":"請變更密碼","gate_open":"驗證完成 · 允許存取","card_reset":"重設卡片位置"},"ko":{"intro_login":"카드를 자유롭게 움직이고 왼쪽에서 오른쪽으로 밀어 로그인하세요.","card_title":"출입 카드","reader_label":"카드 리더","card_grab":"카드를 자유롭게 움직이고 왼쪽에서 오른쪽으로 밀거나 Enter 또는 스페이스로 인증","card_hint":"카드의 빈 곳을 잡고 자유롭게 이동하고 왼쪽에서 오른쪽으로 밀어 읽으세요.","card_read":"카드 읽기","card_update":"변경 후 카드 읽기","gate_closed":"카드를 왼쪽에서 오른쪽으로 밀어 주세요","gate_verifying":"카드 확인 중","gate_password":"비밀번호를 변경해 주세요","gate_open":"인증 완료 · 접근 허용","card_reset":"카드 위치 초기화"},"ru":{"intro_login":"Перемещайте карту свободно. Проведите слева направо для входа.","card_title":"КАРТА ДОСТУПА","reader_label":"Считыватель карт","card_grab":"Свободно перемещайте карту и проведите слева направо или нажмите Enter или пробел","card_hint":"Возьмите карту за свободное место. Проведите слева направо для считывания.","card_read":"Считать карту","card_update":"Обновить и считать карту","gate_closed":"Проведите картой слева направо","gate_verifying":"Проверяем карту","gate_password":"Измените пароль","gate_open":"Проверено · Доступ разрешён","card_reset":"Вернуть карту на место"}};
 Object.entries(CARD_TRANSLATIONS).forEach(([language,text])=>Object.assign(TRANSLATIONS[language],text));
 let CURRENT_LANG=localStorage.getItem('user_lang')||'ja';
 let tempChangeData=null;
@@ -302,33 +304,51 @@ if(urlParams.get('auth')==='required'){
 function initCardReader(containerId,onComplete){
  const container=document.getElementById(containerId),grip=container.querySelector('.card-grip');
  const inputs=[...container.querySelectorAll('input')],buttons=[...container.querySelectorAll('button')];
- let pointer=null,startY=0,currentY=0,isUnlocked=false,submitTimer;
- // A deliberate 110px upward swipe commits the whole card to the reader.
- const travel=130,threshold=110;
- const position=value=>{
-  currentY=value;container.style.setProperty('--card-y',-value+'px');
-  ticket.style.setProperty('--progress',String(value/travel));
+ const resetButton=document.getElementById('resetCardPosition');
+ let pointer=null,startX=0,startY=0,x=0,y=0,originX=0,originY=0,isUnlocked=false,submitTimer;
+ let bounds=null;
+ const threshold=()=>Math.min(130,Math.max(90,window.innerWidth*.28));
+ const position=(nextX,nextY)=>{
+  x=nextX;y=nextY;
+  container.style.setProperty('--card-x',x+'px');container.style.setProperty('--card-y',y+'px');
+ };
+ const getBounds=()=>{
+  // Leave part of the grip reachable while allowing the card to move past the page edges.
+  const rect=grip.getBoundingClientRect();
+  if(!rect.width)return null;
+  return {left:24-(rect.right-x),right:window.innerWidth-24-(rect.left-x),top:8-(rect.top-y),bottom:window.innerHeight-32-(rect.top-y)};
+ };
+ const moveWithPointer=event=>{
+  let nextX=originX+event.clientX-startX,nextY=originY+event.clientY-startY;
+  if(bounds){nextX=Math.max(bounds.left,Math.min(nextX,bounds.right));nextY=Math.max(bounds.top,Math.min(nextY,bounds.bottom));}
+  position(nextX,nextY);
+  ticket.style.setProperty('--progress',String(Math.max(0,Math.min(1,(event.clientX-startX)/threshold()))));
  };
  const releasePointer=()=>{
   const id=pointer;pointer=null;
   if(id!==null&&container.hasPointerCapture(id))container.releasePointerCapture(id);
  };
  const cancelDrag=()=>{
-  releasePointer();container.classList.remove('is-dragging');if(!isUnlocked)position(0);
+  if(pointer===null)return;
+  releasePointer();container.classList.remove('is-dragging');
+  if(!isUnlocked){position(originX,originY);ticket.style.setProperty('--progress','0');}
+ };
+ const recenter=()=>{
+  if(isUnlocked)return;
+  cancelDrag();position(0,0);ticket.style.setProperty('--progress','0');
  };
  const startLoading=()=>{
   if(isUnlocked)return;
-  // Validate before swallowing the card; keep missing fields visible and focusable.
- const missing=inputs.find(input=>input===identifier?!input.value.trim():!input.value);
+  const missing=inputs.find(input=>input===identifier?!input.value.trim():!input.value);
   if(missing){
-   cancelDrag();
+   cancelDrag();ticket.style.setProperty('--progress','0');
    const status=container.querySelector('.msg');status.style.color='var(--danger)';
    status.textContent=TRANSLATIONS[CURRENT_LANG][containerId==='loginSlider'?'err_empty':'err_input_all'];
    missing.focus();return;
   }
   container.querySelector('.msg').textContent='';
   isUnlocked=true;releasePointer();container.classList.remove('is-dragging');container.classList.add('is-loading');
-  position(travel);container.setAttribute('aria-busy','true');
+  ticket.style.setProperty('--progress','1');container.setAttribute('aria-busy','true');resetButton.disabled=true;
   if(document.activeElement?.matches('input'))document.activeElement.blur();
   inputs.forEach(input=>input.disabled=true);buttons.forEach(button=>button.disabled=true);
   setGateState('gate_verifying');passenger.textContent=identifier.value.trim()||'—';
@@ -337,26 +357,25 @@ function initCardReader(containerId,onComplete){
  container.addEventListener('pointerdown',event=>{
   if(isUnlocked||pointer!==null||!event.isPrimary||(event.pointerType==='mouse'&&event.button!==0))return;
   if(event.target.closest('input,label,a,button:not(.card-grip)'))return;
-  // Touch scroll remains available outside the deliberately marked grip.
-  if(event.pointerType==='touch'&&!event.target.closest('.card-grip'))return;
-  event.preventDefault();pointer=event.pointerId;startY=event.clientY;
+  event.preventDefault();pointer=event.pointerId;startX=event.clientX;startY=event.clientY;originX=x;originY=y;bounds=getBounds();
   container.classList.add('is-dragging');container.setPointerCapture(pointer);
  });
  container.addEventListener('pointermove',event=>{
   if(pointer!==event.pointerId||isUnlocked)return;
-  position(Math.max(0,Math.min(startY-event.clientY,travel)));
+  moveWithPointer(event);
  });
  container.addEventListener('pointerup',event=>{
   if(pointer!==event.pointerId||isUnlocked)return;
-  // Include the final coordinate, even if the browser coalesced the last move.
-  position(Math.max(0,Math.min(startY-event.clientY,travel)));
-  const committed=currentY>=threshold;releasePointer();container.classList.remove('is-dragging');
-  if(committed)startLoading();else position(0);
+  moveWithPointer(event);
+  // Direction is relative to this gesture, not the card's accumulated position.
+  const dx=event.clientX-startX,dy=event.clientY-startY;
+  const committed=dx>=threshold()&&Math.abs(dy)<=dx*.65;
+  releasePointer();container.classList.remove('is-dragging');
+  if(committed)startLoading();else ticket.style.setProperty('--progress','0');
  });
  container.addEventListener('pointercancel',event=>{if(pointer===event.pointerId)cancelDrag();});
  container.addEventListener('lostpointercapture',()=>{if(pointer!==null)cancelDrag();});
  grip.addEventListener('click',event=>{
-  // Native keyboard / assistive activation has no pointer click count.
   if(event.detail===0)startLoading();
  });
  grip.addEventListener('keydown',event=>{
@@ -366,17 +385,23 @@ function initCardReader(containerId,onComplete){
   if(event.key==='Escape'&&pointer!==null){event.preventDefault();cancelDrag();}
  });
  window.addEventListener('blur',()=>{if(pointer!==null)cancelDrag();});
- window.addEventListener('resize',()=>{if(pointer!==null)cancelDrag();});
+ window.addEventListener('resize',()=>{
+  cancelDrag();if(isUnlocked||container.closest('[style*="display:none"]'))return;
+  const limits=getBounds();
+  if(limits)position(Math.max(limits.left,Math.min(x,limits.right)),Math.max(limits.top,Math.min(y,limits.bottom)));
+ });
+ container.recenter=recenter;
  container.setLoading=startLoading;
  container.complete=()=>{container.classList.add('is-complete');container.setAttribute('aria-busy','false');};
  container.reset=()=>{
   clearTimeout(submitTimer);releasePointer();isUnlocked=false;gateOpening=false;
-  container.classList.remove('is-loading','is-complete','is-dragging');position(0);
+  container.classList.remove('is-loading','is-complete','is-dragging');position(0,0);ticket.style.setProperty('--progress','0');resetButton.disabled=false;
   container.setAttribute('aria-busy','false');inputs.forEach(input=>input.disabled=false);buttons.forEach(button=>button.disabled=false);
   setGateState(tempChangeData?'gate_password':'gate_closed');
  };
  return container;
 }
+
 async function confirmAccessAndNavigate(target,slider){
  if(gateOpening)return;gateOpening=true;
  setGateState('gate_open');ticket.classList.add('is-cleared');slider.complete();
@@ -433,6 +458,9 @@ function bindForm(formId,slider){
 }
 bindForm('loginForm',loginSliderObj);
 bindForm('forcePasswordForm',forceSliderObj);
+document.getElementById('resetCardPosition').addEventListener('click',()=>{
+ (tempChangeData?forceSliderObj:loginSliderObj).recenter();
+});
 </script>
 </body>
 </html>
