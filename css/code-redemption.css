@@ -535,6 +535,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   }
 
   html[data-theme] #authModal .modal-sheet.is-input-wide:not(.is-wide) {
+    --activation-modal-height: auto;
     align-self: flex-start;
     margin-block-start: var(--activation-modal-top);
     width: calc(100% - 24px);
@@ -557,7 +558,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   #phase-input {
     box-sizing: border-box;
     align-items: stretch;
-    min-block-size: 100%;
     padding: 58px 16px 0;
     text-align: left;
   }
