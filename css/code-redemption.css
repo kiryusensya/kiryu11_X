@@ -44,10 +44,101 @@ html[data-theme] #activationCode {
 
 .redemption-ticket-header,
 .redemption-title-mobile,
-.redemption-ticket-formats,
 .redemption-ticket-stub {
   display: none;
 }
+
+.activation-help {
+  --activation-help-positive: #136334;
+  --activation-help-rule: #d5d5d5;
+  flex: 1;
+  min-block-size: 0;
+  inline-size: 100%;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f0f0f0;
+  color: #161616;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: start;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
+}
+
+[data-theme="dark"] .activation-help {
+  --activation-help-positive: #8ce6a8;
+  --activation-help-rule: #3f4856;
+  background: #242b36;
+  color: #f5f7fb;
+}
+
+.activation-help :is(h3, h4, p, ul, dl, dd) {
+  margin: 0;
+}
+
+.activation-help h3 {
+  margin-block-end: 4px;
+  font-size: 15px;
+}
+
+.activation-help h4 { font-size: inherit; }
+
+.activation-help-section {
+  margin-block-start: 10px;
+  padding-block-start: 9px;
+  border-block-start: 1px solid var(--activation-help-rule);
+}
+
+.activation-help-row,
+#activationCodeFormats li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+#activationCodeFormats {
+  display: grid;
+  gap: 2px;
+  padding: 4px 0;
+  list-style: none;
+}
+
+#activationCodeFormats li {
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+
+#activationCodeFormats code {
+  font-family: "HarmonyOS Sans", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#activationCodeFormats li > span {
+  flex: none;
+}
+
+#activationCodeFormats [data-match] {
+  border-color: var(--activation-help-positive);
+  color: var(--activation-help-positive);
+  font-weight: 700;
+}
+
+#activationFormatStatus[data-match],
+#activationServiceState[data-state="connected"] {
+  color: var(--activation-help-positive);
+}
+
+#activationFormatStatus { margin-block-start: 3px; }
+
+#activationServiceState[data-state="unavailable"] { color: #a01423; }
+[data-theme="dark"] #activationServiceState[data-state="unavailable"] { color: #ff8a8a; }
+.activation-help dl { margin-block-start: 4px; }
+.activation-help dd { text-align: end; }
 
 .processing-dots {
   display: inline-block;
@@ -135,25 +226,20 @@ html[data-theme] #modalContainer:is(
 }
 
 html[data-theme] #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
-  --code-preview-surface: linear-gradient(110deg, #e1f5f8, #e0dee2);
   --code-preview-details-bg: #e7e7e7;
   --code-preview-image-bg: #bfbfbf;
   --code-preview-ink: #000;
   --code-preview-warning: #a01423;
   --code-preview-padding: clamp(16px, 4dvh, 40px);
   padding-block: var(--code-preview-padding);
-  background: var(--code-preview-surface) !important;
   overflow: hidden;
 }
 
 html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
-  --code-preview-surface: #000;
   --code-preview-details-bg: #222;
   --code-preview-image-bg: #222;
   --code-preview-ink: #fff;
   --code-preview-warning: #ff8a8a;
-  outline: 1px solid #333;
-  outline-offset: -1px;
 }
 
 #phase-preview.is-code-preview {
@@ -334,7 +420,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     min-block-size: 0;
   }
 
-  #modalContainer.is-input-wide .phase-input-desc-pc,
   #phase-success.is-instant-success .modal-grey-box {
     min-block-size: 0;
     overflow-y: auto;
@@ -369,6 +454,26 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     --activation-code-height: 48px;
     --activation-modal-height: min(680px, 85dvh);
     --activation-modal-top: max(12px, env(safe-area-inset-top));
+    --redemption-surface: #10141c;
+    --redemption-sheen: rgba(86, 156, 255, .13);
+    --redemption-ink: #f6f9ff;
+    --redemption-accent: #75b9ff;
+    --redemption-stub: #dbe9fb;
+  }
+
+  html[data-theme="light"] #authModal {
+    --redemption-surface: #f7faff;
+    --redemption-sheen: rgba(86, 156, 255, .12);
+    --redemption-ink: #142438;
+    --redemption-accent: #145eae;
+    --redemption-stub: #e1edfb;
+  }
+
+  html[data-theme] #modalContainer:is(
+    .is-input-wide:not(.is-wide),
+    :has(> :is(#phase-preview.is-code-preview, #phase-success.is-instant-success)[style*="display: flex"])
+  ) {
+    background: linear-gradient(145deg, var(--redemption-sheen), transparent 52%), var(--redemption-surface) !important;
   }
 
   html[data-theme] #modalContainer:has(> :is(#phase-preview.is-code-preview, #phase-success.is-instant-success)[style*="display: flex"]) {
@@ -410,14 +515,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     font-size: clamp(11px, 4.1vw, 18px);
   }
 
-  /* The wide preview, result and purchase dialogs keep their own styles. */
   html[data-theme] #authModal .modal-sheet.is-input-wide:not(.is-wide) {
-    --redemption-surface: #10141c;
-    --redemption-sheen: rgba(86, 156, 255, .13);
-    --redemption-ink: #f6f9ff;
-    --redemption-muted: #c2cede;
-    --redemption-accent: #75b9ff;
-    --redemption-stub: #dbe9fb;
     align-self: flex-start;
     margin-block-start: var(--activation-modal-top);
     width: calc(100% - 24px);
@@ -428,18 +526,8 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     padding: 0;
     border: 0 !important;
     border-radius: 18px;
-    background: linear-gradient(145deg, var(--redemption-sheen), transparent 52%), var(--redemption-surface) !important;
     color: var(--redemption-ink);
     transform: translateY(-36px) scale(.97);
-  }
-
-  html[data-theme="light"] #authModal .modal-sheet.is-input-wide:not(.is-wide) {
-    --redemption-surface: #f7faff;
-    --redemption-sheen: rgba(86, 156, 255, .12);
-    --redemption-ink: #142438;
-    --redemption-muted: #3e526b;
-    --redemption-accent: #145eae;
-    --redemption-stub: #e1edfb;
   }
 
   html[data-theme] #authModal.active .modal-sheet.is-input-wide:not(.is-wide) {
@@ -514,12 +602,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     text-align: left;
   }
 
-  #phase-input .phase-input-sub-mobile {
-    color: var(--redemption-muted);
-    line-height: 1.6;
-    text-align: left;
-  }
-
   #phase-input .phase-input-right {
     width: 100%;
     min-width: 0;
@@ -544,54 +626,8 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     text-overflow: ellipsis;
   }
 
-  #phase-input .phase-input-desc-pc:has(#codeInputError:not([hidden])) {
-    display: flex;
-    margin: 12px 0 16px;
-  }
-
-  .code-input-format-help {
-    display: none;
-  }
-
-  .redemption-ticket-formats {
-    display: block;
-  }
-
-  .redemption-ticket-formats h3 {
-    display: flex;
-    align-items: center;
-    margin: 0 0 8px;
-    font-size: 13px;
-  }
-
-  .redemption-ticket-formats h3 span {
-    padding: 6px 16px 6px 12px;
-    color: #fff;
-    background: #145eae;
-    clip-path: polygon(12px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-  }
-
-  .redemption-ticket-formats h3::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--redemption-accent);
-  }
-
-  .redemption-ticket-formats ul {
-    margin: 0 0 18px;
-    padding-inline-start: 20px;
-    font-size: 13px;
-    line-height: 1.8;
-  }
-
-  .redemption-ticket-formats li::marker {
-    color: var(--redemption-accent);
-  }
-
-  .redemption-ticket-formats code {
-    font-family: "HarmonyOS Sans", sans-serif;
-    overflow-wrap: anywhere;
+  #phase-input .activation-help {
+    margin-block-end: 16px;
   }
 
   .redemption-ticket-stub {
@@ -620,6 +656,28 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   .redemption-ticket-barcode {
     height: 21px;
     background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 8px, currentColor 8px 11px, transparent 11px 13px);
+  }
+}
+
+@media (max-width: 768px) and (min-height: 521px) {
+  #phase-input {
+    block-size: 100%;
+  }
+
+  #phase-input .phase-input-body {
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  #phase-input .phase-input-right {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  #phase-input :is(.phase-input-controls, .redemption-ticket-stub) {
+    flex: none;
   }
 }
 

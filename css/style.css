@@ -1126,7 +1126,6 @@ button, input, textarea { font-family: var(--font-stack); }
 
 /* --- モーダル入力画面 (PC用2カラムレイアウト) --- */
 .phase-input-left { display: none; }
-.phase-input-desc-pc { display: none; }
 .phase-input-body { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .phase-input-controls { width: 100%; display: flex; flex-direction: column; }
 
@@ -1165,9 +1164,6 @@ button, input, textarea { font-family: var(--font-stack); }
     margin: 0 0 24px 0;
     width: 100%;
   }
-  .modal-sheet.is-input-wide .phase-input-sub-mobile {
-    display: none;
-  }
   .modal-sheet.is-input-wide .phase-input-body {
     flex-direction: row;
     gap: 30px;
@@ -1190,18 +1186,6 @@ button, input, textarea { font-family: var(--font-stack); }
     display: flex;
     flex-direction: column;
     min-width: 0;
-  }
-  .modal-sheet.is-input-wide .phase-input-desc-pc {
-    display: flex;
-    flex: 1;
-    margin-bottom: 0;
-    justify-content: flex-start; /* ★追加 */
-    align-items: flex-start;     /* ★追加 */
-    min-height: 140px;
-  }
-  .modal-sheet.is-input-wide .phase-input-desc-pc .modal-box-text {
-    text-align: left; /* ★追加 */
-    margin: 0;        /* ★追加 */
   }
 }
 /* =========================================
@@ -2067,10 +2051,6 @@ html[data-home-language-loading] .home-clock-progress {
 
 #sidebarLibraryList:not(:has(> .sidebar-game-item:nth-child(2))) + .home-skeleton-list > :nth-child(2),
 #sidebarLibraryList:not(:has(> .sidebar-game-item:nth-child(3))) + .home-skeleton-list > :nth-child(3) {
-  display: none;
-}
-
-#phase-input:has(#codeInputError:not([hidden])) :is(#mobileInputDesc, .redemption-ticket-formats) {
   display: none;
 }
 

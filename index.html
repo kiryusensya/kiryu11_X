@@ -28,13 +28,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261208-code-redeem-inline">
+<link rel="stylesheet" href="css/style.css?v=20261208-activation-guide">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261105-mobile-surfaces-2">
-<link rel="stylesheet" href="css/code-redemption.css?v=20261208-code-redemption-ownership">
+<link rel="stylesheet" href="css/code-redemption.css?v=20261208-activation-guide">
 <link rel="stylesheet" href="/css/page-surfaces.css?v=20261115">
 <link rel="stylesheet" href="css/sidebar-preferences.css?v=20261204-footer">
 </head>
@@ -398,30 +398,41 @@
 <span class="redemption-ticket-badge" data-translate="redemption_badge">コード引き換え</span>
 </div>
 <h2 class="modal-title phase-input-title"><span class="redemption-title-pc" data-translate="modal_placeholder">アクティベーションコード</span><span class="redemption-title-mobile" data-translate="redemption_title">コンテンツの引き換え</span></h2>
-<p class="modal-sub phase-input-sub-mobile" data-translate="modal_sub" id="mobileInputDesc" aria-live="polite">アクティベーションコードを使用すると、コンテンツにアクセスできます。アクティベーションコードを利用するには、以下の入力欄に入力してください。</p>
 <div class="phase-input-body">
 <div class="phase-input-left">
 <img alt="Code Background" src="https://dpaodwtmfoqtdbdrnsev.supabase.co/storage/v1/object/public/instagram/1a0e8f5e36988-screenshotUrl.jpg"/>
 </div>
 <div class="phase-input-right">
 <div class="phase-input-controls">
-<input autocomplete="off" class="code-field" id="activationCode" aria-label="アクティベーションコード" placeholder="アクティベーションコード" type="text"/>
+<input autocomplete="off" class="code-field" id="activationCode" aria-label="アクティベーションコード" aria-describedby="activationInputDesc" placeholder="アクティベーションコード" type="text"/>
 <button class="btn-primary" data-translate="modal_btn_auth" id="btnConfirm">確認</button>
 </div>
-<div class="modal-grey-box phase-input-desc-pc">
-<p class="modal-box-text" data-translate="modal_sub" id="pcInputDesc">アクティベーションコードを使用すると、コンテンツにアクセスできます。<br/>アクティベーションコードを利用するには、以下の入力欄に入力してください。</p>
-<div class="modal-box-text" id="codeInputError" role="alert" aria-atomic="true" hidden></div>
+<section class="activation-help" aria-labelledby="activationHelpTitle" tabindex="0">
+<h3 id="activationHelpTitle" data-translate="activation_help_title">コンテンツのアクティベーション</h3>
+<p id="activationInputDesc" data-translate="activation_help_intro">お持ちのアクティベーションコードを入力して「確認」を押してください。</p>
+<div id="codeInputError" role="alert" aria-atomic="true" hidden></div>
+<div class="activation-help-section">
+<div class="activation-help-row">
+<h4 data-translate="redemption_formats">対応するコード形式</h4>
+<p><span data-translate="activation_count">入力文字数</span> <strong id="activationCodeCount">0</strong></p>
 </div>
-</div>
-</div>
-<section class="redemption-ticket-formats" aria-labelledby="redemptionFormatsTitle">
-<h3 id="redemptionFormatsTitle"><span data-translate="redemption_formats">コードフォーマット方式</span></h3>
-<ul>
-<li><code>AAAA-BBBB-CCCC</code></li>
-<li><code>AAAA-BBBB-CCCC-DDDD</code></li>
-<li><code>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</code></li>
+<p id="activationFormatStatus" role="status">コードの有効性は「確認」で照合します。</p>
+<ul id="activationCodeFormats">
+<li data-length="12"><code>AAAA-BBBB-CCCC</code><span>12</span></li>
+<li data-length="16"><code>AAAA-BBBB-CCCC-DDDD</code><span>16</span></li>
+<li data-length="25"><code>AAAAA-BBBBB-CCCCC-DDDDD-EEEEE</code><span>25</span></li>
 </ul>
+</div>
+<div class="activation-help-section">
+<h4 data-translate="activation_service">アクティベーションサービス</h4>
+<dl>
+<div class="activation-help-row"><dt data-translate="activation_server">認証サーバー</dt><dd id="activationServiceState" data-state="unverified" aria-live="polite">未確認</dd></div>
+<div class="activation-help-row"><dt data-translate="activation_session">認証セッション</dt><dd id="activationSessionState">入力待機中</dd></div>
+</dl>
+</div>
 </section>
+</div>
+</div>
 <div class="redemption-ticket-stub">
 <strong>kiryu11 X</strong>
 <a href="/redeem">kiryu11-x.vercel.app/redeem</a>
@@ -512,7 +523,7 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261208-code-redemption-ownership"></script>
+<script src="js/main.js?v=20261208-activation-guide"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js?v=20261204-footer-controls"></script>
 <script src="js/index-upgrade8.js?v=20261204-footer-controls"></script>
