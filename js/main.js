@@ -285,13 +285,14 @@ const formatDisplayCode = (code) => {
   return res;
 };
 
-const ACTIVATION_CODE_GROUP_SIZES = new Map([[12, 4], [16, 4], [25, 5]]);
+const MAX_ACTIVATION_CODE_LENGTH = 25;
+const ACTIVATION_CODE_GROUP_SIZES = new Map([[12, 4], [16, 4], [MAX_ACTIVATION_CODE_LENGTH, 5]]);
 const desktopActivationGuide = window.matchMedia('(min-width: 769px)');
-const activationCodeLength = code => code.replaceAll('-', '').length;
+const normalizeActivationCode = value => (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function formatCodeInput(value) {
-    const clean = (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const groupSize = ACTIVATION_CODE_GROUP_SIZES.get(clean.length) ?? (clean.length > 25 ? 5 : 4);
+    const clean = normalizeActivationCode(value).slice(0, MAX_ACTIVATION_CODE_LENGTH);
+    const groupSize = ACTIVATION_CODE_GROUP_SIZES.get(clean.length) ?? 4;
     const groups = [];
     for (let offset = 0; offset < clean.length; offset += groupSize) {
         groups.push(clean.slice(offset, offset + groupSize));
@@ -300,7 +301,7 @@ function formatCodeInput(value) {
 }
 
 function updateActivationInputDetails() {
-    const length = activationCodeLength(els.code.value);
+    const length = normalizeActivationCode(els.code.value).length;
     const formatMatches = ACTIVATION_CODE_GROUP_SIZES.has(length);
     els.confirm.disabled = codeAuthPending || !formatMatches;
     if (els.codeInputError.hidden) {
@@ -421,7 +422,7 @@ const TRANSLATIONS={
   success_badge:"コードが認証されました。",
   preview_title: "コンテンツの確認",
   preview_desc: "続行すると、以下のコンテンツが有効化されます:",
-  preview_already_owned: "⚠ 以下の一部のコンテンツを所有しているため、このコードは利用できません",
+  preview_already_owned: "以下の一部のコンテンツを所有しているため、このコードは利用できません",
   success_title_final: "認証成功!!",
   success_desc: "以下のコンテンツが有効化されました:",
   success_msg_box: "正常に処理されました。\nコンテンツを選択してダウンロードしてください。",
@@ -482,7 +483,7 @@ const TRANSLATIONS={
   activation_connected: "Connection verified",
   activation_unavailable: "Could not verify connection",
   activation_waiting: "Waiting for input",
-  activation_checking_code: "Checking Activation Code",
+  activation_checking_code: "Checking activation code",
   home_loading: "Loading",
   modal_title:"Activation Code",modal_placeholder:"Activation Code",modal_btn_auth:"CHECK",
   msg_verifying:"Checking",msg_success_btn:"Success",
@@ -491,7 +492,7 @@ const TRANSLATIONS={
   success_badge:"Activation Code Verified",
   preview_title: "Check Content Details",
   preview_desc: "If you continue, you will activate the following content:",
-  preview_already_owned: "⚠ This code can’t be redeemed because you already own some of its content.",
+  preview_already_owned: "This code can’t be redeemed because you already own some of its content.",
   success_title_final: "Activation Successful!!",
   success_desc: "The following content has been activated:",
   success_msg_box: "Processed successfully.\nPlease select and download your content.",
@@ -561,7 +562,7 @@ const TRANSLATIONS={
   success_badge:"代码已检查",
   preview_title: "确认内容详情",
   preview_desc: "继续操作将激活以下内容:",
-  preview_already_owned: "⚠ 你已拥有其中部分内容，因此无法使用此兑换码。",
+  preview_already_owned: "你已拥有其中部分内容，因此无法使用此兑换码。",
   success_title_final: "激活成功!!",
   success_desc: "以下内容激活成功:",
   success_msg_box: "处理成功。\n请选择并下载内容。",
@@ -631,7 +632,7 @@ const TRANSLATIONS={
   success_badge:"啟用代碼已檢查",
   preview_title: "查看內容",
   preview_desc: "如果您繼續，您將收到以下內容:",
-  preview_already_owned: "⚠ 您已擁有其中部分內容，因此無法使用此兌換碼。",
+  preview_already_owned: "您已擁有其中部分內容，因此無法使用此兌換碼。",
   success_title_final: "啟用成功!!",
   success_desc: "該代碼已啟用以下內容:",
   success_msg_box: "已成功處理。\n請選擇內容並下載",
@@ -701,7 +702,7 @@ const TRANSLATIONS={
   success_badge:"코드 인증됨",
   preview_title: "콘텐츠 확인",
   preview_desc: "계속하면 다음 콘텐츠를 받게됩니다:",
-  preview_already_owned: "⚠ 일부 콘텐츠를 이미 보유하고 있어 이 코드를 사용할 수 없습니다.",
+  preview_already_owned: "일부 콘텐츠를 이미 보유하고 있어 이 코드를 사용할 수 없습니다.",
   success_title_final: "교환 완료!!",
   success_desc: "다음 콘텐츠가 활성화되었습니다:",
   success_msg_box: "정상적으로 처리되었습니다.\n콘텐츠를 선택하여 다운로드해 주세요.",
@@ -771,7 +772,7 @@ const TRANSLATIONS={
   success_badge:"Подтверждено", 
   preview_title: "Проверить контент",
   preview_desc: "Вы получите следующее содержимое:",
-  preview_already_owned: "⚠ Этот код нельзя активировать, поскольку у вас уже есть часть контента.",
+  preview_already_owned: "Этот код нельзя активировать, поскольку у вас уже есть часть контента.",
   success_title_final: "Успешно активировано!!",
   success_desc: "Если вы продолжите, вы получите следующий контент:",
   success_msg_box: "Успешно обработано.\nВыберите контент и загрузите.",
@@ -1233,6 +1234,14 @@ function setupEventListeners() {
   if(els.code) {
       desktopActivationGuide.addEventListener('change', updateActivationInputDetails);
       setListener(els.code, 'keydown', (e) => { if(e.key === 'Enter') els.confirm.click(); });
+      setListener(els.code, 'beforeinput', event => {
+          const field = els.code;
+          const selected = field.value.slice(field.selectionStart, field.selectionEnd);
+          if (event.inputType?.startsWith('insert') && !normalizeActivationCode(selected) &&
+              normalizeActivationCode(field.value).length >= MAX_ACTIVATION_CODE_LENGTH) {
+              event.preventDefault();
+          }
+      });
       setListener(els.code, 'input', () => {
           els.code.value = formatCodeInput(els.code.value);
           clearCodeInputError();
@@ -1691,7 +1700,7 @@ async function openInitialRedemption() {
   await openAuthModal();
   if (urlCode && els.authModal.classList.contains('active') && !els.modalCon.classList.contains('is-auth-loading')) {
     els.code.value = formatCodeInput(urlCode);
-    performAuth(els.code.value);
+    performAuth(urlCode);
   }
 }
 
@@ -2729,7 +2738,7 @@ async function performAuth(code, mode = 'check') {
     if (pointPurchasePending || codeAuthPending || !['check', 'redeem'].includes(mode)) return;
     if (mode === 'redeem' && currentContentData.canRedeem !== true) return;
     const safeCode = formatCodeInput(code);
-    if (!ACTIVATION_CODE_GROUP_SIZES.has(activationCodeLength(safeCode))) {
+    if (!ACTIVATION_CODE_GROUP_SIZES.has(normalizeActivationCode(code).length)) {
         showCodeInputError('1012', safeCode);
         updateActivationInputDetails();
         return;
