@@ -28,21 +28,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261208-startup-pulse">
+<link rel="stylesheet" href="css/style.css?v=20261208-startup-progress">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261105-mobile-surfaces-2">
-<link rel="stylesheet" href="css/code-redemption.css?v=20261208-activation-input-state">
+<link rel="stylesheet" href="css/code-redemption.css?v=20261208-activation-panel-colors">
 <link rel="stylesheet" href="/css/page-surfaces.css?v=20261115">
 <link rel="stylesheet" href="css/sidebar-preferences.css?v=20261204-footer">
 </head>
 <body>
 <div class="home-startup" id="homeStartup" role="status" tabindex="-1">
   <div class="home-startup-curtain" aria-hidden="true"></div>
-  <div class="home-startup-pulse" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-  <span class="auth-loading-label" data-translate="home_loading">読み込み中</span>
+  <div class="home-startup-progress" id="homeStartupProgress" role="progressbar" aria-labelledby="homeStartupLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
+      <circle class="home-startup-progress-track" cx="50" cy="50" r="44"/>
+      <circle class="home-startup-progress-arc" cx="50" cy="50" r="44" pathLength="100" stroke-linecap="round"/>
+    </svg>
+    <span class="home-startup-progress-value" aria-hidden="true"></span>
+  </div>
+  <span class="auth-loading-label" id="homeStartupLabel" data-translate="home_loading">読み込み中</span>
 </div>
 <canvas height="605" id="particleCanvas" width="1125"></canvas>
 <div class="modal-overlay active" id="langSelectionOverlay" style="opacity: 1; background: var(--bg-color); z-index: 10000; display: none;">
@@ -529,7 +535,7 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261208-startup-pulse"></script>
+<script src="js/main.js?v=20261208-startup-progress"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js?v=20261204-footer-controls"></script>
 <script src="js/index-upgrade8.js?v=20261204-footer-controls"></script>
