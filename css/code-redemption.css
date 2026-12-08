@@ -63,18 +63,158 @@ html[data-theme] #activationCode {
   .purchase-processing-dots { animation: none; }
 }
 
-.code-preview-code {
-  margin: 0 0 16px;
+#authModal {
+  --activation-code-height: 56px;
 }
 
-.code-preview-code,
-.code-preview-owned {
+.preview-content,
+.preview-details {
+  display: contents;
+}
+
+html[data-theme] #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
+  --code-preview-surface: linear-gradient(110deg, #e1f5f8, #e0dee2);
+  --code-preview-details-bg: #bfbfbf;
+  --code-preview-ink: #000;
+  --code-preview-padding: clamp(16px, 4dvh, 40px);
+  block-size: min(522px, 85dvh);
+  box-sizing: border-box;
+  padding-block: var(--code-preview-padding);
+  background: var(--code-preview-surface) !important;
+  overflow: hidden;
+}
+
+html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
+  --code-preview-surface: #000;
+  --code-preview-details-bg: #222;
+  --code-preview-ink: #fff;
+  outline: 1px solid #333;
+  outline-offset: -1px;
+}
+
+#phase-preview.is-code-preview {
+  block-size: 100%;
+  box-sizing: border-box;
+  color: var(--code-preview-ink);
+}
+
+#phase-preview.is-code-preview .modal-title-top {
+  flex: none;
+  margin: 0 32px 14px 0;
+  color: inherit;
+  font-size: clamp(22px, 2.2vw, 28px);
+  line-height: 1.15;
+}
+
+#phase-preview.is-code-preview .modal-body-flex {
+  flex: 1;
+  min-block-size: 0;
+}
+
+#phase-preview.is-code-preview .modal-left-col {
+  inline-size: min(380px, 40%);
+}
+
+#phase-preview.is-code-preview #previewImage {
+  box-sizing: border-box;
+  min-block-size: 0;
+  block-size: 100%;
+  border: 2px solid rgba(255, 255, 255, .85);
+  border-radius: 18px;
+  background: var(--code-preview-details-bg);
+}
+
+#phase-preview.is-code-preview :is(.modal-thumb-title, .mobile-title) {
+  display: none;
+}
+
+#phase-preview.is-code-preview .modal-right-col {
+  min-block-size: 0;
+  gap: 10px;
+}
+
+#phase-preview.is-code-preview .preview-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+  background: linear-gradient(#04cf22 calc(var(--activation-code-height) + 16px), transparent 0);
+  border-radius: 22px 22px 16px 16px;
+  overflow: hidden;
+}
+
+#phase-preview.is-code-preview .code-preview-code {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  block-size: var(--activation-code-height);
+  padding-inline: 14px;
+  color: #000;
+  font-size: 12px;
+  line-height: 1.15;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.code-preview-code code {
+#phase-preview.is-code-preview #previewCode {
   display: block;
+  margin-block-start: 2px;
+  font-size: clamp(13px, 1.8vw, 23px);
+  font-weight: 500;
+}
+
+#phase-preview.is-code-preview .preview-details {
+  display: block;
+  flex: 1;
+  min-block-size: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--code-preview-details-bg);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="dark"] #phase-preview.is-code-preview .preview-details {
+  color-scheme: dark;
+}
+
+#phase-preview.is-code-preview .preview-details :is(.modal-label, .modal-main-title, .modal-box-text) {
+  color: inherit;
+  opacity: 1;
+}
+
+#phase-preview.is-code-preview .preview-details .modal-main-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  white-space: normal;
+}
+
+#phase-preview.is-code-preview #previewWarningBox {
+  padding: 0 !important;
+  border: 0 !important;
+  margin: 0;
+  background: transparent !important;
+}
+
+#phase-preview.is-code-preview .modal-btn-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(10px, 3vw, 36px);
+  flex: none;
+  margin: 0;
+}
+
+html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
+  background: #fff;
+}
+
+.code-preview-owned {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .code-preview-owned p,
@@ -115,6 +255,38 @@ html[data-theme] #activationCode {
 }
 
 @media (max-width: 768px) {
+  #authModal { --activation-code-height: 48px; }
+
+  html[data-theme] #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
+    block-size: min(680px, 85dvh);
+  }
+
+  #phase-preview.is-code-preview {
+    padding: clamp(12px, 4vw, 24px);
+  }
+
+  #phase-preview.is-code-preview .modal-title-top {
+    display: block !important;
+    font-size: 22px;
+  }
+
+  #phase-preview.is-code-preview .modal-body-flex {
+    gap: 12px;
+  }
+
+  #phase-preview.is-code-preview .modal-left-col {
+    inline-size: 100%;
+    block-size: min(220px, 34%);
+  }
+
+  #phase-preview.is-code-preview .modal-right-col {
+    padding: 0;
+  }
+
+  #phase-preview.is-code-preview #previewCode {
+    font-size: clamp(11px, 4.1vw, 18px);
+  }
+
   /* The wide preview, result and purchase dialogs keep their own styles. */
   html[data-theme] #authModal .modal-sheet.is-input-wide:not(.is-wide) {
     --redemption-surface: #10141c;
@@ -240,7 +412,7 @@ html[data-theme] #activationCode {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    height: 48px;
+    height: var(--activation-code-height);
     font-size: 14px;
   }
 
