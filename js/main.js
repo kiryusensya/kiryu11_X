@@ -285,13 +285,14 @@ const formatDisplayCode = (code) => {
   return res;
 };
 
-const ACTIVATION_CODE_GROUP_SIZES = new Map([[12, 4], [16, 4], [25, 5]]);
+const MAX_ACTIVATION_CODE_LENGTH = 25;
+const ACTIVATION_CODE_GROUP_SIZES = new Map([[12, 4], [16, 4], [MAX_ACTIVATION_CODE_LENGTH, 5]]);
 const desktopActivationGuide = window.matchMedia('(min-width: 769px)');
-const activationCodeLength = code => code.replaceAll('-', '').length;
+const normalizeActivationCode = value => (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function formatCodeInput(value) {
-    const clean = (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const groupSize = ACTIVATION_CODE_GROUP_SIZES.get(clean.length) ?? (clean.length > 25 ? 5 : 4);
+    const clean = normalizeActivationCode(value).slice(0, MAX_ACTIVATION_CODE_LENGTH);
+    const groupSize = ACTIVATION_CODE_GROUP_SIZES.get(clean.length) ?? 4;
     const groups = [];
     for (let offset = 0; offset < clean.length; offset += groupSize) {
         groups.push(clean.slice(offset, offset + groupSize));
@@ -300,7 +301,7 @@ function formatCodeInput(value) {
 }
 
 function updateActivationInputDetails() {
-    const length = activationCodeLength(els.code.value);
+    const length = normalizeActivationCode(els.code.value).length;
     const formatMatches = ACTIVATION_CODE_GROUP_SIZES.has(length);
     els.confirm.disabled = codeAuthPending || !formatMatches;
     if (els.codeInputError.hidden) {
@@ -1233,6 +1234,14 @@ function setupEventListeners() {
   if(els.code) {
       desktopActivationGuide.addEventListener('change', updateActivationInputDetails);
       setListener(els.code, 'keydown', (e) => { if(e.key === 'Enter') els.confirm.click(); });
+      setListener(els.code, 'beforeinput', event => {
+          const field = els.code;
+          const selected = field.value.slice(field.selectionStart, field.selectionEnd);
+          if (event.inputType?.startsWith('insert') && !normalizeActivationCode(selected) &&
+              normalizeActivationCode(field.value).length >= MAX_ACTIVATION_CODE_LENGTH) {
+              event.preventDefault();
+          }
+      });
       setListener(els.code, 'input', () => {
           els.code.value = formatCodeInput(els.code.value);
           clearCodeInputError();
@@ -1691,7 +1700,7 @@ async function openInitialRedemption() {
   await openAuthModal();
   if (urlCode && els.authModal.classList.contains('active') && !els.modalCon.classList.contains('is-auth-loading')) {
     els.code.value = formatCodeInput(urlCode);
-    performAuth(els.code.value);
+    performAuth(urlCode);
   }
 }
 
@@ -2729,7 +2738,7 @@ async function performAuth(code, mode = 'check') {
     if (pointPurchasePending || codeAuthPending || !['check', 'redeem'].includes(mode)) return;
     if (mode === 'redeem' && currentContentData.canRedeem !== true) return;
     const safeCode = formatCodeInput(code);
-    if (!ACTIVATION_CODE_GROUP_SIZES.has(activationCodeLength(safeCode))) {
+    if (!ACTIVATION_CODE_GROUP_SIZES.has(normalizeActivationCode(code).length)) {
         showCodeInputError('1012', safeCode);
         updateActivationInputDetails();
         return;
