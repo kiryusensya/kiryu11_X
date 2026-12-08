@@ -56,7 +56,7 @@ html[data-theme] #activationCode {
   inline-size: 100%;
   padding: 14px 16px;
   border-radius: 16px;
-  background: #f0f0f0;
+  background: var(--activation-panel-background);
   color: #161616;
   font-size: 13px;
   line-height: 1.4;
@@ -70,7 +70,6 @@ html[data-theme] #activationCode {
 
 [data-theme="dark"] .activation-help {
   --activation-help-rule: rgba(255, 255, 255, .17);
-  background: rgba(255, 255, 255, .1);
   color: #fff;
 }
 
@@ -138,21 +137,11 @@ html[data-theme] #activationCode {
 }
 
 #activationCodeFormats [data-match] {
-  background: var(--activation-green);
-  color: #111;
-  font-weight: 700;
-}
-
-#activationFormatStatus[data-match] {
-  border-inline-start: 3px solid var(--activation-green);
-  padding-inline-start: 6px;
+  border-color: var(--activation-green);
 }
 
 #activationServiceState[data-state="connected"] {
-  padding-inline: 6px;
-  border-radius: 8px;
-  background: var(--activation-green);
-  color: #111;
+  color: var(--activation-status-green);
 }
 
 #activationFormatStatus { margin-block-start: 3px; }
@@ -231,8 +220,15 @@ html[data-theme="dark"] .code-redeem-check {
 
 #authModal {
   --activation-green: #04cf22;
+  --activation-status-green: color-mix(in srgb, var(--activation-green) 56%, #000);
+  --activation-panel-background: #f0f0f0;
   --activation-code-height: 56px;
   --activation-modal-height: min(522px, 85dvh);
+}
+
+html[data-theme="dark"] #authModal {
+  --activation-status-green: var(--activation-green);
+  --activation-panel-background: rgba(255, 255, 255, .1);
 }
 
 html[data-theme] #modalContainer:is(
@@ -249,7 +245,6 @@ html[data-theme] #modalContainer:is(
 }
 
 html[data-theme] #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
-  --code-preview-details-bg: #e7e7e7;
   --code-preview-image-bg: #bfbfbf;
   --code-preview-ink: #000;
   --code-preview-warning: #a01423;
@@ -259,7 +254,6 @@ html[data-theme] #modalContainer:has(> #phase-preview.is-code-preview[style*="di
 }
 
 html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
-  --code-preview-details-bg: #222;
   --code-preview-image-bg: #222;
   --code-preview-ink: #fff;
   --code-preview-warning: #ff8a8a;
@@ -311,7 +305,6 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   flex-direction: column;
   flex: 1;
   min-block-size: 0;
-  background: linear-gradient(var(--activation-green) calc(var(--activation-code-height) + 16px), transparent 0);
   border-radius: 22px 22px 16px 16px;
   overflow: hidden;
 }
@@ -324,6 +317,7 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   box-sizing: border-box;
   block-size: var(--activation-code-height);
   padding-inline: 14px;
+  background: var(--activation-green);
   color: #000;
   font-size: 12px;
   line-height: 1.15;
@@ -344,9 +338,8 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   flex: 1;
   min-block-size: 0;
   padding: 12px 14px;
-  border: 1px solid currentColor;
   border-radius: 16px;
-  background: var(--code-preview-details-bg);
+  background: var(--activation-panel-background);
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
