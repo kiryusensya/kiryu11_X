@@ -314,7 +314,6 @@ function updateActivationInputDetails() {
         option.toggleAttribute('data-match', Number(option.dataset.length) === length);
         option.lastElementChild.textContent = t.activation_length.replace('%s', option.dataset.length);
     }
-    els.activationFormatStatus.toggleAttribute('data-match', formatMatches);
     const formatMessage = formatMatches ? t.activation_format_match : t.activation_format_hint;
     if (els.activationFormatStatus.textContent !== formatMessage) els.activationFormatStatus.textContent = formatMessage;
     const connectionMessage = t['activation_' + els.activationServiceState.dataset.state];
@@ -920,8 +919,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Wait for the initial session and store before revealing the page.
   const sessionReady = resumeSession().catch(error => {
       console.error('Initial home load failed:', error);
-  }).finally(finishHomeStartup);
-  void sessionReady.then(openInitialRedemption);
+  });
+  void finishHomeStartup(sessionReady).then(openInitialRedemption);
   startBanPolling(30000);
   initThemeAndParticles();
   initCustomDropdown();
@@ -929,10 +928,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function waitForHomeAssets(main) {
-    if (document.readyState !== 'complete') {
-        await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
-    }
-
     const images = Array.from(main.querySelectorAll('img')).filter(image => {
         const rect = image.getBoundingClientRect();
         return rect.width && rect.height && rect.bottom > 0 && rect.top < window.innerHeight;
@@ -945,13 +940,35 @@ async function waitForHomeAssets(main) {
     await Promise.allSettled([document.fonts?.ready, ...images.map(image => image.decode?.())]);
 }
 
-async function finishHomeStartup() {
+async function finishHomeStartup(sessionReady) {
     const screen = gId('homeStartup');
     const main = gId('mainContainer');
     try {
-        if (!screen || !document.documentElement.hasAttribute('data-home-loading')) return;
+        if (!screen || !document.documentElement.hasAttribute('data-home-loading')) {
+            await sessionReady;
+            return;
+        }
+
+        const meter = gId('homeStartupProgress');
+        const showProgress = percent => {
+            meter.style.setProperty('--home-loading-percent', percent);
+            meter.setAttribute('aria-valuenow', percent);
+        };
+        const pageReady = document.readyState === 'complete' ? Promise.resolve()
+            : new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+        let ready = 0;
+        await Promise.all([sessionReady, pageReady].map(async checkpoint => {
+            await checkpoint;
+            showProgress(++ready * 35);
+        }));
         await waitForHomeAssets(main);
-        if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        showProgress(100);
+        if (document.hidden) return;
+
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // Let the arc finish its 300ms transition and briefly show the completed ring.
+        await new Promise(resolve => setTimeout(resolve, reducedMotion ? 120 : 420));
+        if (document.hidden || reducedMotion) return;
 
         const openingBlur = 42;
         const duration = 1080;
