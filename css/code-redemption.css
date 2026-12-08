@@ -43,7 +43,8 @@ html[data-theme] #activationCode {
 }
 
 .redemption-ticket-header,
-.redemption-title-mobile,
+.phase-input-sub-mobile,
+.redemption-ticket-formats,
 .redemption-ticket-stub {
   display: none;
 }
@@ -457,6 +458,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     --redemption-surface: #10141c;
     --redemption-sheen: rgba(86, 156, 255, .13);
     --redemption-ink: #f6f9ff;
+    --redemption-muted: #c2cede;
     --redemption-accent: #75b9ff;
     --redemption-stub: #dbe9fb;
   }
@@ -465,6 +467,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     --redemption-surface: #f7faff;
     --redemption-sheen: rgba(86, 156, 255, .12);
     --redemption-ink: #142438;
+    --redemption-muted: #52637a;
     --redemption-accent: #145eae;
     --redemption-stub: #e1edfb;
   }
@@ -495,7 +498,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
 
   #phase-preview.is-code-preview .modal-title-top {
     display: block !important;
-    font-size: 22px;
+    font-size: 20px;
   }
 
   #phase-preview.is-code-preview .modal-body-flex {
@@ -583,14 +586,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     line-height: 1;
   }
 
-  .redemption-title-pc {
-    display: none;
-  }
-
-  .redemption-title-mobile {
-    display: inline;
-  }
-
   #phase-input .phase-input-title {
     box-sizing: border-box;
     margin: 0 0 12px;
@@ -599,6 +594,13 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     color: var(--redemption-ink);
     font-size: clamp(20px, 5.5vw, 26px);
     line-height: 1.3;
+    text-align: left;
+  }
+
+  #phase-input .phase-input-sub-mobile {
+    display: block;
+    color: var(--redemption-muted);
+    line-height: 1.6;
     text-align: left;
   }
 
@@ -626,8 +628,60 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     text-overflow: ellipsis;
   }
 
-  #phase-input .activation-help {
-    margin-block-end: 16px;
+  #phase-input .activation-help,
+  #phase-input .activation-help > :not(#codeInputError),
+  #phase-input:has(#codeInputError:not([hidden])) :is(.phase-input-sub-mobile, .redemption-ticket-formats) {
+    display: none;
+  }
+
+  #phase-input .activation-help:has(> #codeInputError:not([hidden])) {
+    display: block;
+    margin: 12px 0 16px;
+    padding: 16px;
+    border: 1px solid rgba(128, 128, 128, .1);
+    border-radius: 12px;
+    background: rgba(128, 128, 128, .05);
+  }
+
+  .redemption-ticket-formats {
+    display: block;
+  }
+
+  .redemption-ticket-formats h3 {
+    display: flex;
+    align-items: center;
+    margin: 0 0 8px;
+    font-size: 13px;
+  }
+
+  .redemption-ticket-formats h3 span {
+    padding: 6px 16px 6px 12px;
+    color: #fff;
+    background: #145eae;
+    clip-path: polygon(12px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  }
+
+  .redemption-ticket-formats h3::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--redemption-accent);
+  }
+
+  .redemption-ticket-formats ul {
+    margin: 0 0 18px;
+    padding-inline-start: 20px;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .redemption-ticket-formats li::marker {
+    color: var(--redemption-accent);
+  }
+
+  .redemption-ticket-formats code {
+    font-family: "HarmonyOS Sans", sans-serif;
+    overflow-wrap: anywhere;
   }
 
   .redemption-ticket-stub {
@@ -656,27 +710,5 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   .redemption-ticket-barcode {
     height: 21px;
     background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 8px, currentColor 8px 11px, transparent 11px 13px);
-  }
-}
-
-@media (max-width: 768px) and (min-height: 521px) {
-  #phase-input {
-    block-size: 100%;
-  }
-
-  #phase-input .phase-input-body {
-    flex: 1;
-    min-block-size: 0;
-  }
-
-  #phase-input .phase-input-right {
-    display: flex;
-    flex-direction: column;
-    block-size: 100%;
-    min-block-size: 0;
-  }
-
-  #phase-input :is(.phase-input-controls, .redemption-ticket-stub) {
-    flex: none;
   }
 }
