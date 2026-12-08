@@ -60,8 +60,6 @@ html[data-theme="dark"] .purchase-processing[data-state="error"] #purchaseProces
 
 
 /* Redemption keeps the existing content preview layout. */
-.purchase-processing[data-presentation="code-redeem"] .purchase-processing-price,
-.purchase-processing[data-presentation="code-redeem"] .purchase-processing-balance { display: none; }
 .purchase-processing[data-state="error"] .purchase-processing-track span {
   background: linear-gradient(90deg, #dc2626, #f87171, #dc2626);
   box-shadow: 0 0 12px rgba(220, 38, 38, .65);
