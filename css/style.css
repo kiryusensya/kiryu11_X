@@ -1699,6 +1699,7 @@ html[data-home-loading] body {
 .home-startup {
   --home-startup-background: #fff;
   --home-startup-progress-color: #006fdb;
+  --home-startup-track-color: #8a8a8a;
   position: fixed;
   inset: 0;
   z-index: 11000;
@@ -1709,6 +1710,7 @@ html[data-home-loading] body {
 html[data-theme="dark"] .home-startup {
   --home-startup-background: #000;
   --home-startup-progress-color: #78baff;
+  --home-startup-track-color: #686868;
 }
 
 .home-startup-curtain {
@@ -1717,14 +1719,7 @@ html[data-theme="dark"] .home-startup {
   background: var(--home-startup-background);
 }
 
-@property --home-loading-percent {
-  syntax: "<integer>";
-  inherits: true;
-  initial-value: 0;
-}
-
 .home-startup-progress {
-  --home-loading-percent: 0;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -1734,7 +1729,7 @@ html[data-theme="dark"] .home-startup {
   width: min(64vmin, 460px);
   aspect-ratio: 1;
   color: var(--home-startup-progress-color);
-  transition: --home-loading-percent 300ms ease-out, opacity 300ms ease-out 140ms;
+  transition: opacity 300ms ease-out 140ms;
 }
 
 .home-startup-progress > * {
@@ -1748,12 +1743,16 @@ html[data-theme="dark"] .home-startup {
 }
 
 .home-startup-progress-track {
-  opacity: .18;
+  stroke: var(--home-startup-track-color);
 }
 
 .home-startup-progress-arc {
   stroke-dasharray: 100;
-  stroke-dashoffset: calc(100 - var(--home-loading-percent));
+  stroke-dashoffset: var(--home-loading-offset, 100);
+}
+
+.home-startup-progress[aria-valuenow="0"] .home-startup-progress-arc {
+  visibility: hidden;
 }
 
 .home-startup-progress-value {
@@ -1761,11 +1760,6 @@ html[data-theme="dark"] .home-startup {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition: opacity 140ms ease-out;
-}
-
-.home-startup-progress-value::before {
-  counter-reset: home-loading var(--home-loading-percent);
-  content: counter(home-loading) "%";
 }
 
 html:has(#homeStartup.is-revealing) #mainContainer {
