@@ -228,7 +228,7 @@ html[data-theme="dark"] .code-redeem-check {
 
 html[data-theme="dark"] #authModal {
   --activation-status-green: var(--activation-green);
-  --activation-panel-background: rgba(255, 255, 255, .1);
+  --activation-panel-background: color-mix(in srgb, #fff 10%, var(--redemption-surface, var(--desktop-code-dialog-background, #323232)));
 }
 
 html[data-theme] #modalContainer:is(
@@ -305,6 +305,7 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   flex-direction: column;
   flex: 1;
   min-block-size: 0;
+  background: var(--activation-green);
   border-radius: 22px 22px 16px 16px;
   overflow: hidden;
 }
@@ -317,7 +318,6 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   box-sizing: border-box;
   block-size: var(--activation-code-height);
   padding-inline: 14px;
-  background: var(--activation-green);
   color: #000;
   font-size: 12px;
   line-height: 1.15;
@@ -530,7 +530,8 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   }
 
   #phase-preview.is-code-preview #previewCode {
-    font-size: clamp(11px, 4.1vw, 18px);
+    font-size: clamp(11px, 4.1vw, 16px);
+    line-height: 1;
   }
 
   html[data-theme] #authModal .modal-sheet.is-input-wide:not(.is-wide) {
