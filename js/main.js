@@ -2594,7 +2594,7 @@ function showCodeContentPreview(data, code) {
         imageUrl: data.imageUrl || 'https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg',
         buttonLabel: data.buttonLabel,
         downloadLabel: data.downloadLabel,
-        canRedeem: data.canRedeem !== false
+        canRedeem: data.canRedeem === true && alreadyOwned.length === 0
     };
     els.phasePreview.classList.add('is-code-preview');
     setPreviewHeading('modal_placeholder');
@@ -2698,6 +2698,7 @@ function startCodeRedeemPresentation(text) {
 
 async function performAuth(code, mode = 'check') {
     if (pointPurchasePending || codeAuthPending || !['check', 'redeem'].includes(mode)) return;
+    if (mode === 'redeem' && currentContentData.canRedeem !== true) return;
     const safeCode = formatCodeInput(code);
     if (!ACTIVATION_CODE_GROUP_SIZES.has(activationCodeLength(safeCode))) {
         showCodeInputError('1012', safeCode);
@@ -2756,6 +2757,10 @@ async function performAuth(code, mode = 'check') {
             return;
         }
         if (mode === 'check') {
+            if (typeof data.canRedeem !== 'boolean') {
+                await fail({ message: 'Network error' });
+                return;
+            }
             await presentation.hold();
             if (thisRequestId === currentAuthRequestId) showCodeContentPreview(data, safeCode);
         } else {
@@ -3684,5 +3689,4 @@ function stopBanPolling() {
   }
   banPollInFlight = false;
 }
-
 

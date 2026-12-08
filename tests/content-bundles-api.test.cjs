@@ -24,6 +24,19 @@ const assert=require('node:assert/strict'),{createBundleHarness}=require('./help
   assert.equal(h.tables.users[0].points,1000);
   assert.equal((await h.request({type:'get_download_items',code:1})).body.items.find(i=>i.contentId===5).isOwned,false);
  });
+ await check('the Deluxe edition group blocks redemption even when a bundled add-on has no parent',async h=>{
+  h.tables.contents.find(c=>c.id===5).parent_content_id=null;
+  const code='DLUX-DLUX-DLUX';
+  const check=(await h.request({type:'check',code})).body;
+  assert.equal(check.success,true);
+  assert.equal(check.canRedeem,false);
+  assert.deepEqual(check.alreadyOwnedContents,[{contentId:1,title:'メイン資料'}]);
+  const result=(await h.request({type:'redeem',code})).body;
+  assert.equal(result.isAlreadyOwned,true);
+  assert.deepEqual(result.preview.alreadyOwnedContents,check.alreadyOwnedContents);
+  assert.equal(h.rpcCalls.length,0);
+  assert.equal(h.tables.codes.find(c=>c.id==='deluxe')['USED?'],false);
+ });
  await check('ownership acquired after preview blocks redemption and leaves the code unused',async h=>{
   const code='DLUX-DLUX-DLUX';
   h.tables.histories=[];

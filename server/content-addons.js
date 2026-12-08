@@ -28,7 +28,14 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
  const related=(child,root)=>parentId(child)===id(root)||Boolean(group(root)&&child._addonParentGroup===group(root));
  function sources(rows,c){return rows.map(r=>r.codes?.contents).filter(owned=>owned&&(id(owned)===id(c)||(!expired(owned)&&!parentId(owned)&&((parentId(c)&&includedIds(owned).includes(id(c)))||(!parentId(c)&&!isBundle(c)&&group(c)&&group(c)===group(owned))))));}
  function owns(rows,c){return sources(rows,c).length>0;}
- function ownsEditionGroup(rows,c){return rows.some(r=>{const owned=r.codes?.contents;return owned&&!parentId(owned)&&(id(owned)===id(c)||Boolean(group(c)&&group(c)===group(owned)));});}
+ function findOwnedEdition(rows,c){
+  for(const row of rows){
+   const owned=row.codes?.contents;
+   if(owned&&!parentId(owned)&&(id(owned)===id(c)||Boolean(group(c)&&group(c)===group(owned)))) return owned;
+  }
+  return null;
+ }
+ function ownsEditionGroup(rows,c){return Boolean(findOwnedEdition(rows,c));}
  function entitlementRelease(rows,c){const dates=sources(rows,c).map(owned=>owned['解禁時間']?new Date(owned['解禁時間']).getTime():0).filter(Number.isFinite);const earliest=dates.length?Math.min(...dates):0;return earliest>Date.now()?new Date(earliest).toISOString():null;}
  async function bundleMembers(c){return isBundle(c)?all(()=>db.from('contents').select('*').in('id',includedIds(c).map(Number)).order('id',{ascending:true})):[];}
  const describeContent=(item,lang)=>({contentId:item.id,title:text(item,'タイトル',lang)||text(item,'メッセージ',lang)||`#${item.id}`});
@@ -37,9 +44,10 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
   const members=await bundleMembers(c);
   const mainId=members[0]?.parent_content_id;
   const base=mainId!=null && rows.length ? await content(mainId) || c : c;
-  const components=[base,...members];
-  const owned=components.filter(item=>owns(rows,item));
-  if(!owned.length && isBundle(c) && owns(rows,c)) owned.push(c);
+  const owned=members.filter(item=>owns(rows,item));
+  // A legacy add-on may be missing its parent even when the edition group is set.
+  const ownedBase=owns(rows,base)?base:isBundle(c)?findOwnedEdition(rows,c):null;
+  if(ownedBase) owned.unshift(ownedBase);
   return {
    includedAddons:members.map(item=>describeContent(item,lang)),
    alreadyOwnedContents:owned.map(item=>describeContent(item,lang)),
