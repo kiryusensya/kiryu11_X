@@ -727,7 +727,9 @@ document.addEventListener('DOMContentLoaded', () => {
     errorInfoBox: gId('errorInfoBox'),
     previewImage: gId('previewImage'),
     previewTitleUnderImg: gId('previewTitleUnderImg'),
+    previewLead: gId('previewLead'),
     previewTitle: gId('previewTitle'),
+    previewDetails: gId('previewDetails'),
     previewWarningText: gId('previewWarningText'),
     previewWarningBox: gId('previewWarningBox'),
     previewCodeBox: gId('previewCodeBox'),
@@ -1233,6 +1235,13 @@ function showPurchaseError(userPts, price) {
 }
 
 let purchaseBackProduct = null;
+function setPreviewHeading(key) {
+    for (const heading of els.phasePreview.querySelectorAll('.modal-title-top, .mobile-title')) {
+        heading.dataset.translate = key;
+        heading.textContent = TRANSLATIONS[CURRENT_LANG][key];
+    }
+}
+
 function showPurchasePreview(item, price, options = {}) {
     if (pointPurchasePending || codeAuthPending) return;
     const t = TRANSLATIONS[CURRENT_LANG];
@@ -1252,12 +1261,11 @@ function showPurchasePreview(item, price, options = {}) {
     
     const ptDesc = (t.preview_buy_desc || "以下のコンテンツを %s pt で購入します:").replace('%s', price);
     
-    const titleTops = els.phasePreview.querySelectorAll('.modal-title-top, .mobile-title');
-    titleTops.forEach(el => el.textContent = t.preview_buy_title || "購入確認");
-    
-    const label = els.phasePreview.querySelector('.modal-label');
-    label.textContent = ptDesc;
-    label.hidden = false;
+    els.phasePreview.classList.remove('is-code-preview');
+    els.previewDetails.removeAttribute('tabindex');
+    setPreviewHeading('preview_buy_title');
+    els.previewLead.textContent = ptDesc;
+    els.previewLead.hidden = false;
     
     els.previewImage.src = escapeHTML(item.imageUrl) || "https://via.placeholder.com/300";
     els.previewTitleUnderImg.textContent = item.title;
@@ -1798,10 +1806,9 @@ function resetAuthModal(){
   const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja;
   if (els.pcInputDesc) els.pcInputDesc.innerHTML = t.modal_sub;
   if (els.mobileInputDesc) els.mobileInputDesc.innerHTML = t.modal_sub;
-  const titleTops = els.phasePreview.querySelectorAll('.modal-title-top, .mobile-title');
-  titleTops.forEach(el => el.textContent = t.preview_title);
-  const label = els.phasePreview.querySelector('.modal-label');
-  if(label) label.textContent = t.preview_desc;
+  els.phasePreview.classList.remove('is-code-preview');
+  setPreviewHeading('preview_title');
+  els.previewLead.textContent = t.preview_desc;
   
   const successTops = els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title');
   successTops.forEach(el => el.textContent = t.success_title_final);
@@ -2439,13 +2446,16 @@ function showCodeContentPreview(data, code) {
         downloadLabel: data.downloadLabel,
         canRedeem: data.canRedeem !== false
     };
-    const label = els.phasePreview.querySelector('.modal-label');
-    label.textContent = t.preview_desc;
-    label.hidden = !currentContentData.canRedeem;
+    els.phasePreview.classList.add('is-code-preview');
+    setPreviewHeading('modal_placeholder');
+    els.previewLead.textContent = t.preview_desc;
+    els.previewLead.hidden = !currentContentData.canRedeem;
+    els.previewDetails.tabIndex = 0;
     els.previewCode.textContent = code;
     els.previewCodeBox.hidden = false;
     renderPreviewDetails(currentContentData.detailedDesc, alreadyOwned);
-    els.previewImage.src = currentContentData.imageUrl;
+    if (data.imageUrl) els.previewImage.src = data.imageUrl;
+    else els.previewImage.removeAttribute('src');
     els.previewTitleUnderImg.textContent = currentContentData.message;
     els.previewTitle.textContent = currentContentData.detailedTitle;
     els.modalCon.classList.add('is-wide');
@@ -2459,6 +2469,7 @@ function showCodeContentPreview(data, code) {
         performAuth(code, 'redeem');
     });
     showCodeAuthPhase(els.phasePreview);
+    els.previewDetails.scrollTop = 0;
 }
 
 function showCodeRedeemSuccess(data, code) {
