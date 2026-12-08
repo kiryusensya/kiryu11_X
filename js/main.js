@@ -374,7 +374,7 @@ const TRANSLATIONS={
   success_badge:"コードが認証されました。",
   preview_title: "コンテンツの確認",
   preview_desc: "続行すると、以下のコンテンツが有効化されます:",
-  preview_already_owned: "既に所有されているため以下のコンテンツは認証できません。",
+  preview_already_owned: "以下の一部のコンテンツを所有しているため、このコードは利用できません",
   success_title_final: "認証成功!!",
   success_desc: "以下のコンテンツが有効化されました:",
   success_msg_box: "正常に処理されました。\nコンテンツを選択してダウンロードしてください。",
@@ -428,7 +428,7 @@ const TRANSLATIONS={
   success_badge:"Activation Code Verified",
   preview_title: "Check Content Details",
   preview_desc: "If you continue, you will activate the following content:",
-  preview_already_owned: "You already own the following content, so it cannot be redeemed.",
+  preview_already_owned: "This code can’t be redeemed because you already own some of its content.",
   success_title_final: "Activation Successful!!",
   success_desc: "The following content has been activated:",
   success_msg_box: "Processed successfully.\nPlease select and download your content.",
@@ -482,7 +482,7 @@ const TRANSLATIONS={
   success_badge:"代码已检查",
   preview_title: "确认内容详情",
   preview_desc: "继续操作将激活以下内容:",
-  preview_already_owned: "你已拥有以下内容，因此无法兑换。",
+  preview_already_owned: "你已拥有其中部分内容，因此无法使用此兑换码。",
   success_title_final: "激活成功!!",
   success_desc: "以下内容激活成功:",
   success_msg_box: "处理成功。\n请选择并下载内容。",
@@ -536,7 +536,7 @@ const TRANSLATIONS={
   success_badge:"啟用代碼已檢查",
   preview_title: "查看內容",
   preview_desc: "如果您繼續，您將收到以下內容:",
-  preview_already_owned: "您已擁有以下內容，因此無法兌換。",
+  preview_already_owned: "您已擁有其中部分內容，因此無法使用此兌換碼。",
   success_title_final: "啟用成功!!",
   success_desc: "該代碼已啟用以下內容:",
   success_msg_box: "已成功處理。\n請選擇內容並下載",
@@ -590,7 +590,7 @@ const TRANSLATIONS={
   success_badge:"코드 인증됨",
   preview_title: "콘텐츠 확인",
   preview_desc: "계속하면 다음 콘텐츠를 받게됩니다:",
-  preview_already_owned: "이미 보유한 다음 콘텐츠는 등록할 수 없습니다.",
+  preview_already_owned: "일부 콘텐츠를 이미 보유하고 있어 이 코드를 사용할 수 없습니다.",
   success_title_final: "교환 완료!!",
   success_desc: "다음 콘텐츠가 활성화되었습니다:",
   success_msg_box: "정상적으로 처리되었습니다.\n콘텐츠를 선택하여 다운로드해 주세요.",
@@ -644,7 +644,7 @@ const TRANSLATIONS={
   success_badge:"Подтверждено", 
   preview_title: "Проверить контент",
   preview_desc: "Вы получите следующее содержимое:",
-  preview_already_owned: "У вас уже есть следующий контент, поэтому его нельзя активировать.",
+  preview_already_owned: "Этот код нельзя активировать, поскольку у вас уже есть часть контента.",
   success_title_final: "Успешно активировано!!",
   success_desc: "Если вы продолжите, вы получите следующий контент:",
   success_msg_box: "Успешно обработано.\nВыберите контент и загрузите.",
@@ -2439,13 +2439,11 @@ function showCodeContentPreview(data, code) {
     els.btnPreviewClose.setAttribute('data-translate','btn_close');
     els.btnPreviewClose.textContent = t.btn_close;
     const alreadyOwned = data.alreadyOwnedContents || [];
-    const ownedIds = new Set(alreadyOwned.map(item => item.contentId));
-    const remainingAddons = data.includedAddons?.filter(item => !ownedIds.has(item.contentId));
     currentContentData = {
         bundleLabel: data.bundleLabel || 'Unknown Bundle',
         message: data.message || 'Unknown Message',
         detailedTitle: data.detailedTitle || 'Unknown Title',
-        detailedDesc: bundleDescription({ includedAddons: remainingAddons }, data.detailedDesc),
+        detailedDesc: bundleDescription(data, data.detailedDesc),
         imageUrl: data.imageUrl || 'https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg',
         buttonLabel: data.buttonLabel,
         downloadLabel: data.downloadLabel,
