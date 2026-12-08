@@ -2288,13 +2288,16 @@ function renderManageModal(item, providedItems) {
     updateManageTimers(); 
     window.manageModalTimer = setInterval(updateManageTimers, 1000);
 }
-function showMobileItemDetail(item, isNewRedeem = false, { instant = false } = {}) {
-    if(modalDownloadTimer) clearInterval(modalDownloadTimer); 
+function showMobileItemDetail(item, isNewRedeem = false, { codeRedeemed = false } = {}) {
+    if (modalDownloadTimer) {
+        clearInterval(modalDownloadTimer);
+        modalDownloadTimer = null;
+    }
     
     els.authModal.classList.add('active');
     currentAuthRequestId++;
-    if (instant) {
-        showCodeAuthPhase(els.phaseSuccess, { instant });
+    if (codeRedeemed) {
+        showCodeAuthPhase(els.phaseSuccess, { instant: true });
     } else {
         els.phaseSuccess.classList.remove('is-instant-success');
         els.phaseInput.style.display = 'none';
@@ -2323,9 +2326,13 @@ function showMobileItemDetail(item, isNewRedeem = false, { instant = false } = {
         els.successImage.src="https://dpaodwtmfoqtdbdrnsev.supabase.co/storage/v1/object/public/instagram/1a0e8f5e36988-screenshotUrl.jpg"; 
     }
 
-    els.btnSuccessClose.style.flex = "3";
-    els.btnSuccessClose.style.width = "auto";
-    els.btnSuccessDownload.style.display = "flex";
+    els.btnSuccessClose.style.flex = codeRedeemed ? 'none' : '3';
+    els.btnSuccessClose.style.width = codeRedeemed ? '100%' : 'auto';
+    els.btnSuccessDownload.style.display = codeRedeemed ? 'none' : 'flex';
+    if (codeRedeemed) {
+        refreshContentIcons();
+        return;
+    }
     
     let releaseRefreshStarted = false;
     const startModalTimer = () => {
@@ -2587,7 +2594,7 @@ function showCodeContentPreview(data, code) {
         imageUrl: data.imageUrl || 'https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg',
         buttonLabel: data.buttonLabel,
         downloadLabel: data.downloadLabel,
-        canRedeem: data.canRedeem !== false
+        canRedeem: data.canRedeem === true && alreadyOwned.length === 0
     };
     els.phasePreview.classList.add('is-code-preview');
     setPreviewHeading('modal_placeholder');
@@ -2628,7 +2635,7 @@ function showCodeRedeemSuccess(data, code) {
         els.successMessageText.textContent = '';
     } else if(data.isAddon && window.innerWidth <= 768){
         const parent=currentUser?.history?.find(row=>String(row.contentId)===String(data.parentContentId)||(data.parentGroupId&&row.groupId===data.parentGroupId));
-        if(parent)showMobileItemDetail(parent,true,{instant:true});else{showCodeRedeemError({requiresParent:true});return;}
+        if(parent)showMobileItemDetail(parent,true,{codeRedeemed:true});else{showCodeRedeemError({requiresParent:true});return;}
         els.successTitleUnderImg.textContent=data.detailedTitle||data.bundleLabel;els.successBundleName.textContent=data.bundleLabel||data.message;return;
     } else if (window.innerWidth <= 768) {
         showMobileItemDetail({
@@ -2636,7 +2643,7 @@ function showCodeRedeemSuccess(data, code) {
             imageUrl: data.imageUrl || currentContentData.imageUrl, url: data.actionUrl,
             releaseDateIso: data.releaseDateIso, expireDateIso: data.expireDateIso,
             buttonLabel: data.buttonLabel, downloadLabel: data.downloadLabel, icon: data.btnIcon
-        }, true, { instant: true });
+        }, true, { codeRedeemed: true });
         return;
     } else {
         els.successImage.src = currentContentData.imageUrl;
@@ -2691,6 +2698,7 @@ function startCodeRedeemPresentation(text) {
 
 async function performAuth(code, mode = 'check') {
     if (pointPurchasePending || codeAuthPending || !['check', 'redeem'].includes(mode)) return;
+    if (mode === 'redeem' && currentContentData.canRedeem !== true) return;
     const safeCode = formatCodeInput(code);
     if (!ACTIVATION_CODE_GROUP_SIZES.has(activationCodeLength(safeCode))) {
         showCodeInputError('1012', safeCode);
@@ -2749,6 +2757,10 @@ async function performAuth(code, mode = 'check') {
             return;
         }
         if (mode === 'check') {
+            if (typeof data.canRedeem !== 'boolean') {
+                await fail({ message: 'Network error' });
+                return;
+            }
             await presentation.hold();
             if (thisRequestId === currentAuthRequestId) showCodeContentPreview(data, safeCode);
         } else {
@@ -3677,4 +3689,3 @@ function stopBanPolling() {
   }
   banPollInFlight = false;
 }
-
