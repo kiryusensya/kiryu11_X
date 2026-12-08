@@ -943,6 +943,7 @@ async function waitForHomeAssets(main) {
 async function finishHomeStartup(sessionReady) {
     const screen = gId('homeStartup');
     const main = gId('mainContainer');
+    let progressFrame;
     try {
         if (!screen || !document.documentElement.hasAttribute('data-home-loading')) {
             await sessionReady;
@@ -950,24 +951,51 @@ async function finishHomeStartup(sessionReady) {
         }
 
         const meter = gId('homeStartupProgress');
-        const showProgress = percent => {
-            meter.style.setProperty('--home-loading-percent', percent);
-            meter.setAttribute('aria-valuenow', percent);
+        const label = meter.querySelector('.home-startup-progress-value');
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let displayed = 0;
+        const countTo = (target, done) => {
+            cancelAnimationFrame(progressFrame);
+            const from = displayed;
+            const started = performance.now();
+            function update(now) {
+                const percent = reducedMotion || document.hidden ? target
+                    : Math.min(target, from + Math.floor(Math.max(0, now - started) / 9));
+                if (percent !== displayed) {
+                    displayed = percent;
+                    label.textContent = `${percent}%`;
+                    meter.style.setProperty('--home-loading-offset', 100 - percent);
+                    meter.setAttribute('aria-valuenow', percent);
+                }
+                if (percent < target) progressFrame = requestAnimationFrame(update);
+                else done?.();
+            }
+            update(started);
         };
         const pageReady = document.readyState === 'complete' ? Promise.resolve()
             : new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+        // Each target caps the display until the next part of startup is ready.
+        countTo(15);
         let ready = 0;
         await Promise.all([sessionReady, pageReady].map(async checkpoint => {
             await checkpoint;
-            showProgress(++ready * 35);
+            countTo(++ready * 35);
         }));
         await waitForHomeAssets(main);
-        showProgress(100);
+        await new Promise(resolve => {
+            const finish = () => {
+                document.removeEventListener('visibilitychange', finishIfHidden);
+                resolve();
+            };
+            const finishIfHidden = () => {
+                if (document.hidden) countTo(100, finish);
+            };
+            document.addEventListener('visibilitychange', finishIfHidden);
+            countTo(100, finish);
+        });
         if (document.hidden) return;
 
-        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        // Let the arc finish its 300ms transition and briefly show the completed ring.
-        await new Promise(resolve => setTimeout(resolve, reducedMotion ? 120 : 420));
+        await new Promise(resolve => setTimeout(resolve, 160));
         if (document.hidden || reducedMotion) return;
 
         const openingBlur = 42;
@@ -996,6 +1024,7 @@ async function finishHomeStartup(sessionReady) {
     } catch (error) {
         console.error('Initial home transition failed:', error);
     } finally {
+        cancelAnimationFrame(progressFrame);
         screen?.remove();
         try { sessionStorage.setItem('kiryu11_home_startup_seen', '1'); } catch {}
         main.style.removeProperty('--home-reveal-blur');
