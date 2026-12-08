@@ -1180,9 +1180,13 @@ async function handler(req, res) {
       const { data: master, error } = await supabase.from('codes').select('*,contents(*)').eq('アクティベーションコード', safeCode).maybeSingle();
       if (error || !master?.contents) return fail(res, 200, 'Invalid code');
       const content = master.contents;
-      if (content.parent_content_id != null) {
+      const isAddon = content.parent_content_id != null;
+      const isBundle = addons.isBundle(content);
+      let ownedRows;
+      if (isAddon) {
         if (!authUserId) return fail(res, 401, 'Login required', await addons.parentRequirement(content));
-        await addons.requireParent(content, await addons.ownership(authUserId));
+        ownedRows = await addons.ownership(authUserId);
+        await addons.requireParent(content, ownedRows);
       }
       if (!isTruthy(master['有効/無効'])) return fail(res, 200, 'Invalid code');
       const now = new Date();
@@ -1190,8 +1194,11 @@ async function handler(req, res) {
       if (expiry && expiry <= now) return fail(res, 200, 'Invalid code');
       const codeType = asString(master.Types || 'ONCE', 20).toUpperCase();
       const isOnce = codeType === 'ONCE';
+      const isPointCode = codeType === 'POINT';
       const alreadyUsed = isTruthy(master['USED?']);
-      if ((isOnce || codeType === 'POINT') && alreadyUsed) return fail(res, 200, 'This code has already been used.');
+      if ((isOnce || isPointCode) && alreadyUsed) return fail(res, 200, 'This code has already been used.');
+      if (isPointCode && (isAddon || isBundle)) return fail(res, 200, 'Invalid code');
+      if (mode === 'redeem' && (isBundle || isPointCode) && !authUserId) return fail(res, 401, 'Login required');
       const suffix = languageSuffix(params.lang);
       const translated = {
         btnLabel: content[`ボタン(${suffix})`] || content['ボタン(jp)'] || '',
@@ -1201,37 +1208,45 @@ async function handler(req, res) {
         title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
         desc: content[`詳細(${suffix})`] || content['詳細(jp)'] || ''
       };
-      if (addons.isBundle(content)) {
+      if (isBundle) {
         translated.bundle ||= translated.title;
         translated.message ||= translated.title;
       }
+      const preview = {
+        bundleLabel: translated.bundle, message: translated.message,
+        detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel,
+        downloadLabel: translated.downloadLabel,
+        imageUrl: content.Imag_Url || null, icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
+        isRare: Boolean(content.is_rare), isBundle
+      };
+      const redemption = isPointCode
+        ? { canRedeem: true, alreadyOwnedContents: [], includedAddons: [] }
+        : await addons.redemptionInfo(ownedRows ?? await addons.ownership(authUserId), content, params.lang);
       if (mode === 'check') {
-        return json(res, 200, {
-          success: true, bundleLabel: translated.bundle, message: translated.message,
-          detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel,
-          downloadLabel: translated.downloadLabel,
-          imageUrl: content.Imag_Url || null, icon: content['アイコン'] || 'download', groupId: content['重複'] || null,
-          isRare: Boolean(content.is_rare), isBundle: addons.isBundle(content), includedAddons: await addons.bundleInfo(content, params.lang)
-        });
+        return json(res, 200, { success: true, ...preview, ...redemption });
       }
-      if (addons.isBundle(content)) {
-        if (!authUserId) return fail(res, 401, 'Login required');
-        if (codeType === 'POINT') return fail(res, 200, 'Invalid code');
-        if (addons.ownsEditionGroup(await addons.ownership(authUserId), content)) return fail(res, 200, 'Already owned', { isAlreadyOwned: true });
+      const alreadyOwnedResponse = info => fail(res, 200, 'Already owned', { isAlreadyOwned: true, preview: { ...preview, ...info } });
+      if (!redemption.canRedeem) return alreadyOwnedResponse(redemption);
+      const refreshOwnedResponse = async granted => {
+        if (granted.isAlreadyOwned) {
+          const updated = await addons.redemptionInfo(await addons.ownership(authUserId), content, params.lang);
+          if (!updated.canRedeem) return alreadyOwnedResponse(updated);
+        }
+        return json(res, 200, granted);
+      };
+      if (isBundle) {
         const granted=await addons.redeemBundle(authUserId,safeCode);
-        if (!granted.success) return json(res,200,granted);
+        if (!granted.success) return refreshOwnedResponse(granted);
         const released=!addons.locked(content);
         return json(res,200,{success:true,isBundle:true,contentId:content.id,actionUrl:released?addons.masked(content,await addons.children([content.id])):null,bundleLabel:translated.bundle,message:translated.message,detailedTitle:translated.title,detailedDesc:translated.desc,buttonLabel:translated.btnLabel,downloadLabel:translated.downloadLabel,imageUrl:content.Imag_Url||null,isReleaseDateReached:released,releaseDateIso:content['解禁時間']||null,expireDateIso:content['有効時間']||null,groupId:content['重複']||null});
       }
-      if (content.parent_content_id != null && codeType === 'POINT') return fail(res, 200, 'Invalid code');
-      if (content.parent_content_id != null) {
+      if (isAddon) {
         const granted = await addons.redeem(authUserId, safeCode, content.id);
-        if (!granted.success) return json(res, 200, granted);
+        if (!granted.success) return refreshOwnedResponse(granted);
         const released = !content['解禁時間'] || new Date(content['解禁時間']) <= now;
         return json(res, 200, { success: true, actionUrl: released ? maskActionUrl(content.Action_url) : null, bundleLabel: translated.bundle, message: translated.message, detailedTitle: translated.title, detailedDesc: translated.desc, buttonLabel: translated.btnLabel, downloadLabel: translated.downloadLabel, imageUrl: content.Imag_Url || null, releaseDateIso: content['解禁時間'] || null, expireDateIso: content['有効時間'] || null, isReleaseDateReached: released, parentContentId: content.parent_content_id, isAddon: true, parentGroupId: (await addons.content(content.parent_content_id))?.['重複'] || null });
       }
-      if (codeType === 'POINT') {
-        if (!authUserId) return fail(res, 401, 'Login required');
+      if (isPointCode) {
         const pointsToAdd = Number(master['Point PPP']) || 0;
         if (!Number.isSafeInteger(pointsToAdd) || pointsToAdd < 0) return fail(res, 500, 'Invalid point code configuration.');
         const { claimed, error: claimError } = await claimUnusedCode(master);
@@ -1260,11 +1275,6 @@ async function handler(req, res) {
           return fail(res, 409, '残高の更新が競合しました。再試行してください。');
         }
         return json(res, 200, { success: true, isPointMode: true, addedPoints: pointsToAdd, remainingPoints: newPoints, message: `${pointsToAdd} pt`, title: translated.title || 'ポイントチャージ完了' });
-      }
-
-      if (authUserId) {
-        const owned = addons.owns(await addons.ownership(authUserId), content);
-        if (owned) return fail(res, 200, 'Already owned', { isAlreadyOwned: true });
       }
 
       const release = content['解禁時間'] ? new Date(content['解禁時間']) : null;

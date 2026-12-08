@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261105-mobile-surfaces-2">
-<link rel="stylesheet" href="css/code-redemption.css?v=20261205-inline-code-errors">
+<link rel="stylesheet" href="css/code-redemption.css?v=20261208-code-ownership">
 <link rel="stylesheet" href="/css/page-surfaces.css?v=20261115">
 <link rel="stylesheet" href="css/sidebar-preferences.css?v=20261204-footer">
 </head>
@@ -439,8 +439,16 @@
 <h2 class="mobile-title" data-translate="preview_title">コンテンツ確認</h2>
 <p class="modal-label" data-translate="preview_desc">続行すると以下のコンテンツを受け取ります:</p>
 <h3 class="modal-main-title" id="previewTitle"></h3>
+<p class="modal-box-text code-preview-code" id="previewCodeBox" hidden>
+<span data-translate="modal_placeholder">アクティベーションコード</span>
+<code id="previewCode"></code>
+</p>
 <div class="modal-grey-box" id="previewWarningBox">
 <p class="modal-box-text is-warning" id="previewWarningText"></p>
+<div class="modal-box-text code-preview-owned" id="previewOwnedBox" hidden>
+<p data-translate="preview_already_owned">既に所有されているため以下のコンテンツは認証できません。</p>
+<ul id="previewOwnedList"></ul>
+</div>
 </div>
 <div class="modal-btn-row">
 <button class="btn-outline" data-translate="btn_close" id="btnPreviewClose" style="flex: 3;">閉じる</button>
@@ -500,7 +508,7 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261205-inline-code-errors"></script>
+<script src="js/main.js?v=20261208-code-ownership"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js?v=20261204-footer-controls"></script>
 <script src="js/index-upgrade8.js?v=20261204-footer-controls"></script>

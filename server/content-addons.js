@@ -30,7 +30,21 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
  function owns(rows,c){return sources(rows,c).length>0;}
  function ownsEditionGroup(rows,c){return rows.some(r=>{const owned=r.codes?.contents;return owned&&!parentId(owned)&&(id(owned)===id(c)||Boolean(group(c)&&group(c)===group(owned)));});}
  function entitlementRelease(rows,c){const dates=sources(rows,c).map(owned=>owned['解禁時間']?new Date(owned['解禁時間']).getTime():0).filter(Number.isFinite);const earliest=dates.length?Math.min(...dates):0;return earliest>Date.now()?new Date(earliest).toISOString():null;}
- async function bundleInfo(c,lang){if(!isBundle(c))return [];const items=await all(()=>db.from('contents').select('*').in('id',includedIds(c).map(Number)).order('id',{ascending:true}));return items.map(item=>({contentId:item.id,title:text(item,'タイトル',lang)}));}
+ async function bundleMembers(c){return isBundle(c)?all(()=>db.from('contents').select('*').in('id',includedIds(c).map(Number)).order('id',{ascending:true})):[];}
+ const describeContent=(item,lang)=>({contentId:item.id,title:text(item,'タイトル',lang)||text(item,'メッセージ',lang)||`#${item.id}`});
+ async function bundleInfo(c,lang){return (await bundleMembers(c)).map(item=>describeContent(item,lang));}
+ async function redemptionInfo(rows,c,lang) {
+  const members=await bundleMembers(c);
+  const mainId=members[0]?.parent_content_id;
+  const base=mainId!=null && rows.length ? await content(mainId) || c : c;
+  const components=[base,...members];
+  const owned=components.filter(item=>owns(rows,item));
+  return {
+   includedAddons:members.map(item=>describeContent(item,lang)),
+   alreadyOwnedContents:owned.map(item=>describeContent(item,lang)),
+   canRedeem:owned.length<components.length && !(isBundle(c) && owns(rows,c))
+  };
+ }
  async function requireParent(c,rows){if(!parentId(c))return null;const p=await content(parentId(c));if(!p||parentId(p)||expired(p)||!owns(rows,p))throw parentError(c,p);return p;}
  // Old JSON references to a now-paid row are omitted, including matching URLs.
  function baseAction(c,kids){const blocked=new Set(kids.flatMap(k=>actionUrlEntries(k.Action_url).map(e=>e.url))),ids=new Set(kids.map(id));const entries=actionUrlEntries(c.Action_url).filter(e=>!ids.has(String(e.metadata?.content_id))&&!blocked.has(e.url));return entries.length?JSON.stringify(entries.map(e=>({...e.metadata,url:e.url}))):null;}
@@ -55,7 +69,7 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
   return {success:true,parentContentId:c.id,items};
  }
  async function transact(name,params,contentId=params.p_content_id){const {data,error:e}=await db.rpc(name,params);if(String(e?.message||'').includes('PARENT_CONTENT_REQUIRED')||(!e&&data?.reason==='parent_required')){const c=contentId?await content(contentId):null;throw error('Parent content required',await parentRequirement(c||{parent_content_id:data?.parentContentId}));}if(e){if(String(e.message).includes('ADDON_ALREADY_OWNED'))return {success:false,message:'Already owned',isAlreadyOwned:true};throw error('Content transaction unavailable',{status:503});}if(data?.success)return data;const reason=data?.reason;return {success:false,message:({already_owned:'Already owned',points_required:'Not enough points',used:'This code has already been used.',invalid:'Invalid code',unavailable:'Item not available'})[reason]||'Item not available',...(reason==='already_owned'?{isAlreadyOwned:true}:{})};}
- return {parentId,isBundle,includedIds,bundleInfo,related,expired,locked,ownership,content,children,owns,ownsEditionGroup,requireParent,parentRequirement,baseAction,masked,authorizeDownload,downloadItems,
+ return {parentId,isBundle,includedIds,bundleInfo,redemptionInfo,related,expired,locked,ownership,content,children,owns,ownsEditionGroup,requireParent,parentRequirement,baseAction,masked,authorizeDownload,downloadItems,
   purchaseEdition:(userId,contentId)=>transact('purchase_content_edition',{p_user_id:userId,p_content_id:Number(contentId)}),
   purchaseBundle:(userId,contentId)=>transact('purchase_content_bundle',{p_user_id:userId,p_content_id:Number(contentId)}),
   redeemBundle:(userId,activationCode)=>transact('redeem_content_bundle',{p_user_id:userId,p_code:activationCode}),

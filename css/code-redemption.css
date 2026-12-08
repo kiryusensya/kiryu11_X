@@ -49,6 +49,54 @@ html[data-theme] #activationCode {
   display: none;
 }
 
+.purchase-processing-dots {
+  display: inline-block;
+  animation: purchaseProcessingDots 1.2s steps(3, jump-none) infinite;
+}
+
+@keyframes purchaseProcessingDots {
+  from { clip-path: inset(0 66.6667% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .purchase-processing-dots { animation: none; }
+}
+
+.code-preview-code {
+  margin: 0 0 16px;
+}
+
+.code-preview-code,
+.code-preview-owned {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.code-preview-code code {
+  display: block;
+}
+
+.code-preview-owned p,
+.code-preview-owned ul {
+  margin: 0;
+}
+
+.code-preview-owned ul {
+  margin-block-start: 6px;
+  padding-inline-start: 1.3em;
+  list-style-type: "- ";
+}
+
+#previewWarningText:not([hidden]) + .code-preview-owned {
+  margin-block-start: 12px;
+}
+
+#btnPreviewRedeem:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
 @media (min-width: 769px) {
   html.upgrade8-page {
     --desktop-code-dialog-background: #0a1322;
