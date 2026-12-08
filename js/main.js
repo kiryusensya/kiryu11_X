@@ -482,7 +482,7 @@ const TRANSLATIONS={
   activation_connected: "Connection verified",
   activation_unavailable: "Could not verify connection",
   activation_waiting: "Waiting for input",
-  activation_checking_code: "Checking activation code",
+  activation_checking_code: "Checking Activation Code",
   home_loading: "Loading",
   modal_title:"Activation Code",modal_placeholder:"Activation Code",modal_btn_auth:"CHECK",
   msg_verifying:"Checking",msg_success_btn:"Success",
