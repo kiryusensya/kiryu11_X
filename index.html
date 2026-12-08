@@ -3,11 +3,11 @@
 <script>
   (() => {
     const root = document.documentElement;
-    // Repeated visits in the same tab do not replay the startup animation.
+    // A reload always waits for the startup sequence again.
     const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
     let startupSeen = false;
     try { startupSeen = sessionStorage.getItem('kiryu11_home_startup_seen') === '1'; } catch {}
-    if (isReload || startupSeen) root.removeAttribute('data-home-loading');
+    if (startupSeen && !isReload) root.removeAttribute('data-home-loading');
 
     let theme;
     try { theme = localStorage.getItem('user_theme'); } catch {}
@@ -28,24 +28,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261208-activation-guide">
+<link rel="stylesheet" href="css/style.css?v=20261208-startup-pulse">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261105-mobile-surfaces-2">
-<link rel="stylesheet" href="css/code-redemption.css?v=20261208-mobile-activation-ticket">
+<link rel="stylesheet" href="css/code-redemption.css?v=20261208-activation-input-state">
 <link rel="stylesheet" href="/css/page-surfaces.css?v=20261115">
 <link rel="stylesheet" href="css/sidebar-preferences.css?v=20261204-footer">
 </head>
 <body>
 <div class="home-startup" id="homeStartup" role="status" tabindex="-1">
   <div class="home-startup-curtain" aria-hidden="true"></div>
-  <div class="home-startup-orb" aria-hidden="true"></div>
-  <div class="home-startup-orb" aria-hidden="true"></div>
-  <div class="home-startup-orb" aria-hidden="true"></div>
-  <div class="home-startup-floats" aria-hidden="true"><span></span><span></span><span></span></div>
-  <span class="auth-loading-label" data-translate="msg_verifying">確認中</span>
+  <div class="home-startup-pulse" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <span class="auth-loading-label" data-translate="home_loading">読み込み中</span>
 </div>
 <canvas height="605" id="particleCanvas" width="1125"></canvas>
 <div class="modal-overlay active" id="langSelectionOverlay" style="opacity: 1; background: var(--bg-color); z-index: 10000; display: none;">
@@ -398,7 +395,7 @@
 <span class="redemption-ticket-badge" data-translate="redemption_badge">コード引き換え</span>
 </div>
 <h2 class="modal-title phase-input-title" data-translate="modal_placeholder">アクティベーションコード</h2>
-<p class="modal-sub phase-input-sub-mobile" data-translate="activation_mobile_intro" id="activationMobileDesc">コンテンツを認証するために、アクティベーションコードを入力してください。</p>
+<p class="modal-sub phase-input-sub-mobile" data-translate="activation_intro" id="activationMobileDesc">コンテンツを認証するために、アクティベーションコードを入力してください。</p>
 <div class="phase-input-body">
 <div class="phase-input-left">
 <img alt="Code Background" src="https://dpaodwtmfoqtdbdrnsev.supabase.co/storage/v1/object/public/instagram/1a0e8f5e36988-screenshotUrl.jpg"/>
@@ -406,11 +403,11 @@
 <div class="phase-input-right">
 <div class="phase-input-controls">
 <input autocomplete="off" class="code-field" id="activationCode" aria-label="アクティベーションコード" aria-describedby="activationInputDesc" placeholder="アクティベーションコード" type="text"/>
-<button class="btn-primary" data-translate="modal_btn_auth" id="btnConfirm">確認</button>
+<button class="btn-primary" data-translate="modal_btn_auth" id="btnConfirm" disabled>確認</button>
 </div>
 <section class="activation-help" aria-labelledby="activationHelpTitle" tabindex="0">
 <h3 id="activationHelpTitle" data-translate="activation_help_title">コンテンツのアクティベーション</h3>
-<p id="activationInputDesc" data-translate="activation_help_intro">お持ちのアクティベーションコードを入力して「確認」を押してください。</p>
+<p id="activationInputDesc" data-translate="activation_intro">コンテンツを認証するために、アクティベーションコードを入力してください。</p>
 <div id="codeInputError" role="alert" aria-atomic="true" hidden></div>
 <div class="activation-help-section">
 <div class="activation-help-row">
@@ -532,7 +529,7 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261208-mobile-activation-ticket"></script>
+<script src="js/main.js?v=20261208-startup-pulse"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js?v=20261204-footer-controls"></script>
 <script src="js/index-upgrade8.js?v=20261204-footer-controls"></script>

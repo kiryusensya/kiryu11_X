@@ -50,7 +50,6 @@ html[data-theme] #activationCode {
 }
 
 .activation-help {
-  --activation-help-positive: #136334;
   --activation-help-rule: #d5d5d5;
   flex: 1;
   min-block-size: 0;
@@ -70,10 +69,25 @@ html[data-theme] #activationCode {
 }
 
 [data-theme="dark"] .activation-help {
-  --activation-help-positive: #8ce6a8;
-  --activation-help-rule: #3f4856;
-  background: #242b36;
-  color: #f5f7fb;
+  --activation-help-rule: rgba(255, 255, 255, .17);
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+}
+
+.activation-help:has(> #codeInputError:not([hidden])) > :not(#codeInputError) {
+  display: none;
+}
+
+#btnConfirm:disabled:not(:has(.loading-spinner)) {
+  background: #d1d1d1;
+  color: #5e5e5e;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] #btnConfirm:disabled:not(:has(.loading-spinner)) {
+  background: #404040;
+  color: #c9c9c9;
 }
 
 .activation-help :is(h3, h4, p, ul, dl, dd) {
@@ -124,14 +138,21 @@ html[data-theme] #activationCode {
 }
 
 #activationCodeFormats [data-match] {
-  border-color: var(--activation-help-positive);
-  color: var(--activation-help-positive);
+  background: var(--activation-green);
+  color: #111;
   font-weight: 700;
 }
 
-#activationFormatStatus[data-match],
+#activationFormatStatus[data-match] {
+  border-inline-start: 3px solid var(--activation-green);
+  padding-inline-start: 6px;
+}
+
 #activationServiceState[data-state="connected"] {
-  color: var(--activation-help-positive);
+  padding-inline: 6px;
+  border-radius: 8px;
+  background: var(--activation-green);
+  color: #111;
 }
 
 #activationFormatStatus { margin-block-start: 3px; }
@@ -209,6 +230,7 @@ html[data-theme="dark"] .code-redeem-check {
 }
 
 #authModal {
+  --activation-green: #04cf22;
   --activation-code-height: 56px;
   --activation-modal-height: min(522px, 85dvh);
 }
@@ -289,7 +311,7 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   flex-direction: column;
   flex: 1;
   min-block-size: 0;
-  background: linear-gradient(#04cf22 calc(var(--activation-code-height) + 16px), transparent 0);
+  background: linear-gradient(var(--activation-green) calc(var(--activation-code-height) + 16px), transparent 0);
   border-radius: 22px 22px 16px 16px;
   overflow: hidden;
 }

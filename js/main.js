@@ -290,8 +290,8 @@ const desktopActivationGuide = window.matchMedia('(min-width: 769px)');
 const activationCodeLength = code => code.replaceAll('-', '').length;
 
 function formatCodeInput(value) {
-    const clean = (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 25);
-    const groupSize = ACTIVATION_CODE_GROUP_SIZES.get(clean.length) || 4;
+    const clean = (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const groupSize = ACTIVATION_CODE_GROUP_SIZES.get(clean.length) ?? (clean.length > 25 ? 5 : 4);
     const groups = [];
     for (let offset = 0; offset < clean.length; offset += groupSize) {
         groups.push(clean.slice(offset, offset + groupSize));
@@ -300,14 +300,15 @@ function formatCodeInput(value) {
 }
 
 function updateActivationInputDetails() {
+    const length = activationCodeLength(els.code.value);
+    const formatMatches = ACTIVATION_CODE_GROUP_SIZES.has(length);
+    els.confirm.disabled = codeAuthPending || !formatMatches;
     if (els.codeInputError.hidden) {
         els.code.setAttribute('aria-describedby', desktopActivationGuide.matches ? 'activationInputDesc' : 'activationMobileDesc');
     }
     if (!desktopActivationGuide.matches) return;
 
     const t = TRANSLATIONS[CURRENT_LANG];
-    const length = activationCodeLength(els.code.value);
-    const formatMatches = ACTIVATION_CODE_GROUP_SIZES.has(length);
     els.activationCodeCount.textContent = length;
     for (const option of els.activationCodeFormats.children) {
         option.toggleAttribute('data-match', Number(option.dataset.length) === length);
@@ -398,9 +399,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"アクセス権限とリソースの管理。コードを入力してコンテンツを解除してください。",
   card1_title:"ホーム", tab_store:"ストア", card3_title:"サポート",
   redemption_badge:"コード引き換え", redemption_formats:"対応するコード形式",
-  activation_mobile_intro: "コンテンツを認証するために、アクティベーションコードを入力してください。",
+  activation_intro: "コンテンツを認証するために、アクティベーションコードを入力してください。",
   activation_help_title: "コンテンツのアクティベーション",
-  activation_help_intro: "お持ちのアクティベーションコードを入力して「確認」を押してください。",
   activation_count: "入力文字数",
   activation_length: "%s桁",
   activation_format_hint: "コードの有効性は「確認」で照合します。",
@@ -413,7 +413,8 @@ const TRANSLATIONS={
   activation_connected: "接続確認済み",
   activation_unavailable: "接続を確認できません",
   activation_waiting: "入力待機中",
-  activation_checking_code: "コード確認中",
+  activation_checking_code: "アクティベーションコード確認中",
+  home_loading: "読み込み中",
   modal_title:"認証する",modal_placeholder:"アクティベーションコード",modal_btn_auth:"確認",
   msg_verifying:"確認中",msg_success_btn:"成功",
   msg_invalid:"このアクティベーションコードは無効です。",msg_used:"このアクティベーションコードは使用済みです。",msg_error:"エラーが発生しました。", 
@@ -468,9 +469,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"Manage your access and resources. Redeem your code to unlock exclusive content.",
   card1_title:"Home", tab_store:"Store", card3_title:"Support",
   redemption_badge:"Redeem Code", redemption_formats:"Supported Code Formats",
-  activation_mobile_intro: "Enter your activation code to activate the content.",
+  activation_intro: "Enter your activation code to activate the content.",
   activation_help_title: "Activate Content",
-  activation_help_intro: "Enter your activation code and select Check.",
   activation_count: "Characters entered",
   activation_length: "%s characters",
   activation_format_hint: "Select Check to verify whether the code is valid.",
@@ -483,7 +483,8 @@ const TRANSLATIONS={
   activation_connected: "Connection verified",
   activation_unavailable: "Could not verify connection",
   activation_waiting: "Waiting for input",
-  activation_checking_code: "Checking code",
+  activation_checking_code: "Checking activation code",
+  home_loading: "Loading",
   modal_title:"Activation Code",modal_placeholder:"Activation Code",modal_btn_auth:"CHECK",
   msg_verifying:"Checking",msg_success_btn:"Success",
   msg_invalid:"This Activation Code is invalid.",msg_used:"This Activation Code has already been used.",msg_error:"Error occurred", 
@@ -538,9 +539,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"管理您的访问权限和资源。兑換产品代码以解锁独家内容。", 
   card1_title:"首页", tab_store:"商店", card3_title:"支持", 
   redemption_badge:"兑换代码", redemption_formats:"支持的代码格式",
-  activation_mobile_intro: "请输入激活码以激活内容。",
+  activation_intro: "请输入激活码以激活内容。",
   activation_help_title: "内容激活",
-  activation_help_intro: "输入激活码，然后选择“确认”。",
   activation_count: "已输入字符数",
   activation_length: "%s 个字符",
   activation_format_hint: "选择“确认”以验证代码是否有效。",
@@ -553,7 +553,8 @@ const TRANSLATIONS={
   activation_connected: "连接已确认",
   activation_unavailable: "无法确认连接",
   activation_waiting: "等待输入",
-  activation_checking_code: "正在检查代码",
+  activation_checking_code: "正在检查激活码",
+  home_loading: "正在加载",
   modal_title:"激活代码",modal_placeholder:"激活代码",modal_btn_auth:"检查",
   msg_verifying:"正在检查",msg_success_btn:"成功", 
   msg_invalid:"该激活代码无效。",msg_used:"此激活代码已被激活。",msg_error:"错误", 
@@ -608,9 +609,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"管理您的存取權限與資源。啟用產品代碼以解鎖獨家內容。", 
   card1_title:"首頁", tab_store:"商店", card3_title:"支援", 
   redemption_badge:"兌換代碼", redemption_formats:"支援的代碼格式",
-  activation_mobile_intro: "請輸入啟用代碼以啟用內容。",
+  activation_intro: "請輸入啟用代碼以啟用內容。",
   activation_help_title: "內容啟用",
-  activation_help_intro: "輸入啟用代碼，然後選擇「確認」。",
   activation_count: "已輸入字元數",
   activation_length: "%s 個字元",
   activation_format_hint: "選擇「確認」以驗證代碼是否有效。",
@@ -623,7 +623,8 @@ const TRANSLATIONS={
   activation_connected: "連線已確認",
   activation_unavailable: "無法確認連線",
   activation_waiting: "等待輸入",
-  activation_checking_code: "正在檢查代碼",
+  activation_checking_code: "正在檢查啟用代碼",
+  home_loading: "正在載入",
   modal_title:"啟用代碼",modal_placeholder:"啟用代碼",modal_btn_auth:"檢查",
   msg_verifying:"正在檢查",msg_success_btn:"成功", 
   msg_invalid:"該啟用代碼無效。",msg_used:"此啟用代碼已啟用。",msg_error:"錯誤", 
@@ -678,9 +679,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"액세스 권한 및 리소스 관리. 제품 코드를 사용하여 콘텐츠 잠금을 해제하세요.", 
   card1_title:"홈", tab_store:"상점", card3_title:"지원", 
   redemption_badge:"코드 교환", redemption_formats:"지원하는 코드 형식",
-  activation_mobile_intro: "콘텐츠를 활성화하려면 활성화 코드를 입력해 주세요.",
+  activation_intro: "콘텐츠를 활성화하려면 활성화 코드를 입력해 주세요.",
   activation_help_title: "콘텐츠 활성화",
-  activation_help_intro: "활성화 코드를 입력하고 확인을 누르세요.",
   activation_count: "입력한 문자 수",
   activation_length: "%s자",
   activation_format_hint: "코드의 유효성은 확인을 눌러 검사합니다.",
@@ -693,7 +693,8 @@ const TRANSLATIONS={
   activation_connected: "연결 확인됨",
   activation_unavailable: "연결을 확인할 수 없음",
   activation_waiting: "입력 대기 중",
-  activation_checking_code: "코드 확인 중",
+  activation_checking_code: "활성화 코드 확인 중",
+  home_loading: "로드 중",
   modal_title:"활성화 코드",modal_placeholder:"활성화 코드",modal_btn_auth:"확인",
   msg_verifying:"확인 중",msg_success_btn:"성공", 
   msg_invalid:"유효하지 않은 코드입니다.",msg_used:"이 코드는 이미 사용되었습니다.",msg_error:"오류", 
@@ -748,9 +749,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"Управление доступом и ресурсами. Активируйте код продукта для разблокировки.", 
   card1_title:"Главная", tab_store:"Магазин", card3_title:"Поддержка", 
   redemption_badge:"Активация", redemption_formats:"Поддерживаемые форматы кода",
-  activation_mobile_intro: "Введите код активации, чтобы активировать контент.",
+  activation_intro: "Введите код активации, чтобы активировать контент.",
   activation_help_title: "Активация контента",
-  activation_help_intro: "Введите код активации и нажмите «Проверить».",
   activation_count: "Введено символов",
   activation_length: "%s симв.",
   activation_format_hint: "Нажмите «Проверить», чтобы проверить код.",
@@ -763,7 +763,8 @@ const TRANSLATIONS={
   activation_connected: "Связь подтверждена",
   activation_unavailable: "Не удалось проверить связь",
   activation_waiting: "Ожидание ввода",
-  activation_checking_code: "Проверка кода",
+  activation_checking_code: "Проверка кода активации",
+  home_loading: "Загрузка",
   modal_title:"Код активации",modal_placeholder:"Код активации",modal_btn_auth:"Проверить",
   msg_verifying:"Подтверждение",msg_success_btn:"Успех", 
   msg_invalid:"Код активации недействителен.",msg_used:"Этот код уже активирован.",msg_error:"Ошибка", 
@@ -878,7 +879,6 @@ document.addEventListener('DOMContentLoaded', () => {
     heroTitle: gId('heroTitle'),
     heroDesc: gId('heroDesc'),
     heroBgImage: gId('heroBgImage'),
-    activationInputDesc: gId('activationInputDesc'),
     activationCodeCount: gId('activationCodeCount'),
     activationCodeFormats: gId('activationCodeFormats'),
     activationFormatStatus: gId('activationFormatStatus'),
@@ -928,61 +928,54 @@ document.addEventListener('DOMContentLoaded', () => {
   setupEventListeners();
 });
 
+async function waitForHomeAssets(main) {
+    if (document.readyState !== 'complete') {
+        await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+    }
+
+    const images = Array.from(main.querySelectorAll('img')).filter(image => {
+        const rect = image.getBoundingClientRect();
+        return rect.width && rect.height && rect.bottom > 0 && rect.top < window.innerHeight;
+    });
+    if (els.heroBgImage.style.backgroundImage.startsWith('url(') && selectedHeroItem?.imageUrl) {
+        const heroImage = new Image();
+        heroImage.src = selectedHeroItem.imageUrl.trim();
+        images.push(heroImage);
+    }
+    await Promise.allSettled([document.fonts?.ready, ...images.map(image => image.decode?.())]);
+}
+
 async function finishHomeStartup() {
     const screen = gId('homeStartup');
     const main = gId('mainContainer');
     try {
-        if (screen && document.documentElement.hasAttribute('data-home-loading') &&
-            !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-            await wait(Math.max(0, 420 - performance.now()));
-            const orbs = [...screen.querySelectorAll('.home-startup-orb')];
-            const settleDuration = 420;
-            const floats = screen.querySelector('.home-startup-floats');
-            screen.classList.add('is-settling');
-            if (floats) {
-                // Clear the center before the large orbs move into it.
-                const fading = floats.getAnimations().map(animation => animation.finished);
-                await Promise.race([Promise.allSettled(fading), wait(240)]);
-                floats.hidden = true;
-            }
+        if (!screen || !document.documentElement.hasAttribute('data-home-loading')) return;
+        await waitForHomeAssets(main);
+        if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-            const settling = orbs.map(orb => {
-                const from = getComputedStyle(orb).transform;
-                orb.style.animation = 'none';
-                return orb.animate(
-                    [{ transform: from }, { transform: 'translate3d(0, 0, 0)' }],
-                    { duration: settleDuration, easing: 'ease-in-out', fill: 'forwards' }
-                ).finished;
-            });
-            await Promise.race([Promise.all(settling), wait(settleDuration + 80)]);
-
-            const openingRadius = orbs[0].offsetWidth / 2;
-            const openingBlur = 14;
-            screen.style.setProperty('--home-opening-radius', `${openingRadius}px`);
-            main.style.setProperty('--home-reveal-blur', `${openingBlur}px`);
-            screen.classList.add('is-revealing');
-            const duration = 920;
-            const started = performance.now();
-            await new Promise(resolve => {
-                // Timers also release the screen if animation frames pause in a hidden tab.
-                const timeout = setTimeout(resolve, duration + 100);
-                function reveal(now) {
-                    if (!screen.isConnected) return;
-                    const progress = Math.min(1, Math.max(0, (now - started) / duration));
-                    const eased = 1 - (1 - progress) ** 2;
-                    const corner = Math.hypot(screen.clientWidth, screen.clientHeight) / 2 + 2;
-                    screen.style.setProperty('--home-opening-radius', `${openingRadius + (corner - openingRadius) * eased}px`);
-                    main.style.setProperty('--home-reveal-blur', `${openingBlur * (1 - eased)}px`);
-                    if (progress < 1) requestAnimationFrame(reveal);
-                    else {
-                        clearTimeout(timeout);
-                        resolve();
-                    }
+        const openingBlur = 42;
+        const duration = 1080;
+        const started = performance.now();
+        screen.style.setProperty('--home-opening-radius', '0px');
+        main.style.setProperty('--home-reveal-blur', `${openingBlur}px`);
+        screen.classList.add('is-revealing');
+        await new Promise(resolve => {
+            const timeout = setTimeout(resolve, duration + 100);
+            function reveal(now) {
+                if (!screen.isConnected) return;
+                const progress = Math.min(1, Math.max(0, (now - started) / duration));
+                const eased = 1 - (1 - progress) ** 2;
+                const corner = Math.hypot(screen.clientWidth, screen.clientHeight) / 2 + 72;
+                screen.style.setProperty('--home-opening-radius', `${corner * eased}px`);
+                main.style.setProperty('--home-reveal-blur', `${openingBlur * (1 - progress)}px`);
+                if (progress < 1) requestAnimationFrame(reveal);
+                else {
+                    clearTimeout(timeout);
+                    resolve();
                 }
-                requestAnimationFrame(reveal);
-            });
-        }
+            }
+            requestAnimationFrame(reveal);
+        });
     } catch (error) {
         console.error('Initial home transition failed:', error);
     } finally {
@@ -1926,7 +1919,8 @@ function resetAuthModal(){
   els.modalCon.classList.remove('is-wide');
 
   clearCodeInputError();
-  els.code.value=""; els.code.disabled=false; els.confirm.disabled=false;
+  els.code.value = '';
+  els.code.disabled = false;
   els.confirm.textContent=TRANSLATIONS[CURRENT_LANG].modal_btn_auth;
   setActivationConnection('unverified');
   
@@ -2487,7 +2481,6 @@ function clearCodeInputError() {
     if (!els.codeInputError || els.codeInputError.hidden) return;
     els.codeInputError.hidden = true;
     els.codeInputError.textContent = '';
-    els.activationInputDesc.hidden = false;
     els.code.removeAttribute('aria-invalid');
 }
 
@@ -2509,7 +2502,6 @@ function showCodeInputError(code, enteredCode, data = {}) {
     }
     els.codeInputError.innerHTML = `${heading}<h3 class="code-input-error-message">${escapeHTML(message)}</h3>${detail}`;
     els.codeInputError.hidden = false;
-    els.activationInputDesc.hidden = true;
     els.code.value = enteredCode;
     if (code) els.code.setAttribute('aria-invalid', 'true');
     els.code.setAttribute('aria-describedby', 'codeInputError');
@@ -2682,12 +2674,16 @@ function startCodeRedeemPresentation(text) {
 
 async function performAuth(code, mode = 'check') {
     if (pointPurchasePending || codeAuthPending || !['check', 'redeem'].includes(mode)) return;
+    const safeCode = formatCodeInput(code);
+    if (!ACTIVATION_CODE_GROUP_SIZES.has(activationCodeLength(safeCode))) {
+        showCodeInputError('1012', safeCode);
+        updateActivationInputDetails();
+        return;
+    }
     codeAuthPending = true;
     const t = TRANSLATIONS[CURRENT_LANG];
     const text = CODE_AUTH_TEXT[CURRENT_LANG] || CODE_AUTH_TEXT.ja;
     const thisRequestId = currentAuthRequestId;
-    const safeCode = formatCodeInput(code);
-    const isValidFormat = ACTIVATION_CODE_GROUP_SIZES.has(activationCodeLength(safeCode));
     let presentation;
     const fail = async data => {
         const errorCode = getCodeAuthErrorCode(data);
@@ -2713,11 +2709,6 @@ async function performAuth(code, mode = 'check') {
         }
         presentation = mode === 'check' ? startCodeCheckPresentation(text)
             : startCodeRedeemPresentation(text);
-        // Invalid formats receive the same visual check, without sending a request.
-        if (mode === 'check' && !isValidFormat) {
-            await fail({ message: 'Invalid code' });
-            return;
-        }
         if (mode === 'check' && currentUser && els.activationServiceState.dataset.state !== 'connected') {
             const session = await checkActivationConnection();
             if (thisRequestId !== currentAuthRequestId) return;
@@ -2769,9 +2760,8 @@ async function performAuth(code, mode = 'check') {
         try { await presentation?.finish(); }
         catch (error) { console.error('Auth transition failed:', error); }
         codeAuthPending = false;
-        if (mode === 'check') updateActivationInputDetails();
         els.code.disabled = false;
-        els.confirm.disabled = false;
+        updateActivationInputDetails();
         els.confirm.textContent = t.modal_btn_auth;
         els.btnPreviewRedeem.disabled = currentContentData.canRedeem === false;
         els.btnPreviewRedeem.textContent = t.btn_continue;

@@ -1698,10 +1698,7 @@ html[data-home-loading] body {
 
 .home-startup {
   --home-startup-background: #fff;
-  --home-orb-light: #333;
-  --home-orb-base: #111;
-  --home-orb-shadow: #000;
-  --home-orbit-scale: 1;
+  --home-startup-wave: #006fdb;
   position: fixed;
   inset: 0;
   z-index: 11000;
@@ -1711,9 +1708,7 @@ html[data-home-loading] body {
 
 html[data-theme="dark"] .home-startup {
   --home-startup-background: #000;
-  --home-orb-light: #fff;
-  --home-orb-base: #f8f8f8;
-  --home-orb-shadow: #c5c5c5;
+  --home-startup-wave: #78baff;
 }
 
 .home-startup-curtain {
@@ -1722,60 +1717,33 @@ html[data-theme="dark"] .home-startup {
   background: var(--home-startup-background);
 }
 
-.home-startup-orb {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  width: min(49vmin, 420px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, var(--home-orb-light), var(--home-orb-base) 53%, var(--home-orb-shadow) 86%);
-  animation: home-orb-orbit 6.4s cubic-bezier(.4, 0, .6, 1) infinite;
-}
-
-@keyframes home-orb-orbit {
-  0%, 100% { transform: translate3d(calc(-47vw * var(--home-orbit-scale)), calc(37vh * var(--home-orbit-scale)), 0); }
-  16% { transform: translate3d(calc(-38vw * var(--home-orbit-scale)), calc(-27vh * var(--home-orbit-scale)), 0); }
-  33% { transform: translate3d(calc(10vw * var(--home-orbit-scale)), calc(-43vh * var(--home-orbit-scale)), 0); }
-  50% { transform: translate3d(calc(46vw * var(--home-orbit-scale)), calc(-18vh * var(--home-orbit-scale)), 0); }
-  67% { transform: translate3d(calc(33vw * var(--home-orbit-scale)), calc(34vh * var(--home-orbit-scale)), 0); }
-  84% { transform: translate3d(calc(-8vw * var(--home-orbit-scale)), calc(48vh * var(--home-orbit-scale)), 0); }
-}
-
-.home-startup-floats {
-  /* The smaller orbit leaves room for both sets of circles at every point. */
-  --home-orbit-scale: .15;
+.home-startup-pulse {
   position: absolute;
   inset: 0;
-  transition: opacity 160ms ease-out;
+  display: grid;
+  place-items: center;
+  color: var(--home-startup-wave);
+  transition: opacity 180ms ease-out;
 }
 
-.home-startup-floats > span {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  width: min(5.5vmin, 42px);
+.home-startup-pulse > span {
+  grid-area: 1 / 1;
+  width: min(92vmin, 1000px);
   aspect-ratio: 1;
+  border: clamp(2px, .48vmin, 6px) solid currentColor;
   border-radius: 50%;
-  background: var(--home-orb-base);
-  animation: home-orb-orbit 6.4s cubic-bezier(.4, 0, .6, 1) infinite;
+  box-shadow: 0 0 clamp(10px, 3vmin, 34px) currentColor;
+  animation: homePulseWave 2.6s cubic-bezier(.2, .6, .4, 1) infinite;
 }
 
-/* Keep corresponding dots at the same phase on both tracks. */
-.home-startup-orb:nth-of-type(3),
-.home-startup-floats > span:nth-child(2) {
-  animation-delay: -2.1s;
-}
+.home-startup-pulse > span:nth-child(2) { animation-delay: -.65s; }
+.home-startup-pulse > span:nth-child(3) { animation-delay: -1.3s; }
+.home-startup-pulse > span:nth-child(4) { animation-delay: -1.95s; }
 
-.home-startup-orb:nth-of-type(4),
-.home-startup-floats > span:nth-child(3) {
-  animation-delay: -4.2s;
-}
-
-.home-startup.is-settling .home-startup-floats {
-  opacity: 0;
+@keyframes homePulseWave {
+  0% { transform: scale(.08); opacity: .9; }
+  64% { opacity: .45; }
+  100% { transform: scale(1.1); opacity: 0; }
 }
 
 html:has(#homeStartup.is-revealing) #mainContainer {
@@ -1784,22 +1752,21 @@ html:has(#homeStartup.is-revealing) #mainContainer {
 
 .home-startup.is-revealing .home-startup-curtain {
   background: radial-gradient(circle at center,
-    transparent var(--home-opening-radius),
-    var(--home-startup-background) calc(var(--home-opening-radius) + 1px));
+    transparent max(0px, calc(var(--home-opening-radius) - 64px)),
+    var(--home-startup-background) var(--home-opening-radius));
 }
 
-.home-startup.is-revealing .home-startup-orb {
-  visibility: hidden;
+.home-startup.is-revealing .home-startup-pulse {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-startup-orb {
-    width: 64px;
+  .home-startup-pulse > span {
+    width: min(55vmin, 420px);
     animation: none;
   }
 
-  .home-startup-orb ~ .home-startup-orb,
-  .home-startup-floats {
+  .home-startup-pulse > span:not(:first-child) {
     display: none;
   }
 }
