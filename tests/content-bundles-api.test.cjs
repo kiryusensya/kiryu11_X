@@ -8,21 +8,27 @@ const assert=require('node:assert/strict'),{createBundleHarness}=require('./help
   assert.equal((await h.request({type:'get_download_items',code:1})).body.items.find(i=>i.contentId===5).isOwned,false);
  });
  await check('Deluxe purchase uses its server price once and includes the selected add-on',async h=>{h.tables.histories=[];const result=await h.request({type:'purchase',contentId:10,price:1,userId:h.ids.bob});assert.equal(result.body.remainingPoints,400);assert.equal(h.rpcCalls[0].name,'purchase_content_edition');assert.equal(h.rpcCalls[0].p.p_user_id,h.ids.alice);const items=(await h.request({type:'get_download_items',code:10})).body.items;assert.equal(items.find(i=>i.contentId===5).isOwned,true);assert.equal(items.find(i=>i.contentId===5).url,'__MASKED_URL__:0');assert.equal((await h.request({type:'open_content',code:5,target:'__MASKED_URL__:0'})).status,302);assert.equal((await h.request({type:'get_download_items',code:1})).body.items.find(i=>i.contentId===5).isOwned,true);});
- await check('Standard owners can preview and redeem the remaining Deluxe content',async h=>{
+ await check('owning Standard blocks Deluxe redemption and lists the base content',async h=>{
   const code='DLUX-DLUX-DLUX',check=(await h.request({type:'check',code,lang:'en'})).body;
-  assert.equal(check.canRedeem,true);
+  assert.equal(check.success,true);
+  assert.equal(check.canRedeem,false);
   assert.deepEqual(check.alreadyOwnedContents,[{contentId:1,title:'Main content'}]);
   assert.deepEqual(check.includedAddons,[{contentId:5,title:'YouTube add-on'}]);
   assert.ok(!JSON.stringify(check).includes(h.youtube));
   assert.deepEqual((await h.request({type:'check',code,userId:h.ids.alice},'bob')).body.alreadyOwnedContents,[]);
-  assert.equal((await h.request({type:'redeem',code})).body.success,true);
-  assert.equal(h.rpcCalls[0].name,'redeem_content_bundle');
+  const result=(await h.request({type:'redeem',code,lang:'en'})).body;
+  assert.equal(result.isAlreadyOwned,true);
+  assert.deepEqual(result.preview.alreadyOwnedContents,check.alreadyOwnedContents);
+  assert.equal(h.rpcCalls.length,0);
+  assert.equal(h.tables.codes.find(c=>c.id==='deluxe')['USED?'],false);
   assert.equal(h.tables.users[0].points,1000);
-  assert.equal((await h.request({type:'get_download_items',code:1})).body.items.find(i=>i.contentId===5).isOwned,true);
+  assert.equal((await h.request({type:'get_download_items',code:1})).body.items.find(i=>i.contentId===5).isOwned,false);
  });
- await check('buying the last included add-on after preview leaves the Deluxe code unused',async h=>{
+ await check('ownership acquired after preview blocks redemption and leaves the code unused',async h=>{
   const code='DLUX-DLUX-DLUX';
+  h.tables.histories=[];
   assert.equal((await h.request({type:'check',code})).body.canRedeem,true);
+  h.own('parent');
   assert.equal((await h.request({type:'purchase',contentId:5})).body.success,true);
   const check=(await h.request({type:'check',code})).body;
   assert.equal(check.success,true);
@@ -50,6 +56,7 @@ const assert=require('node:assert/strict'),{createBundleHarness}=require('./help
   assert.equal(h.rpcCalls.length,0);
  });
  await check('an atomic duplicate rejection refreshes the ownership details',async h=>{
+  h.tables.histories=[];
   const redeem=h.db.rpc.bind(h.db);
   h.db.rpc=async(name,params)=>{
    if(name==='redeem_content_bundle') h.own('deluxe-second');
@@ -61,15 +68,18 @@ const assert=require('node:assert/strict'),{createBundleHarness}=require('./help
   assert.deepEqual(result.preview.alreadyOwnedContents.map(item=>item.contentId),[1,5]);
   assert.equal(h.tables.codes.find(c=>c.id==='deluxe')['USED?'],false);
  });
- await check('a bundle can be redeemed when some of its add-ons are already owned',async h=>{
+ await check('owning only one included add-on blocks the entire bundle code',async h=>{
+  h.tables.histories=[];
   h.own('addon');
   h.tables.contents.find(c=>c.id===10).included_addon_ids=[5,6];
   const code='DLUX-DLUX-DLUX';
   const check=(await h.request({type:'check',code})).body;
-  assert.equal(check.canRedeem,true);
-  assert.deepEqual(check.alreadyOwnedContents.map(item=>item.contentId),[1,5]);
-  assert.equal((await h.request({type:'redeem',code})).body.success,true);
-  assert.equal((await h.request({type:'get_download_items',code:1})).body.items.find(i=>i.contentId===6).isOwned,true);
+  assert.equal(check.canRedeem,false);
+  assert.deepEqual(check.alreadyOwnedContents.map(item=>item.contentId),[5]);
+  assert.equal((await h.request({type:'redeem',code})).body.isAlreadyOwned,true);
+  assert.equal(h.rpcCalls.length,0);
+  assert.equal(h.tables.codes.find(c=>c.id==='deluxe')['USED?'],false);
+  assert.equal(h.tables.histories.length,1);
  });
  await check('Deluxe can be redeemed without first owning the standard edition',async h=>{h.tables.histories=[];const preview=await h.request({type:'check',code:'DLUX-DLUX-DLUX'});assert.equal(preview.body.success,true);assert.equal(preview.body.bundleLabel,'Deluxe Edition');assert.equal(preview.body.message,'Deluxe Edition');assert.equal(preview.body.includedAddons[0].title,'YouTube追加コンテンツ');const result=await h.request({type:'redeem',code:'DLUX-DLUX-DLUX'});assert.equal(result.body.isBundle,true);assert.equal(result.body.success,true);assert.equal(result.body.bundleLabel,'Deluxe Edition');assert.equal(h.tables.users[0].points,1000);assert.equal((await h.request({type:'get_download_items',code:10})).body.items.find(i=>i.contentId===5).isOwned,true);assert.equal((await h.request({type:'get_available',userId:h.ids.alice})).body.items.find(c=>c.code===1).isOwned,true);});
  await check('unselected add-ons remain separate paid offers',async h=>{h.own('deluxe');h.tables.contents.find(c=>c.id===6)['show/ hide']='show';const items=(await h.request({type:'get_download_items',code:10})).body.items;assert.equal(items.find(i=>i.contentId===5).isOwned,true);assert.equal(items.find(i=>i.contentId===6).isOwned,false);assert.equal(items.find(i=>i.contentId===6).price,100);assert.equal(items.find(i=>i.contentId===6).url,null);});

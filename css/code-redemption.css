@@ -118,6 +118,15 @@ html[data-theme="dark"] .code-redeem-check {
 
 #authModal {
   --activation-code-height: 56px;
+  --activation-modal-height: min(522px, 85dvh);
+}
+
+html[data-theme] #modalContainer:is(
+  .is-input-wide:not(.is-wide),
+  :has(> :is(#phase-preview.is-code-preview, #phase-success.is-instant-success)[style*="display: flex"])
+) {
+  block-size: var(--activation-modal-height);
+  box-sizing: border-box;
 }
 
 .preview-content,
@@ -130,9 +139,8 @@ html[data-theme] #modalContainer:has(> #phase-preview.is-code-preview[style*="di
   --code-preview-details-bg: #e7e7e7;
   --code-preview-image-bg: #bfbfbf;
   --code-preview-ink: #000;
+  --code-preview-warning: #a01423;
   --code-preview-padding: clamp(16px, 4dvh, 40px);
-  block-size: min(522px, 85dvh);
-  box-sizing: border-box;
   padding-block: var(--code-preview-padding);
   background: var(--code-preview-surface) !important;
   overflow: hidden;
@@ -143,6 +151,7 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   --code-preview-details-bg: #222;
   --code-preview-image-bg: #222;
   --code-preview-ink: #fff;
+  --code-preview-warning: #ff8a8a;
   outline: 1px solid #333;
   outline-offset: -1px;
 }
@@ -281,6 +290,10 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   margin: 0;
 }
 
+#previewOwnedBox > p {
+  color: var(--code-preview-warning);
+}
+
 .code-preview-owned ul {
   margin-block-start: 6px;
   padding-inline-start: 1.3em;
@@ -296,9 +309,43 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   cursor: not-allowed;
 }
 
+#phase-success.is-instant-success {
+  block-size: 100%;
+  overflow-y: auto;
+}
+
 @media (min-width: 769px) {
   #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
     max-inline-size: 980px;
+  }
+
+  #modalContainer.is-input-wide #phase-input {
+    block-size: 100%;
+  }
+
+  #modalContainer.is-input-wide .phase-input-body,
+  #phase-success.is-instant-success .modal-body-flex {
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  #modalContainer.is-input-wide .phase-input-left img,
+  #phase-success.is-instant-success .modal-left-col img {
+    min-block-size: 0;
+  }
+
+  #modalContainer.is-input-wide .phase-input-desc-pc,
+  #phase-success.is-instant-success .modal-grey-box {
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+
+  #phase-success.is-instant-success .modal-grey-box {
+    justify-content: safe center;
+  }
+
+  #phase-success.is-instant-success :is(.modal-thumb-title, .modal-btn-row) {
+    flex: none;
   }
 
   html.upgrade8-page {
@@ -320,13 +367,21 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
 @media (max-width: 768px) {
   #authModal {
     --activation-code-height: 48px;
+    --activation-modal-height: min(680px, 85dvh);
     --activation-modal-top: max(12px, env(safe-area-inset-top));
   }
 
-  html[data-theme] #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
+  html[data-theme] #modalContainer:has(> :is(#phase-preview.is-code-preview, #phase-success.is-instant-success)[style*="display: flex"]) {
     align-self: flex-start;
     margin-block-start: var(--activation-modal-top);
-    block-size: min(680px, 85dvh);
+  }
+
+  #phase-success.is-instant-success .modal-body-flex {
+    min-block-size: 100%;
+  }
+
+  #phase-success.is-instant-success .modal-btn-row {
+    margin-block-start: auto;
   }
 
   #phase-preview.is-code-preview {
@@ -395,6 +450,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   #phase-input {
     box-sizing: border-box;
     align-items: stretch;
+    min-block-size: 100%;
     padding: 58px 16px 0;
     text-align: left;
   }
@@ -543,7 +599,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     grid-template-columns: auto minmax(0, 1fr) minmax(24px, 10%);
     align-items: center;
     gap: 8px;
-    margin: 0 -16px;
+    margin: auto -16px 0;
     padding: 11px 16px;
     border-top: 1px dashed #6595c8;
     background: var(--redemption-stub);

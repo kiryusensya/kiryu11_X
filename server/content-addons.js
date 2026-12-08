@@ -39,10 +39,11 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
   const base=mainId!=null && rows.length ? await content(mainId) || c : c;
   const components=[base,...members];
   const owned=components.filter(item=>owns(rows,item));
+  if(!owned.length && isBundle(c) && owns(rows,c)) owned.push(c);
   return {
    includedAddons:members.map(item=>describeContent(item,lang)),
    alreadyOwnedContents:owned.map(item=>describeContent(item,lang)),
-   canRedeem:owned.length<components.length && !(isBundle(c) && owns(rows,c))
+   canRedeem:owned.length===0
   };
  }
  async function requireParent(c,rows){if(!parentId(c))return null;const p=await content(parentId(c));if(!p||parentId(p)||expired(p)||!owns(rows,p))throw parentError(c,p);return p;}
