@@ -42,12 +42,12 @@ const POINT_PURCHASE_TEXT = {
 
 
 const CODE_AUTH_TEXT = {
-    ja: { checking: 'アクティベーションコードを確認中', activationCode: 'アクティベーションコード', processing: '認証処理中', license: 'ライセンス確認中', valid: '有効', granting: 'アカウントに付与中', finalizing: '最終処理中', complete: '完了', failed: '失敗', used: '使用済み', owned: '既に所有済み', invalid: '無効', connection: '接続失敗', network: '通信エラーが発生しました。時間をおいて再度お試しください。', invalidCode: 'コードが無効', success: '認証成功' },
-    en: { checking: 'Checking Activation Code', activationCode: 'Activation Code', processing: 'Processing Activation', license: 'Checking License', valid: 'Valid', granting: 'Adding to your account', finalizing: 'Finalizing', complete: 'Complete', failed: 'Failed', used: 'Already used', owned: 'Already owned', invalid: 'Invalid', connection: 'Connection failed', network: 'A communication error occurred. Please try again later.', invalidCode: 'Invalid code', success: 'Activation successful' },
-    zh: { checking: '正在检查激活码', activationCode: '激活代码', processing: '正在处理激活', license: '正在检查许可证', valid: '有效', granting: '正在添加到账户', finalizing: '正在完成处理', complete: '完成', failed: '失败', used: '已使用', owned: '已拥有', invalid: '无效', connection: '连接失败', network: '发生通信错误。请稍后重试。', invalidCode: '代码无效', success: '激活成功' },
-    'zh-TW': { checking: '正在檢查啟用碼', activationCode: '啟用代碼', processing: '正在處理啟用', license: '正在檢查授權', valid: '有效', granting: '正在加入帳戶', finalizing: '正在完成處理', complete: '完成', failed: '失敗', used: '已使用', owned: '已擁有', invalid: '無效', connection: '連線失敗', network: '發生通訊錯誤。請稍後重試。', invalidCode: '代碼無效', success: '啟用成功' },
-    ko: { checking: '활성화 코드 확인 중', activationCode: '활성화 코드', processing: '인증 처리 중', license: '라이선스 확인 중', valid: '유효', granting: '계정에 추가 중', finalizing: '최종 처리 중', complete: '완료', failed: '실패', used: '사용됨', owned: '이미 보유', invalid: '무효', connection: '연결 실패', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.', invalidCode: '유효하지 않은 코드', success: '인증 성공' },
-    ru: { checking: 'Проверка кода активации', activationCode: 'Код активации', processing: 'Обработка активации', license: 'Проверка лицензии', valid: 'Действительна', granting: 'Добавление в аккаунт', finalizing: 'Завершение обработки', complete: 'Завершено', failed: 'Ошибка', used: 'Код использован', owned: 'Уже в аккаунте', invalid: 'Недействителен', connection: 'Ошибка подключения', network: 'Ошибка связи. Повторите попытку позже.', invalidCode: 'Недействительный код', success: 'Активация успешна' }
+    ja: { checking: 'アクティベーションコードを確認中', activationCode: 'アクティベーションコード', processing: '認証処理中', granting: 'アカウントに付与中', owned: '既に所有済み', network: '通信エラーが発生しました。時間をおいて再度お試しください。', success: '認証成功' },
+    en: { checking: 'Checking Activation Code', activationCode: 'Activation Code', processing: 'Processing Activation', granting: 'Adding to your account', owned: 'Already owned', network: 'A communication error occurred. Please try again later.', success: 'Activation successful' },
+    zh: { checking: '正在检查激活码', activationCode: '激活代码', processing: '正在处理激活', granting: '正在添加到账户', owned: '已拥有', network: '发生通信错误。请稍后重试。', success: '激活成功' },
+    'zh-TW': { checking: '正在檢查啟用碼', activationCode: '啟用代碼', processing: '正在處理啟用', granting: '正在加入帳戶', owned: '已擁有', network: '發生通訊錯誤。請稍後重試。', success: '啟用成功' },
+    ko: { checking: '활성화 코드 확인 중', activationCode: '활성화 코드', processing: '인증 처리 중', granting: '계정에 추가 중', owned: '이미 보유', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.', success: '인증 성공' },
+    ru: { checking: 'Проверка кода активации', activationCode: 'Код активации', processing: 'Обработка активации', granting: 'Добавление в аккаунт', owned: 'Уже в аккаунте', network: 'Ошибка связи. Повторите попытку позже.', success: 'Активация успешна' }
 };
 
 const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、次のコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行","requiredFallback":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。"},"en":{"required":"You must own the following content to use this Add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry","requiredFallback":"You must own the main content to use this add-on."},"zh":{"required":"要使用此附加内容，必须拥有以下内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试","requiredFallback":"必须拥有主内容才能使用此附加内容。"},"zh-TW":{"required":"若要使用此附加內容，必須擁有以下內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試","requiredFallback":"必須擁有主內容才能使用此附加內容。"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 다음 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도","requiredFallback":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다."},"ru":{"required":"Для использования этого дополнения необходимо владеть следующим контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить","requiredFallback":"Для этого дополнения необходимо владеть основным контентом."}};
@@ -56,14 +56,16 @@ function parentRequirementLead(data){const copy=ADDON_TEXT[CURRENT_LANG]||ADDON_
 function parentRequirementMessage(data){const title=requiredParentTitle(data);return parentRequirementLead(data)+(title?'\n- '+title:'');}
 const BUNDLE_LABEL = {"ja": "同梱内容", "en": "Included add-ons", "zh": "包含的附加内容", "zh-TW": "內含附加內容", "ko": "포함된 추가 콘텐츠", "ru": "Включённые дополнения"};
 function bundleDescription(data,description){return [description,data.includedAddons?.length?`${BUNDLE_LABEL[CURRENT_LANG]||BUNDLE_LABEL.ja}:\n${data.includedAddons.map(item=>'• '+item.title).join('\n')}`:''].filter(Boolean).join('\n\n');}
-for(const language of Object.keys(CODE_AUTH_TEXT)) CODE_AUTH_TEXT[language].parent = ADDON_TEXT[language].parent;
-
-function startProcessingStages(label, prefix, renderState) {
+function renderProcessingHeading(label, prefix) {
     const dots = document.createElement('span');
-    dots.className = 'purchase-processing-dots';
+    dots.className = 'processing-dots';
     dots.setAttribute('aria-hidden', 'true');
     dots.textContent = '...';
     label.replaceChildren(prefix, dots);
+}
+
+function startProcessingStages(label, prefix, renderState) {
+    renderProcessingHeading(label, prefix);
 
     let step = 0;
     let stageStartedAt;
@@ -99,7 +101,7 @@ function processingResult(status, reason) {
     return reason ? `${status}(${reason})` : status;
 }
 
-function startPointPurchasePresentation(price, { codeText } = {}) {
+function startPointPurchasePresentation(price) {
     const panel = gId('purchaseProcessingDialog');
     const container = els.modalCon;
     const text = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
@@ -108,7 +110,7 @@ function startPointPurchasePresentation(price, { codeText } = {}) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inertElements = [];
     const title = gId('purchaseProcessingTitle');
-    const stages = startProcessingStages(title.querySelector('.purchase-processing-label'), codeText?.processing || text.title, (step, state) => {
+    const stages = startProcessingStages(title.querySelector('.purchase-processing-label'), text.title, (step, state) => {
         panel.dataset.step = step;
         panel.dataset.state = state;
     });
@@ -123,18 +125,15 @@ function startPointPurchasePresentation(price, { codeText } = {}) {
         duration: reducedMotion ? 0 : duration,
         easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both'
     });
-    panel.dataset.presentation = codeText ? 'code-redeem' : 'purchase';
-    stages.start(codeText?.license || text.fetching);
+    stages.start(text.fetching);
     const image = gId('purchaseProcessingImage');
     image.src = els.previewImage.currentSrc || els.previewImage.src;
-    const itemTitle = codeText
-        ? currentContentData.detailedTitle || currentContentData.message || ''
-        : currentContentData.title || '';
+    const itemTitle = currentContentData.title || '';
     image.alt = itemTitle;
     gId('purchaseProcessingBalance').textContent = text.balanceChecking || '';
     gId('purchaseProcessingItem').textContent = itemTitle;
     gId('purchaseProcessingImageTitle').textContent = itemTitle;
-    gId('purchaseProcessingPrice').textContent = codeText ? '' : `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
+    gId('purchaseProcessingPrice').textContent = `${Number(price).toLocaleString(CURRENT_LANG)} pt`;
     const sheetRect = container.getBoundingClientRect();
     const actionsRect = els.phasePreview.querySelector('.modal-btn-row').getBoundingClientRect();
     panel.style.setProperty('--purchase-actions-left', `${(actionsRect.left - sheetRect.left) / sheetRect.width * 100}%`);
@@ -1262,6 +1261,7 @@ function showPurchasePreview(item, price, options = {}) {
     const ptDesc = (t.preview_buy_desc || "以下のコンテンツを %s pt で購入します:").replace('%s', price);
     
     els.phasePreview.classList.remove('is-code-preview');
+    els.phaseSuccess.classList.remove('is-instant-success');
     els.previewDetails.removeAttribute('tabindex');
     setPreviewHeading('preview_buy_title');
     els.previewLead.textContent = ptDesc;
@@ -2145,17 +2145,21 @@ function renderManageModal(item, providedItems) {
     updateManageTimers(); 
     window.manageModalTimer = setInterval(updateManageTimers, 1000);
 }
-function showMobileItemDetail(item, isNewRedeem = false) {
+function showMobileItemDetail(item, isNewRedeem = false, { instant = false } = {}) {
     if(modalDownloadTimer) clearInterval(modalDownloadTimer); 
     
     els.authModal.classList.add('active');
     currentAuthRequestId++;
-    els.phaseInput.style.display='none'; 
-    els.phasePreview.style.display='none';
-    els.phaseError.style.display='none';
-    
-    els.phaseSuccess.style.display='flex'; 
-    setTimeout(() => els.phaseSuccess.style.opacity='1', 50);
+    if (instant) {
+        showCodeAuthPhase(els.phaseSuccess, { instant });
+    } else {
+        els.phaseSuccess.classList.remove('is-instant-success');
+        els.phaseInput.style.display = 'none';
+        els.phasePreview.style.display = 'none';
+        els.phaseError.style.display = 'none';
+        els.phaseSuccess.style.display = 'flex';
+        setTimeout(() => els.phaseSuccess.style.opacity = '1', 50);
+    }
     els.modalCon.classList.add('is-wide');
     
     const t = TRANSLATIONS[CURRENT_LANG];
@@ -2339,7 +2343,8 @@ function getCodeAuthErrorCode(data) {
     return '5000';
 }
 
-function showCodeAuthPhase(phase) {
+function showCodeAuthPhase(phase, { instant = false } = {}) {
+    els.phaseSuccess.classList.toggle('is-instant-success', instant && phase === els.phaseSuccess);
     [els.phaseInput, els.phasePreview, els.phaseSuccess, els.phaseError].forEach(element => {
         element.style.display = element === phase ? 'flex' : 'none';
         element.style.opacity = element === phase ? '1' : '0';
@@ -2485,7 +2490,7 @@ function showCodeRedeemSuccess(data, code) {
         els.successMessageText.textContent = '';
     } else if(data.isAddon && window.innerWidth <= 768){
         const parent=currentUser?.history?.find(row=>String(row.contentId)===String(data.parentContentId)||(data.parentGroupId&&row.groupId===data.parentGroupId));
-        if(parent)showMobileItemDetail(parent,true);else{showCodeRedeemError({requiresParent:true});return;}
+        if(parent)showMobileItemDetail(parent,true,{instant:true});else{showCodeRedeemError({requiresParent:true});return;}
         els.successTitleUnderImg.textContent=data.detailedTitle||data.bundleLabel;els.successBundleName.textContent=data.bundleLabel||data.message;return;
     } else if (window.innerWidth <= 768) {
         showMobileItemDetail({
@@ -2493,7 +2498,7 @@ function showCodeRedeemSuccess(data, code) {
             imageUrl: data.imageUrl || currentContentData.imageUrl, url: data.actionUrl,
             releaseDateIso: data.releaseDateIso, expireDateIso: data.expireDateIso,
             buttonLabel: data.buttonLabel, downloadLabel: data.downloadLabel, icon: data.btnIcon
-        }, true);
+        }, true, { instant: true });
         return;
     } else {
         els.successImage.src = currentContentData.imageUrl;
@@ -2506,7 +2511,44 @@ function showCodeRedeemSuccess(data, code) {
     els.btnSuccessClose.style.flex = 'none';
     els.btnSuccessClose.style.width = '100%';
     els.btnSuccessDownload.style.display = 'none';
-    showCodeAuthPhase(els.phaseSuccess);
+    showCodeAuthPhase(els.phaseSuccess, { instant: true });
+}
+
+function startCodeRedeemPresentation(text) {
+    const phase = els.phasePreview;
+    const heading = phase.querySelector('.modal-title-top');
+    const button = els.btnPreviewRedeem;
+    phase.classList.add('is-code-redeeming');
+    els.btnPreviewClose.disabled = true;
+    heading.removeAttribute('data-translate');
+    heading.setAttribute('tabindex', '-1');
+    heading.setAttribute('aria-live', 'polite');
+    renderProcessingHeading(heading, text.processing);
+    button.removeAttribute('data-translate');
+    button.setAttribute('aria-label', text.processing);
+    button.innerHTML = '<span class="loading-spinner" aria-hidden="true"></span>';
+    heading.focus({ preventScroll: true });
+
+    return {
+        async complete() {
+            heading.textContent = text.success;
+            button.setAttribute('aria-label', text.success);
+            button.innerHTML = '<svg class="code-redeem-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="m5 12 4 4L19 6"/></svg>';
+            const animations = button.querySelector('path').getAnimations?.() ?? [];
+            await Promise.allSettled(animations.map(animation => animation.finished));
+            // Hold the completed mark briefly, including when reduced motion skips the drawing.
+            await new Promise(resolve => setTimeout(resolve, 140));
+        },
+        finish() {
+            phase.classList.remove('is-code-redeeming');
+            heading.removeAttribute('aria-live');
+            heading.removeAttribute('tabindex');
+            setPreviewHeading('modal_placeholder');
+            els.btnPreviewRedeem.setAttribute('data-translate', 'btn_continue');
+            els.btnPreviewRedeem.removeAttribute('aria-label');
+            els.btnPreviewClose.disabled = false;
+        }
+    };
 }
 
 async function performAuth(code, mode = 'check') {
@@ -2520,24 +2562,7 @@ async function performAuth(code, mode = 'check') {
     let presentation;
     const fail = async data => {
         const errorCode = getCodeAuthErrorCode(data);
-        if (mode === 'redeem') {
-            const alreadyOwned = errorCode === '1011';
-            const reason = { '1012': text.invalid, '1013': text.used, '1014': text.parent, '5000': text.connection }[errorCode];
-            if (presentation.step === 1) {
-                await presentation.advance(alreadyOwned ? text.valid : reason, alreadyOwned ? 'success' : 'error');
-            }
-            if (presentation.step === 2) {
-                await presentation.advance(alreadyOwned ? text.granting : text.finalizing, alreadyOwned ? '' : 'error');
-            }
-            if (presentation.step === 3) {
-                await presentation.markError();
-                const result = alreadyOwned
-                    ? processingResult(text.complete, text.owned)
-                    : processingResult(text.failed, errorCode === '1012' ? text.invalidCode : reason);
-                await presentation.advance(result, 'error');
-            }
-        }
-        await presentation.hold();
+        await presentation?.hold?.();
         if (thisRequestId !== currentAuthRequestId) return;
         if (mode === 'check' || ['1012', '1013', '1014'].includes(errorCode)) {
             const inlineCode = ['1012', '1013', '1014'].includes(errorCode) ? errorCode : null;
@@ -2555,7 +2580,7 @@ async function performAuth(code, mode = 'check') {
     try {
         if (mode === 'check') clearCodeInputError();
         presentation = mode === 'check' ? startCodeCheckPresentation(text)
-            : startPointPurchasePresentation(null, { codeText: text });
+            : startCodeRedeemPresentation(text);
         // Invalid formats receive the same visual check, without sending a request.
         if (mode === 'check' && !isValidFormat) {
             await fail({ message: 'Invalid code' });
@@ -2574,8 +2599,6 @@ async function performAuth(code, mode = 'check') {
             await presentation.hold();
             if (thisRequestId === currentAuthRequestId) showCodeContentPreview(data, safeCode);
         } else {
-            await presentation.advance(text.valid, 'success');
-            await presentation.advance(text.granting);
             // The redeem API has confirmed the grant; update local data before showing completion.
             if (data.isPointMode) {
                 if (currentUser && Number.isSafeInteger(Number(data.remainingPoints))) {
@@ -2586,8 +2609,8 @@ async function performAuth(code, mode = 'check') {
             } else {
                 await saveUnlockedItemLocal(data, safeCode);
             }
-            await presentation.advance(processingResult(text.complete, text.success), 'success');
-            await presentation.hold();
+            if (thisRequestId !== currentAuthRequestId) return;
+            await presentation.complete();
             if (thisRequestId === currentAuthRequestId) showCodeRedeemSuccess(data, safeCode);
         }
     } catch (error) {
