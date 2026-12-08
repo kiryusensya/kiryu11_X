@@ -286,6 +286,7 @@ const formatDisplayCode = (code) => {
 };
 
 const ACTIVATION_CODE_GROUP_SIZES = new Map([[12, 4], [16, 4], [25, 5]]);
+const desktopActivationGuide = window.matchMedia('(min-width: 769px)');
 const activationCodeLength = code => code.replaceAll('-', '').length;
 
 function formatCodeInput(value) {
@@ -299,6 +300,11 @@ function formatCodeInput(value) {
 }
 
 function updateActivationInputDetails() {
+    if (els.codeInputError.hidden) {
+        els.code.setAttribute('aria-describedby', desktopActivationGuide.matches ? 'activationInputDesc' : 'activationMobileDesc');
+    }
+    if (!desktopActivationGuide.matches) return;
+
     const t = TRANSLATIONS[CURRENT_LANG];
     const length = activationCodeLength(els.code.value);
     const formatMatches = ACTIVATION_CODE_GROUP_SIZES.has(length);
@@ -391,7 +397,8 @@ const TRANSLATIONS={
  ja:{
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"アクセス権限とリソースの管理。コードを入力してコンテンツを解除してください。",
   card1_title:"ホーム", tab_store:"ストア", card3_title:"サポート",
-  redemption_title:"コンテンツの引き換え", redemption_badge:"コード引き換え", redemption_formats:"対応するコード形式",
+  redemption_badge:"コード引き換え", redemption_formats:"対応するコード形式",
+  activation_mobile_intro: "コンテンツを認証するために、アクティベーションコードを入力してください。",
   activation_help_title: "コンテンツのアクティベーション",
   activation_help_intro: "お持ちのアクティベーションコードを入力して「確認」を押してください。",
   activation_count: "入力文字数",
@@ -460,7 +467,8 @@ const TRANSLATIONS={
  en:{
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"Manage your access and resources. Redeem your code to unlock exclusive content.",
   card1_title:"Home", tab_store:"Store", card3_title:"Support",
-  redemption_title:"Redeem Content", redemption_badge:"Redeem Code", redemption_formats:"Supported Code Formats",
+  redemption_badge:"Redeem Code", redemption_formats:"Supported Code Formats",
+  activation_mobile_intro: "Enter your activation code to activate the content.",
   activation_help_title: "Activate Content",
   activation_help_intro: "Enter your activation code and select Check.",
   activation_count: "Characters entered",
@@ -529,7 +537,8 @@ const TRANSLATIONS={
  zh:{ 
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"管理您的访问权限和资源。兑換产品代码以解锁独家内容。", 
   card1_title:"首页", tab_store:"商店", card3_title:"支持", 
-  redemption_title:"兑换内容", redemption_badge:"兑换代码", redemption_formats:"支持的代码格式",
+  redemption_badge:"兑换代码", redemption_formats:"支持的代码格式",
+  activation_mobile_intro: "请输入激活码以激活内容。",
   activation_help_title: "内容激活",
   activation_help_intro: "输入激活码，然后选择“确认”。",
   activation_count: "已输入字符数",
@@ -598,7 +607,8 @@ const TRANSLATIONS={
  "zh-TW":{ 
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"管理您的存取權限與資源。啟用產品代碼以解鎖獨家內容。", 
   card1_title:"首頁", tab_store:"商店", card3_title:"支援", 
-  redemption_title:"兌換內容", redemption_badge:"兌換代碼", redemption_formats:"支援的代碼格式",
+  redemption_badge:"兌換代碼", redemption_formats:"支援的代碼格式",
+  activation_mobile_intro: "請輸入啟用代碼以啟用內容。",
   activation_help_title: "內容啟用",
   activation_help_intro: "輸入啟用代碼，然後選擇「確認」。",
   activation_count: "已輸入字元數",
@@ -667,7 +677,8 @@ const TRANSLATIONS={
  ko:{ 
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"액세스 권한 및 리소스 관리. 제품 코드를 사용하여 콘텐츠 잠금을 해제하세요.", 
   card1_title:"홈", tab_store:"상점", card3_title:"지원", 
-  redemption_title:"콘텐츠 교환", redemption_badge:"코드 교환", redemption_formats:"지원하는 코드 형식",
+  redemption_badge:"코드 교환", redemption_formats:"지원하는 코드 형식",
+  activation_mobile_intro: "콘텐츠를 활성화하려면 활성화 코드를 입력해 주세요.",
   activation_help_title: "콘텐츠 활성화",
   activation_help_intro: "활성화 코드를 입력하고 확인을 누르세요.",
   activation_count: "입력한 문자 수",
@@ -736,7 +747,8 @@ const TRANSLATIONS={
  ru:{ 
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"Управление доступом и ресурсами. Активируйте код продукта для разблокировки.", 
   card1_title:"Главная", tab_store:"Магазин", card3_title:"Поддержка", 
-  redemption_title:"Получение контента", redemption_badge:"Активация", redemption_formats:"Поддерживаемые форматы кода",
+  redemption_badge:"Активация", redemption_formats:"Поддерживаемые форматы кода",
+  activation_mobile_intro: "Введите код активации, чтобы активировать контент.",
   activation_help_title: "Активация контента",
   activation_help_intro: "Введите код активации и нажмите «Проверить».",
   activation_count: "Введено символов",
@@ -1180,6 +1192,7 @@ function setupEventListeners() {
       performAuth(els.code.value);
   });
   if(els.code) {
+      desktopActivationGuide.addEventListener('change', updateActivationInputDetails);
       setListener(els.code, 'keydown', (e) => { if(e.key === 'Enter') els.confirm.click(); });
       setListener(els.code, 'input', () => {
           els.code.value = formatCodeInput(els.code.value);
@@ -1876,7 +1889,7 @@ async function openAuthModal() {
     els.authLoading.blur();
     els.modalCon.classList.remove('is-auth-loading');
     els.phaseInput.inert = false;
-  } else {
+  } else if (desktopActivationGuide.matches) {
     void checkActivationConnection();
   }
 
@@ -2476,7 +2489,6 @@ function clearCodeInputError() {
     els.codeInputError.textContent = '';
     els.activationInputDesc.hidden = false;
     els.code.removeAttribute('aria-invalid');
-    els.code.setAttribute('aria-describedby', 'activationInputDesc');
 }
 
 function showCodeInputError(code, enteredCode, data = {}) {
