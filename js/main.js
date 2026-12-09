@@ -42,12 +42,12 @@ const POINT_PURCHASE_TEXT = {
 
 
 const CODE_AUTH_TEXT = {
-    ja: { checking: 'アクティベーションコードを確認中', activationCode: 'アクティベーションコード', granting: 'アカウントに付与中', owned: '既に所有済み', network: '通信エラーが発生しました。時間をおいて再度お試しください。' },
-    en: { checking: 'Checking Activation Code', activationCode: 'Activation Code', granting: 'Adding to your account', owned: 'Already owned', network: 'A communication error occurred. Please try again later.' },
-    zh: { checking: '正在检查激活码', activationCode: '激活代码', granting: '正在添加到账户', owned: '已拥有', network: '发生通信错误。请稍后重试。' },
-    'zh-TW': { checking: '正在檢查啟用碼', activationCode: '啟用代碼', granting: '正在加入帳戶', owned: '已擁有', network: '發生通訊錯誤。請稍後重試。' },
-    ko: { checking: '활성화 코드 확인 중', activationCode: '활성화 코드', granting: '계정에 추가 중', owned: '이미 보유', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' },
-    ru: { checking: 'Проверка кода активации', activationCode: 'Код активации', granting: 'Добавление в аккаунт', owned: 'Уже в аккаунте', network: 'Ошибка связи. Повторите попытку позже.' }
+    ja: { checking: 'アクティベーションコードを確認中', granting: 'アカウントに付与中', owned: '既に所有済み', network: '通信エラーが発生しました。時間をおいて再度お試しください。' },
+    en: { checking: 'Checking Activation Code', granting: 'Adding to your account', owned: 'Already owned', network: 'A communication error occurred. Please try again later.' },
+    zh: { checking: '正在检查激活码', granting: '正在添加到账户', owned: '已拥有', network: '发生通信错误。请稍后重试。' },
+    'zh-TW': { checking: '正在檢查啟用碼', granting: '正在加入帳戶', owned: '已擁有', network: '發生通訊錯誤。請稍後重試。' },
+    ko: { checking: '활성화 코드 확인 중', granting: '계정에 추가 중', owned: '이미 보유', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' },
+    ru: { checking: 'Проверка кода активации', granting: 'Добавление в аккаунт', owned: 'Уже в аккаунте', network: 'Ошибка связи. Повторите попытку позже.' }
 };
 
 const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、次のコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行","requiredFallback":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。"},"en":{"required":"You must own the following content to use this Add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry","requiredFallback":"You must own the main content to use this add-on."},"zh":{"required":"要使用此附加内容，必须拥有以下内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试","requiredFallback":"必须拥有主内容才能使用此附加内容。"},"zh-TW":{"required":"若要使用此附加內容，必須擁有以下內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試","requiredFallback":"必須擁有主內容才能使用此附加內容。"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 다음 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도","requiredFallback":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다."},"ru":{"required":"Для использования этого дополнения необходимо владеть следующим контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить","requiredFallback":"Для этого дополнения необходимо владеть основным контентом."}};
@@ -56,7 +56,13 @@ function parentRequirementLead(data){const copy=ADDON_TEXT[CURRENT_LANG]||ADDON_
 function parentRequirementMessage(data){const title=requiredParentTitle(data);return parentRequirementLead(data)+(title?'\n- '+title:'');}
 const BUNDLE_LABEL = {"ja": "同梱内容", "en": "Included add-ons", "zh": "包含的附加内容", "zh-TW": "內含附加內容", "ko": "포함된 추가 콘텐츠", "ru": "Включённые дополнения"};
 function bundleDescription(data,description){return [description,data.includedAddons?.length?`${BUNDLE_LABEL[CURRENT_LANG]||BUNDLE_LABEL.ja}:\n${data.includedAddons.map(item=>'• '+item.title).join('\n')}`:''].filter(Boolean).join('\n\n');}
-function renderProcessingHeading(label, prefix) {
+function renderProcessingLabel(label, text) {
+    const prefix = text.replace(/(?:…|\.\.\.)$/, '');
+    const currentText = label.firstChild;
+    if (currentText?.nodeType === Node.TEXT_NODE && label.lastElementChild?.classList.contains('processing-dots')) {
+        if (currentText.nodeValue !== prefix) currentText.nodeValue = prefix;
+        return;
+    }
     const dots = document.createElement('span');
     dots.className = 'processing-dots';
     dots.setAttribute('aria-hidden', 'true');
@@ -65,7 +71,7 @@ function renderProcessingHeading(label, prefix) {
 }
 
 function startProcessingStages(label, prefix, renderState) {
-    renderProcessingHeading(label, prefix);
+    renderProcessingLabel(label, prefix);
 
     let step = 0;
     let stageStartedAt;
@@ -103,7 +109,9 @@ function startPointPurchasePresentation(price) {
     const stages = startProcessingStages(title.querySelector('.purchase-processing-label'), text.title, (step, state, stage) => {
         panel.dataset.step = step;
         panel.dataset.state = state;
-        gId('purchaseProcessingSession').textContent = stage;
+        const session = gId('purchaseProcessingSession');
+        if (state) session.textContent = stage;
+        else renderProcessingLabel(session, stage);
     });
     const preventKeys = event => {
         if (['Escape', 'Esc', 'Tab'].includes(event.key)) {
@@ -309,14 +317,16 @@ function updateActivationInputDetails() {
         option.lastElementChild.textContent = t.activation_length.replace('%s', option.dataset.length);
     }
     const checkingStatus = mobileActivationLayout.matches ? 'checking_code_short' : 'checking_code';
-    setActivationStatus(els.activationSessionState, codeAuthPending ? checkingStatus : 'waiting');
+    const status = codeAuthPending ? checkingStatus : 'waiting';
+    setActivationStatus(els.activationSessionState, status, `activation_${status}`, codeAuthPending);
 }
 
-function setActivationStatus(node, status, key = `activation_${status}`) {
+function setActivationStatus(node, status, key = `activation_${status}`, processing = false) {
     const message = TRANSLATIONS[CURRENT_LANG][key];
     node.dataset.state = status;
     node.dataset.translate = key;
-    if (node.textContent !== message) node.textContent = message;
+    if (processing || message.endsWith('…')) renderProcessingLabel(node, message);
+    else if (node.textContent !== message) node.textContent = message;
     return message;
 }
 
@@ -429,7 +439,7 @@ const TRANSLATIONS={
  ja:{
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"アクセス権限とリソースの管理。コードを入力してコンテンツを解除してください。",
   card1_title:"ホーム", tab_store:"ストア", card3_title:"サポート",
-  redemption_badge:"コード引き換え", redemption_formats:"対応するコード形式",
+  redemption_badge:"コード引き換え", redemption_formats:"対応するアクティベーションコード形式",
   activation_count: "入力文字数",
   activation_length: "%s桁",
   activation_service: "アクティベーションサービス",
@@ -446,7 +456,7 @@ const TRANSLATIONS={
   activation_intro: "コンテンツを認証するために、アクティベーションコードを入力してください。",
   activation_processing: "認証処理中…",
   activation_usable: "アクティベーションコード使用可能",
-  activation_invalid: "アクティベーションコード使用不可（使用済み、または無効）",
+  activation_invalid: "アクティベーションコード使用不可（使用済み）",
   activation_owned_partial: "一部のコンテンツが所有済み",
   activation_owned_all: "すべてのコンテンツが所有済み",
   activation_owned_all_short: "所有済み(すべて)",
@@ -516,7 +526,7 @@ const TRANSLATIONS={
  en:{
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"Manage your access and resources. Redeem your code to unlock exclusive content.",
   card1_title:"Home", tab_store:"Store", card3_title:"Support",
-  redemption_badge:"Redeem Code", redemption_formats:"Supported Code Formats",
+  redemption_badge:"Redeem Code", redemption_formats:"Supported Activation Code Formats",
   activation_count: "Characters entered",
   activation_length: "%s characters",
   activation_service: "Activation Service",
@@ -533,7 +543,7 @@ const TRANSLATIONS={
   activation_intro: "Enter your Activation Code to activate the content.",
   activation_processing: "Processing Activation…",
   activation_usable: "Activation Code available",
-  activation_invalid: "Activation Code unavailable (used)",
+  activation_invalid: "Activation Code unavailable (used or invalid)",
   activation_owned_partial: "Some content already owned",
   activation_owned_all: "All content already owned",
   activation_owned_all_short: "Owned (all)",
@@ -557,7 +567,7 @@ const TRANSLATIONS={
   success_badge:"Activation Code Verified",
   preview_title: "Check Content Details",
   preview_desc: "If you continue, you will activate the following content:",
-  preview_already_owned: "This Code can’t be redeemed because you already own the following content included in it.",
+  preview_already_owned: "This code can’t be redeemed because you already own the following content included in it.",
   success_title_final: "Activation Successful!!",
   success_desc: "The following content has been activated:",
   success_msg_box: "Processed successfully.\nPlease select and download your content.",
@@ -567,11 +577,11 @@ const TRANSLATIONS={
   error_expired_msg: "This content is no longer available.", btn_expired: "No longer available",
   error_owned_msg: "You already own this content.",
   error_owned_sub: "Please select and download the content.",
-  btn_close:"CLOSE",btn_continue:"REDEEM",btn_download:"DOWNLOAD", btn_buy:"BUY",
+  btn_close:"CLOSE",btn_continue:"REDEEM",btn_download:"Download", btn_buy:"BUY",
   
   preview_buy_title: "Confirm Purchase",
   preview_buy_desc: "You will purchase the following content for %s Point:",
-  btn_buy_confirm: "Confirm",
+  btn_buy_confirm: "CONFIRM",
   success_buy_title: "Purchase Complete!!",
   success_buy_desc: "The following content has been processed successfully.",
   error_points_title: "Insufficient Points",
@@ -1384,6 +1394,7 @@ function setupEventListeners() {
   if(els.code) {
       setupActivationKeyboardLayout();
       mobileActivationLayout.addEventListener('change', () => {
+          updateActivationHeadings();
           updateActivationInputDetails();
           if (els.phasePreview.matches('.is-code-preview, .is-point-purchase-preview')) {
               renderPreviewDetails(els.previewWarningText.textContent);
@@ -1574,15 +1585,27 @@ function showPurchaseError(userPts, price) {
 }
 
 let purchaseBackProduct = null;
+function activationModalHeading() {
+    const title = TRANSLATIONS[CURRENT_LANG].modal_placeholder;
+    return mobileActivationLayout.matches ? title : `kiryu11 ${title}`;
+}
+
+function updateActivationHeadings() {
+    for (const heading of els.authModal.querySelectorAll('h2[data-translate="modal_placeholder"]')) {
+        heading.textContent = activationModalHeading();
+    }
+}
+
 function setPreviewHeading(key) {
+    const title = key === 'modal_placeholder' ? activationModalHeading() : TRANSLATIONS[CURRENT_LANG][key];
     for (const heading of els.phasePreview.querySelectorAll('.modal-title-top, .mobile-title')) {
         heading.dataset.translate = key;
-        heading.textContent = TRANSLATIONS[CURRENT_LANG][key];
+        heading.textContent = title;
     }
 }
 
 function setSuccessHeading(key) {
-    const title = TRANSLATIONS[CURRENT_LANG][key];
+    const title = key === 'modal_placeholder' ? activationModalHeading() : TRANSLATIONS[CURRENT_LANG][key];
     for (const heading of els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title')) {
         heading.dataset.translate = key;
         heading.textContent = title;
@@ -1642,7 +1665,7 @@ function showPurchasePreview(item, price, options = {}) {
     const connection = gId('purchasePreviewConnection');
     const balance = gId('purchasePreviewBalance');
     setActivationStatus(connection, 'checking');
-    balance.textContent = processingText.balanceChecking;
+    renderProcessingLabel(balance, processingText.balanceChecking);
     delete balance.dataset.state;
     renderPreviewDetails(description);
     
@@ -2095,6 +2118,11 @@ function updateLanguage(lang, accountData){
     const k = el.getAttribute('data-translate'); 
     if(k !== 'news_content' && t[k]) el.innerHTML = t[k]; 
   });
+  updateActivationHeadings();
+  if (els.phasePreview.classList.contains('is-code-preview')) {
+    const status = gId('previewActivationSession').dataset.state;
+    if (status) setPreviewSessionStatus(status);
+  }
   const langMap = { ja: '日本語', en: 'English', zh: '简体中文', 'zh-TW': '繁體中文', ko: '한국어', ru: 'Русский' };
   if(els.currentLangLabel) els.currentLangLabel.textContent = langMap[lang] || 'Language';
   if(els.mobileCurrentLangLabel) els.mobileCurrentLangLabel.textContent = langMap[lang] || 'Language';
@@ -2654,7 +2682,6 @@ function showMobileItemDetail(item, isNewRedeem = false, { codeRedeemed = false 
 function startCodeCheckPresentation(text) {
     const phase = els.phaseInput;
     const heading = phase.querySelector('.phase-input-title');
-    const originalChildren = [...heading.childNodes];
     const originalStyle = heading.getAttribute('style');
     const originalAttributes = Object.fromEntries(['aria-live', 'aria-atomic', 'tabindex'].map(name => [name, heading.getAttribute(name)]));
     const originalButtonLabel = els.confirm.getAttribute('aria-label');
@@ -2667,7 +2694,7 @@ function startCodeCheckPresentation(text) {
     const label = document.createElement('span');
     label.style.cssText = 'display:inline-flex;align-items:baseline;white-space:nowrap;flex-shrink:0;';
     const title = document.createElement('span');
-    title.textContent = text.activationCode;
+    title.textContent = activationModalHeading();
     label.append(title);
     heading.replaceChildren(label);
     Object.assign(heading.style, { display: 'flex', alignItems: 'center', justifyContent: align === 'left' ? 'flex-start' : 'center', width: '100%', height: `${height}px`, flexShrink: '0', outline: 'none' });
@@ -2713,7 +2740,7 @@ function startCodeCheckPresentation(text) {
                 resize?.cancel();
                 reveal?.cancel();
                 container.style.transition = transition;
-                heading.replaceChildren(...originalChildren);
+                heading.textContent = activationModalHeading();
                 if (originalStyle === null) heading.removeAttribute('style');
                 else heading.setAttribute('style', originalStyle);
                 for (const [name, value] of Object.entries(originalAttributes)) {
@@ -3211,7 +3238,8 @@ function setHeroButtonState(state, forceUnlock = false) {
         } else if(selectedHeroItem && selectedHeroItem.price > 0) {
             if(buyBtn) {
                 buyBtn.style.display = 'inline-flex';
-                gId('heroBuyBtnText').textContent = `${selectedHeroItem.price}`;
+                const price = String(selectedHeroItem.price);
+                gId('heroBuyBtnText').textContent = CURRENT_LANG === 'en' ? `${t.btn_buy} ${price}` : price;
             }
         } else {
             if(buyBtn) buyBtn.style.display = 'none';
