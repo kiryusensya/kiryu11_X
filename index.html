@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261105-mobile-surfaces-2">
-<link rel="stylesheet" href="css/code-redemption.css?v=20261209-activation-copy">
+<link rel="stylesheet" href="css/code-redemption.css?v=20261209-preview-details">
 <link rel="stylesheet" href="/css/page-surfaces.css?v=20261115">
 <link rel="stylesheet" href="css/sidebar-preferences.css?v=20261204-footer">
 </head>
@@ -458,14 +458,15 @@
 <code id="previewCode"></code>
 </p>
 <div class="preview-details" id="previewDetails" role="region" aria-labelledby="previewTitle">
-<p class="modal-label" data-translate="preview_desc" id="previewLead">続行すると以下のコンテンツを受け取ります:</p>
-<h3 class="modal-main-title" id="previewTitle"></h3>
-<div class="modal-grey-box" id="previewWarningBox">
+<p class="modal-label" data-translate="preview_desc" id="previewLead">続行すると、以下のコンテンツが有効化されます:</p>
+<h3 class="modal-main-title" id="previewTitle"><span id="previewTitleText"></span><button type="button" class="preview-disclosure" id="previewDetailToggle" aria-controls="previewWarningBox" aria-expanded="false" hidden></button></h3>
+<div class="modal-grey-box" id="previewWarningBox" role="region" aria-labelledby="previewTitle" hidden>
 <p class="modal-box-text is-warning" id="previewWarningText"></p>
-<div class="modal-box-text code-preview-owned" id="previewOwnedBox" hidden>
-<p data-translate="preview_already_owned">このコードに含まれる以下のコンテンツを所有しているため、このコードは利用できません。</p>
-<ul id="previewOwnedList"></ul>
 </div>
+<div class="modal-box-text code-preview-owned" id="previewOwnedBox" hidden>
+<p id="previewOwnedMessage" data-translate="preview_already_owned">このコードに含まれる以下のコンテンツを所有しているため、認証できません。</p>
+<button type="button" class="preview-disclosure" id="previewOwnedToggle" data-translate="preview_already_owned" aria-controls="previewOwnedList" aria-expanded="false" hidden>このコードに含まれる以下のコンテンツを所有しているため、認証できません。</button>
+<ul id="previewOwnedList"></ul>
 </div>
 <div class="activation-service" id="previewActivationService" hidden>
 <h4 data-translate="activation_service">アクティベーションサービス</h4>
@@ -549,7 +550,7 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261209-activation-copy"></script>
+<script src="js/main.js?v=20261209-preview-details"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js?v=20261204-footer-controls"></script>
 <script src="js/index-upgrade8.js?v=20261204-footer-controls"></script>
