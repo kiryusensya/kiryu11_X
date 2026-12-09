@@ -462,7 +462,7 @@ const TRANSLATIONS={
   success_badge:"コードが認証されました。",
   preview_title: "コンテンツの確認",
   preview_desc: "続行すると、以下のコンテンツが有効化されます:",
-  preview_already_owned: "⚠ このコードに含まれる以下のコンテンツを所有しているため、認証できません。",
+  preview_already_owned: "このコードに含まれる以下のコンテンツを所有しているため、認証できません。",
   success_title_final: "認証成功!!",
   success_desc: "以下のコンテンツが有効化されました:",
   success_msg_box: "正常に処理されました。\nコンテンツを選択してダウンロードしてください。",
@@ -543,7 +543,7 @@ const TRANSLATIONS={
   success_badge:"Activation Code Verified",
   preview_title: "Check Content Details",
   preview_desc: "If you continue, you will activate the following content:",
-  preview_already_owned: "⚠ This code can’t be redeemed because you already own the following content included in it.",
+  preview_already_owned: "This code can’t be redeemed because you already own the following content included in it.",
   success_title_final: "Activation Successful!!",
   success_desc: "The following content has been activated:",
   success_msg_box: "Processed successfully.\nPlease select and download your content.",
@@ -624,7 +624,7 @@ const TRANSLATIONS={
   success_badge:"代码已检查",
   preview_title: "确认内容详情",
   preview_desc: "继续操作将激活以下内容:",
-  preview_already_owned: "⚠ 你已拥有此代码所包含的以下内容，因此无法进行激活。",
+  preview_already_owned: "你已拥有此激活码包含的以下内容，因此无法使用此激活码。",
   success_title_final: "激活成功!!",
   success_desc: "以下内容激活成功:",
   success_msg_box: "处理成功。\n请选择并下载内容。",
@@ -705,7 +705,7 @@ const TRANSLATIONS={
   success_badge:"啟用代碼已檢查",
   preview_title: "查看內容",
   preview_desc: "如果您繼續，您將收到以下內容:",
-  preview_already_owned: "⚠ 你已擁有此代碼所包含的以下內容，因此無法進行啟用。",
+  preview_already_owned: "你已擁有此啟用代碼包含的以下內容，因此無法使用此啟用代碼。",
   success_title_final: "啟用成功!!",
   success_desc: "該代碼已啟用以下內容:",
   success_msg_box: "已成功處理。\n請選擇內容並下載",
@@ -786,7 +786,7 @@ const TRANSLATIONS={
   success_badge:"코드 인증됨",
   preview_title: "콘텐츠 확인",
   preview_desc: "계속하면 다음 콘텐츠를 받게됩니다:",
-  preview_already_owned: "⚠ 이 코드에 포함된 다음 콘텐츠를 이미 보유하고 있으므로 활성화할 수 없습니다.",
+  preview_already_owned: "이 코드에 포함된 다음 콘텐츠를 이미 보유하고 있어 코드를 사용할 수 없습니다.",
   success_title_final: "교환 완료!!",
   success_desc: "다음 콘텐츠가 활성화되었습니다:",
   success_msg_box: "정상적으로 처리되었습니다.\n콘텐츠를 선택하여 다운로드해 주세요.",
@@ -867,7 +867,7 @@ const TRANSLATIONS={
   success_badge:"Подтверждено", 
   preview_title: "Проверить контент",
   preview_desc: "Вы получите следующее содержимое:",
-  preview_already_owned: "⚠ Активация невозможна, поскольку вы уже владеете следующим контентом, включённым в этот код.",
+  preview_already_owned: "Этот код нельзя активировать, поскольку у вас уже есть следующий контент, включённый в него.",
   success_title_final: "Успешно активировано!!",
   success_desc: "Если вы продолжите, вы получите следующий контент:",
   success_msg_box: "Успешно обработано.\nВыберите контент и загрузите.",
@@ -951,12 +951,15 @@ document.addEventListener('DOMContentLoaded', () => {
     previewTitleUnderImg: gId('previewTitleUnderImg'),
     previewLead: gId('previewLead'),
     previewTitle: gId('previewTitle'),
-    previewDetails: gId('previewDetails'),
+    previewTitleText: gId('previewTitleText'),
+    previewDetailToggle: gId('previewDetailToggle'),
     previewWarningText: gId('previewWarningText'),
     previewWarningBox: gId('previewWarningBox'),
     previewCodeBox: gId('previewCodeBox'),
     previewCode: gId('previewCode'),
     previewOwnedBox: gId('previewOwnedBox'),
+    previewOwnedToggle: gId('previewOwnedToggle'),
+    previewOwnedMessage: gId('previewOwnedMessage'),
     previewOwnedList: gId('previewOwnedList'),
     btnPreviewRedeem: gId('btnPreviewRedeem'),
     successImage: gId('successImage2'),
@@ -1310,6 +1313,9 @@ function setupEventListeners() {
   }
 
   setListener(els.closeAuth, 'click', closeAuthModal);
+  for (const [button, panel] of [[els.previewDetailToggle, els.previewWarningBox], [els.previewOwnedToggle, els.previewOwnedList]]) {
+      setListener(button, 'click', () => setPreviewDisclosure(button, panel, panel.hidden));
+  }
   setListener(gId('btnInputClose'), 'click', closeAuthModal);
   setListener(els.btnPreviewClose, 'click', () => {
       if(pointPurchasePending || codeAuthPending)return;
@@ -1547,17 +1553,18 @@ function showPurchasePreview(item, price, options = {}) {
     
     els.phasePreview.classList.remove('is-code-preview');
     els.phaseSuccess.classList.remove('is-instant-success');
-    els.previewDetails.removeAttribute('tabindex');
     setPreviewHeading('preview_buy_title');
     els.previewLead.textContent = ptDesc;
     els.previewLead.hidden = false;
     
     els.previewImage.src = escapeHTML(item.imageUrl) || "https://via.placeholder.com/300";
     els.previewTitleUnderImg.textContent = item.title;
-    els.previewTitle.textContent = item.title;
+    els.previewTitleText.textContent = item.title;
     
     const description = bundleDescription(item,item.extraInfo);
     els.previewCodeBox.hidden = true;
+    els.previewOwnedBox.hidden = true;
+    gId('previewActivationService').hidden = true;
     renderPreviewDetails(description);
     
     els.btnPreviewRedeem.disabled = false;
@@ -2712,16 +2719,40 @@ function showCodeRedeemError(data) {
     showCodeAuthPhase(els.phaseError);
 }
 
-function renderPreviewDetails(description, alreadyOwned = []) {
-    els.previewWarningText.textContent = description;
-    els.previewWarningText.hidden = !description;
+function setPreviewDisclosure(button, panel, expanded) {
+    button.setAttribute('aria-expanded', String(expanded));
+    panel.hidden = !expanded;
+}
+
+function renderPreviewDetails(description) {
+    const isCodePreview = els.phasePreview.classList.contains('is-code-preview');
+    const canExpand = isCodePreview && Boolean(description);
+    if (els.previewWarningText.textContent !== description) els.previewWarningText.textContent = description;
+    els.previewTitleText.hidden = canExpand;
+    els.previewDetailToggle.hidden = !canExpand;
+    els.previewWarningBox.tabIndex = canExpand ? 0 : -1;
+    const expanded = isCodePreview ? canExpand && els.previewDetailToggle.getAttribute('aria-expanded') === 'true' : Boolean(description);
+    setPreviewDisclosure(els.previewDetailToggle, els.previewWarningBox, expanded);
+}
+
+const MAX_INLINE_OWNED_CONTENTS = 3;
+
+function renderPreviewOwnedContents(alreadyOwned) {
+    const collapsible = alreadyOwned.length > MAX_INLINE_OWNED_CONTENTS;
+    const keepExpanded = !els.previewOwnedToggle.hidden && els.previewOwnedToggle.getAttribute('aria-expanded') === 'true';
     els.previewOwnedBox.hidden = !alreadyOwned.length;
-    els.previewOwnedList.replaceChildren(...alreadyOwned.map(item => {
-        const entry = document.createElement('li');
-        entry.textContent = item.title;
-        return entry;
-    }));
-    els.previewWarningBox.style.display = description || alreadyOwned.length ? 'flex' : 'none';
+    els.previewOwnedMessage.hidden = collapsible;
+    els.previewOwnedToggle.hidden = !collapsible;
+    els.previewOwnedList.tabIndex = collapsible ? 0 : -1;
+    setPreviewDisclosure(els.previewOwnedToggle, els.previewOwnedList, !collapsible || keepExpanded);
+    const entries = els.previewOwnedList.children;
+    if (entries.length !== alreadyOwned.length || alreadyOwned.some((item, index) => item.title !== entries[index].textContent)) {
+        els.previewOwnedList.replaceChildren(...alreadyOwned.map(item => {
+            const entry = document.createElement('li');
+            entry.textContent = item.title;
+            return entry;
+        }));
+    }
 }
 
 const ACTIVATION_RECHECK_MS = 16_000;
@@ -2747,7 +2778,8 @@ function renderPreviewActivationState(data) {
     const status = countsAsOwned ? (countsAsOwned >= contentCount ? 'owned_all' : 'owned_partial')
         : canRedeem ? 'usable' : 'invalid';
     setActivationStatus(gId('previewActivationSession'), status);
-    renderPreviewDetails(currentContentData.detailedDesc, alreadyOwned);
+    renderPreviewDetails(currentContentData.detailedDesc);
+    renderPreviewOwnedContents(alreadyOwned);
 }
 
 async function refreshCodePreview() {
@@ -2799,13 +2831,15 @@ function showCodeContentPreview(data, code) {
     els.phasePreview.classList.add('is-code-preview');
     setPreviewHeading('modal_placeholder');
     els.previewLead.textContent = t.preview_desc;
-    els.previewDetails.tabIndex = 0;
+    setPreviewDisclosure(els.previewDetailToggle, els.previewWarningBox, false);
+    setPreviewDisclosure(els.previewOwnedToggle, els.previewOwnedList, false);
     els.previewCode.textContent = code;
     els.previewCodeBox.hidden = false;
     if (data.imageUrl) els.previewImage.src = data.imageUrl;
     else els.previewImage.removeAttribute('src');
     els.previewTitleUnderImg.textContent = currentContentData.message;
-    els.previewTitle.textContent = currentContentData.detailedTitle;
+    els.previewTitleText.textContent = currentContentData.detailedTitle;
+    els.previewDetailToggle.textContent = currentContentData.detailedTitle;
     els.modalCon.classList.add('is-wide');
     const newButton = els.btnPreviewRedeem.cloneNode(true);
     els.btnPreviewRedeem.parentNode.replaceChild(newButton, els.btnPreviewRedeem);
@@ -2818,7 +2852,8 @@ function showCodeContentPreview(data, code) {
         performAuth(code, 'redeem');
     });
     showCodeAuthPhase(els.phasePreview);
-    els.previewDetails.scrollTop = 0;
+    els.previewWarningBox.scrollTop = 0;
+    els.previewOwnedList.scrollTop = 0;
     previewCheckTimer = setInterval(refreshCodePreview, ACTIVATION_RECHECK_MS);
 }
 
@@ -2871,7 +2906,6 @@ function startCodeRedeemPresentation() {
         if (message.endsWith('…')) renderProcessingHeading(heading, message.slice(0, -1), '…');
         else heading.textContent = message;
         button.setAttribute('aria-label', message);
-        els.previewDetails.scrollTop = els.previewDetails.scrollHeight;
         stageStartedAt = performance.now();
     };
     phase.classList.add('is-code-redeeming');
