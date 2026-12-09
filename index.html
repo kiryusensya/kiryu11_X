@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="css/home-clock.css?v=20261103-clock-only-3">
 <link rel="stylesheet" href="css/index-upgrade8.css?v=20261027-next-unified-1">
 <link rel="stylesheet" href="/css/focus-light.css?v=20261105-mobile-surfaces-2">
-<link rel="stylesheet" href="css/code-redemption.css?v=20261209-activation-service">
+<link rel="stylesheet" href="css/code-redemption.css?v=20261209-activation-copy">
 <link rel="stylesheet" href="/css/page-surfaces.css?v=20261115">
 <link rel="stylesheet" href="css/sidebar-preferences.css?v=20261204-footer">
 </head>
@@ -407,10 +407,11 @@
 </div>
 <form class="phase-input-right" id="activationForm">
 <div class="phase-input-controls">
-<input autocomplete="off" enterkeyhint="go" class="code-field" id="activationCode" aria-label="アクティベーションコード" placeholder="アクティベーションコード" type="text"/>
+<input autocomplete="off" enterkeyhint="go" class="code-field" id="activationCode" aria-label="アクティベーションコード" aria-describedby="activationInputDesc" placeholder="アクティベーションコード" type="text"/>
 </div>
 <section class="activation-help" aria-labelledby="activationFormatsTitle" tabindex="0">
 <div id="codeInputError" role="alert" aria-atomic="true" hidden></div>
+<p id="activationInputDesc" data-translate="activation_intro">コンテンツを認証するために、アクティベーションコードを入力してください。</p>
 <div>
 <div class="activation-help-row">
 <h4 id="activationFormatsTitle" data-translate="redemption_formats">対応するコード形式</h4>
@@ -459,19 +460,19 @@
 <div class="preview-details" id="previewDetails" role="region" aria-labelledby="previewTitle">
 <p class="modal-label" data-translate="preview_desc" id="previewLead">続行すると以下のコンテンツを受け取ります:</p>
 <h3 class="modal-main-title" id="previewTitle"></h3>
+<div class="modal-grey-box" id="previewWarningBox">
+<p class="modal-box-text is-warning" id="previewWarningText"></p>
+<div class="modal-box-text code-preview-owned" id="previewOwnedBox" hidden>
+<p data-translate="preview_already_owned">このコードに含まれる以下のコンテンツを所有しているため、このコードは利用できません。</p>
+<ul id="previewOwnedList"></ul>
+</div>
+</div>
 <div class="activation-service" id="previewActivationService" hidden>
 <h4 data-translate="activation_service">アクティベーションサービス</h4>
 <dl>
 <div class="activation-help-row"><dt data-translate="activation_server">認証サーバー</dt><dd data-activation-connection data-translate="activation_unverified" aria-live="polite">未確認</dd></div>
 <div class="activation-help-row"><dt data-translate="activation_session">認証セッション</dt><dd id="previewActivationSession" aria-live="polite"></dd></div>
 </dl>
-</div>
-<div class="modal-grey-box" id="previewWarningBox">
-<p class="modal-box-text is-warning" id="previewWarningText"></p>
-<div class="modal-box-text code-preview-owned" id="previewOwnedBox" hidden>
-<p data-translate="preview_already_owned">以下の一部のコンテンツを所有しているため、このコードは利用できません</p>
-<ul id="previewOwnedList"></ul>
-</div>
 </div>
 </div>
 </div>
@@ -496,7 +497,6 @@
 <div class="modal-grey-box">
 <p class="modal-box-text" id="successMessageText"></p>
 <p class="modal-box-time" id="successTime"></p>
-</div>
 <div class="activation-service" id="successActivationService">
 <h4 data-translate="activation_service">アクティベーションサービス</h4>
 <dl>
@@ -511,6 +511,7 @@
 <li data-translate="activation_done">完了</li>
 </ol>
 </details>
+</div>
 </div>
 <div class="modal-btn-row" id="successBtnRow">
 <button class="btn-outline" data-translate="btn_close" id="btnSuccessClose" style="width: 100%; flex: none;">閉じる</button>
@@ -548,7 +549,7 @@
 
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261209-activation-service"></script>
+<script src="js/main.js?v=20261209-activation-copy"></script>
 <script src="js/edition-store.js?v=20261021-edition-store-1"></script>
 <script src="js/account-page.js?v=20261204-footer-controls"></script>
 <script src="js/index-upgrade8.js?v=20261204-footer-controls"></script>

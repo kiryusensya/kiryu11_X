@@ -42,12 +42,12 @@ const POINT_PURCHASE_TEXT = {
 
 
 const CODE_AUTH_TEXT = {
-    ja: { checking: 'アクティベーションコードを確認中', activationCode: 'アクティベーションコード', processing: '認証処理中', granting: 'アカウントに付与中', owned: '既に所有済み', network: '通信エラーが発生しました。時間をおいて再度お試しください。', success: '認証成功' },
-    en: { checking: 'Checking Activation Code', activationCode: 'Activation Code', processing: 'Processing Activation', granting: 'Adding to your account', owned: 'Already owned', network: 'A communication error occurred. Please try again later.', success: 'Activation successful' },
-    zh: { checking: '正在检查激活码', activationCode: '激活代码', processing: '正在处理激活', granting: '正在添加到账户', owned: '已拥有', network: '发生通信错误。请稍后重试。', success: '激活成功' },
-    'zh-TW': { checking: '正在檢查啟用碼', activationCode: '啟用代碼', processing: '正在處理啟用', granting: '正在加入帳戶', owned: '已擁有', network: '發生通訊錯誤。請稍後重試。', success: '啟用成功' },
-    ko: { checking: '활성화 코드 확인 중', activationCode: '활성화 코드', processing: '인증 처리 중', granting: '계정에 추가 중', owned: '이미 보유', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.', success: '인증 성공' },
-    ru: { checking: 'Проверка кода активации', activationCode: 'Код активации', processing: 'Обработка активации', granting: 'Добавление в аккаунт', owned: 'Уже в аккаунте', network: 'Ошибка связи. Повторите попытку позже.', success: 'Активация успешна' }
+    ja: { checking: 'アクティベーションコードを確認中', activationCode: 'アクティベーションコード', granting: 'アカウントに付与中', owned: '既に所有済み', network: '通信エラーが発生しました。時間をおいて再度お試しください。' },
+    en: { checking: 'Checking Activation Code', activationCode: 'Activation Code', granting: 'Adding to your account', owned: 'Already owned', network: 'A communication error occurred. Please try again later.' },
+    zh: { checking: '正在检查激活码', activationCode: '激活代码', granting: '正在添加到账户', owned: '已拥有', network: '发生通信错误。请稍后重试。' },
+    'zh-TW': { checking: '正在檢查啟用碼', activationCode: '啟用代碼', granting: '正在加入帳戶', owned: '已擁有', network: '發生通訊錯誤。請稍後重試。' },
+    ko: { checking: '활성화 코드 확인 중', activationCode: '활성화 코드', granting: '계정에 추가 중', owned: '이미 보유', network: '통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' },
+    ru: { checking: 'Проверка кода активации', activationCode: 'Код активации', granting: 'Добавление в аккаунт', owned: 'Уже в аккаунте', network: 'Ошибка связи. Повторите попытку позже.' }
 };
 
 const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、次のコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行","requiredFallback":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。"},"en":{"required":"You must own the following content to use this Add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry","requiredFallback":"You must own the main content to use this add-on."},"zh":{"required":"要使用此附加内容，必须拥有以下内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试","requiredFallback":"必须拥有主内容才能使用此附加内容。"},"zh-TW":{"required":"若要使用此附加內容，必須擁有以下內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試","requiredFallback":"必須擁有主內容才能使用此附加內容。"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 다음 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도","requiredFallback":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다."},"ru":{"required":"Для использования этого дополнения необходимо владеть следующим контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить","requiredFallback":"Для этого дополнения необходимо владеть основным контентом."}};
@@ -56,11 +56,11 @@ function parentRequirementLead(data){const copy=ADDON_TEXT[CURRENT_LANG]||ADDON_
 function parentRequirementMessage(data){const title=requiredParentTitle(data);return parentRequirementLead(data)+(title?'\n- '+title:'');}
 const BUNDLE_LABEL = {"ja": "同梱内容", "en": "Included add-ons", "zh": "包含的附加内容", "zh-TW": "內含附加內容", "ko": "포함된 추가 콘텐츠", "ru": "Включённые дополнения"};
 function bundleDescription(data,description){return [description,data.includedAddons?.length?`${BUNDLE_LABEL[CURRENT_LANG]||BUNDLE_LABEL.ja}:\n${data.includedAddons.map(item=>'• '+item.title).join('\n')}`:''].filter(Boolean).join('\n\n');}
-function renderProcessingHeading(label, prefix) {
+function renderProcessingHeading(label, prefix, ellipsis = '...') {
     const dots = document.createElement('span');
     dots.className = 'processing-dots';
     dots.setAttribute('aria-hidden', 'true');
-    dots.textContent = '...';
+    dots.textContent = ellipsis;
     label.replaceChildren(prefix, dots);
 }
 
@@ -312,7 +312,8 @@ function updateActivationInputDetails() {
         option.toggleAttribute('data-match', Number(option.dataset.length) === length);
         option.lastElementChild.textContent = t.activation_length.replace('%s', option.dataset.length);
     }
-    setActivationStatus(els.activationSessionState, codeAuthPending ? 'checking_code' : 'waiting');
+    const checkingStatus = mobileActivationLayout.matches ? 'checking_code_short' : 'checking_code';
+    setActivationStatus(els.activationSessionState, codeAuthPending ? checkingStatus : 'waiting');
 }
 
 function setActivationStatus(node, status) {
@@ -321,6 +322,7 @@ function setActivationStatus(node, status) {
     node.dataset.state = status;
     node.dataset.translate = key;
     if (node.textContent !== message) node.textContent = message;
+    return message;
 }
 
 function setActivationConnection(state) {
@@ -437,11 +439,16 @@ const TRANSLATIONS={
   activation_unavailable: "接続を確認できません",
   activation_waiting: "入力待機中",
   activation_checking_code: "アクティベーションコード確認中",
+  activation_checking_code_short: "コード確認中",
+  activation_intro: "コンテンツを認証するために、アクティベーションコードを入力してください。",
+  activation_processing: "認証処理中…",
   activation_usable: "アクティベーションコード使用可能",
   activation_invalid: "アクティベーションコード使用不可（使用済み、または無効）",
   activation_owned_partial: "一部のコンテンツが所有済み",
   activation_owned_all: "すべてのコンテンツが所有済み",
-  activation_validating: "ライセンス確認中",
+  activation_validating: "ライセンス確認中…",
+  activation_granting_progress: "アカウントへの付与処理中…",
+  activation_complete_title: "アクティベーション完了",
   activation_license_valid: "ライセンス有効",
   activation_granting: "アカウントへの付与",
   activation_finalizing: "最終確認",
@@ -455,7 +462,7 @@ const TRANSLATIONS={
   success_badge:"コードが認証されました。",
   preview_title: "コンテンツの確認",
   preview_desc: "続行すると、以下のコンテンツが有効化されます:",
-  preview_already_owned: "以下の一部のコンテンツを所有しているため、このコードは利用できません",
+  preview_already_owned: "このコードに含まれる以下のコンテンツを所有しているため、このコードは利用できません。",
   success_title_final: "認証成功!!",
   success_desc: "以下のコンテンツが有効化されました:",
   success_msg_box: "正常に処理されました。\nコンテンツを選択してダウンロードしてください。",
@@ -513,11 +520,16 @@ const TRANSLATIONS={
   activation_unavailable: "Could not verify connection",
   activation_waiting: "Waiting for input",
   activation_checking_code: "Checking activation code",
+  activation_checking_code_short: "Checking code",
+  activation_intro: "Enter your activation code to activate the content.",
+  activation_processing: "Processing Activation…",
   activation_usable: "Activation code available",
   activation_invalid: "Activation code unavailable (used or invalid)",
   activation_owned_partial: "Some content already owned",
   activation_owned_all: "All content already owned",
-  activation_validating: "Verifying license",
+  activation_validating: "Verifying License…",
+  activation_granting_progress: "Granting Entitlements to Your Account…",
+  activation_complete_title: "Activation Complete",
   activation_license_valid: "License valid",
   activation_granting: "Adding to your account",
   activation_finalizing: "Final verification",
@@ -531,7 +543,7 @@ const TRANSLATIONS={
   success_badge:"Activation Code Verified",
   preview_title: "Check Content Details",
   preview_desc: "If you continue, you will activate the following content:",
-  preview_already_owned: "This code can’t be redeemed because you already own some of its content.",
+  preview_already_owned: "This code can’t be redeemed because you already own the following content included in it.",
   success_title_final: "Activation Successful!!",
   success_desc: "The following content has been activated:",
   success_msg_box: "Processed successfully.\nPlease select and download your content.",
@@ -589,11 +601,16 @@ const TRANSLATIONS={
   activation_unavailable: "无法确认连接",
   activation_waiting: "等待输入",
   activation_checking_code: "正在检查激活码",
+  activation_checking_code_short: "正在检查代码",
+  activation_intro: "请输入激活码以激活内容。",
+  activation_processing: "正在处理激活…",
   activation_usable: "激活码可用",
   activation_invalid: "激活码不可用（已使用或无效）",
   activation_owned_partial: "已拥有部分内容",
   activation_owned_all: "已拥有全部内容",
-  activation_validating: "正在验证许可证",
+  activation_validating: "正在验证许可证…",
+  activation_granting_progress: "正在向你的账户授予使用权限…",
+  activation_complete_title: "激活完成",
   activation_license_valid: "许可证有效",
   activation_granting: "添加到账户",
   activation_finalizing: "最终确认",
@@ -607,7 +624,7 @@ const TRANSLATIONS={
   success_badge:"代码已检查",
   preview_title: "确认内容详情",
   preview_desc: "继续操作将激活以下内容:",
-  preview_already_owned: "你已拥有其中部分内容，因此无法使用此兑换码。",
+  preview_already_owned: "你已拥有此激活码包含的以下内容，因此无法使用此激活码。",
   success_title_final: "激活成功!!",
   success_desc: "以下内容激活成功:",
   success_msg_box: "处理成功。\n请选择并下载内容。",
@@ -665,11 +682,16 @@ const TRANSLATIONS={
   activation_unavailable: "無法確認連線",
   activation_waiting: "等待輸入",
   activation_checking_code: "正在檢查啟用代碼",
+  activation_checking_code_short: "正在檢查代碼",
+  activation_intro: "請輸入啟用代碼以啟用內容。",
+  activation_processing: "正在處理啟用…",
   activation_usable: "啟用代碼可用",
   activation_invalid: "啟用代碼無法使用（已使用或無效）",
   activation_owned_partial: "已擁有部分內容",
   activation_owned_all: "已擁有所有內容",
-  activation_validating: "正在驗證授權",
+  activation_validating: "正在驗證授權…",
+  activation_granting_progress: "正在將使用權限授予你的帳戶…",
+  activation_complete_title: "啟用完成",
   activation_license_valid: "授權有效",
   activation_granting: "加入帳戶",
   activation_finalizing: "最終確認",
@@ -683,7 +705,7 @@ const TRANSLATIONS={
   success_badge:"啟用代碼已檢查",
   preview_title: "查看內容",
   preview_desc: "如果您繼續，您將收到以下內容:",
-  preview_already_owned: "您已擁有其中部分內容，因此無法使用此兌換碼。",
+  preview_already_owned: "你已擁有此啟用代碼包含的以下內容，因此無法使用此啟用代碼。",
   success_title_final: "啟用成功!!",
   success_desc: "該代碼已啟用以下內容:",
   success_msg_box: "已成功處理。\n請選擇內容並下載",
@@ -741,11 +763,16 @@ const TRANSLATIONS={
   activation_unavailable: "연결을 확인할 수 없음",
   activation_waiting: "입력 대기 중",
   activation_checking_code: "활성화 코드 확인 중",
+  activation_checking_code_short: "코드 확인 중",
+  activation_intro: "콘텐츠를 활성화하려면 활성화 코드를 입력해 주세요.",
+  activation_processing: "활성화 처리 중…",
   activation_usable: "활성화 코드 사용 가능",
   activation_invalid: "활성화 코드 사용 불가(사용됨 또는 유효하지 않음)",
   activation_owned_partial: "일부 콘텐츠를 이미 보유함",
   activation_owned_all: "모든 콘텐츠를 이미 보유함",
-  activation_validating: "라이선스 확인 중",
+  activation_validating: "라이선스 확인 중…",
+  activation_granting_progress: "계정에 이용 권한 부여 중…",
+  activation_complete_title: "활성화 완료",
   activation_license_valid: "유효한 라이선스",
   activation_granting: "계정에 추가",
   activation_finalizing: "최종 확인",
@@ -759,7 +786,7 @@ const TRANSLATIONS={
   success_badge:"코드 인증됨",
   preview_title: "콘텐츠 확인",
   preview_desc: "계속하면 다음 콘텐츠를 받게됩니다:",
-  preview_already_owned: "일부 콘텐츠를 이미 보유하고 있어 이 코드를 사용할 수 없습니다.",
+  preview_already_owned: "이 코드에 포함된 다음 콘텐츠를 이미 보유하고 있어 코드를 사용할 수 없습니다.",
   success_title_final: "교환 완료!!",
   success_desc: "다음 콘텐츠가 활성화되었습니다:",
   success_msg_box: "정상적으로 처리되었습니다.\n콘텐츠를 선택하여 다운로드해 주세요.",
@@ -817,11 +844,16 @@ const TRANSLATIONS={
   activation_unavailable: "Не удалось проверить связь",
   activation_waiting: "Ожидание ввода",
   activation_checking_code: "Проверка кода активации",
+  activation_checking_code_short: "Проверка кода",
+  activation_intro: "Введите код активации, чтобы активировать контент.",
+  activation_processing: "Обработка активации…",
   activation_usable: "Код активации доступен",
   activation_invalid: "Код активации недоступен (использован или недействителен)",
   activation_owned_partial: "Часть контента уже приобретена",
   activation_owned_all: "Весь контент уже приобретён",
-  activation_validating: "Проверка лицензии",
+  activation_validating: "Проверка лицензии…",
+  activation_granting_progress: "Предоставление прав доступа вашему аккаунту…",
+  activation_complete_title: "Активация завершена",
   activation_license_valid: "Лицензия действительна",
   activation_granting: "Добавление в аккаунт",
   activation_finalizing: "Окончательная проверка",
@@ -835,7 +867,7 @@ const TRANSLATIONS={
   success_badge:"Подтверждено", 
   preview_title: "Проверить контент",
   preview_desc: "Вы получите следующее содержимое:",
-  preview_already_owned: "Этот код нельзя активировать, поскольку у вас уже есть часть контента.",
+  preview_already_owned: "Этот код нельзя активировать, поскольку у вас уже есть следующий контент, включённый в него.",
   success_title_final: "Успешно активировано!!",
   success_desc: "Если вы продолжите, вы получите следующий контент:",
   success_msg_box: "Успешно обработано.\nВыберите контент и загрузите.",
@@ -1297,6 +1329,7 @@ function setupEventListeners() {
   document.addEventListener('visibilitychange', refreshCodePreview);
   if(els.code) {
       setupActivationKeyboardLayout();
+      mobileActivationLayout.addEventListener('change', updateActivationInputDetails);
       setListener(els.code, 'beforeinput', event => {
           const field = els.code;
           const selected = field.value.slice(field.selectionStart, field.selectionEnd);
@@ -1485,6 +1518,14 @@ function setPreviewHeading(key) {
     }
 }
 
+function setSuccessHeading(key) {
+    const title = TRANSLATIONS[CURRENT_LANG][key];
+    for (const heading of els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title')) {
+        heading.dataset.translate = key;
+        heading.textContent = title;
+    }
+}
+
 function showPurchasePreview(item, price, options = {}) {
     if (pointPurchasePending || codeAuthPending) return;
     const t = TRANSLATIONS[CURRENT_LANG];
@@ -1640,16 +1681,14 @@ async function buyItemWithPoints(contentId, price) {
                 if(currentContentData.isAddon){els.successTitleUnderImg.textContent=currentContentData.title;els.successBundleName.textContent=currentContentData.title;els.successImage.src=currentContentData.imageUrl||boughtItem.imageUrl||'';}
                 
                 // タイトルや文言を購入完了用に上書き
-                const successTops = els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title');
-                successTops.forEach(el => el.textContent = t.success_buy_title || "購入完了");
+                setSuccessHeading('success_buy_title');
                 const label = els.phaseSuccess.querySelector('.modal-label');
                 if(label) label.textContent = t.success_buy_desc || "以下のコンテンツが正常に処理されました。";
                 els.successMessageText.innerHTML = t.success_msg_box.replace(/\n/g, '<br>');
                 
             } else {
                 // PC版：モーダルを更新しつつ、背景のHeroエリアも更新
-                const successTops = els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title');
-                successTops.forEach(el => el.textContent = t.success_buy_title || "購入完了");
+                setSuccessHeading('success_buy_title');
                 const label = els.phaseSuccess.querySelector('.modal-label');
                 if(label) label.textContent = t.success_buy_desc || "以下のコンテンツが正常に処理されました。";
                 
@@ -2057,8 +2096,7 @@ function resetAuthModal(){
   setPreviewHeading('preview_title');
   els.previewLead.textContent = t.preview_desc;
   
-  const successTops = els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title');
-  successTops.forEach(el => el.textContent = t.success_title_final);
+  setSuccessHeading('success_title_final');
   const successLabel = els.phaseSuccess.querySelector('.modal-label');
   if(successLabel) successLabel.textContent = t.success_desc;
   
@@ -2403,6 +2441,7 @@ function showMobileItemDetail(item, isNewRedeem = false, { codeRedeemed = false 
     if (codeRedeemed) {
         showCodeAuthPhase(els.phaseSuccess, { instant: true });
     } else {
+        setSuccessHeading('success_title_final');
         els.phaseSuccess.classList.remove('is-instant-success');
         els.phaseInput.style.display = 'none';
         els.phasePreview.style.display = 'none';
@@ -2610,7 +2649,7 @@ function clearCodeInputError() {
     els.codeInputError.hidden = true;
     els.codeInputError.textContent = '';
     els.code.removeAttribute('aria-invalid');
-    els.code.removeAttribute('aria-describedby');
+    els.code.setAttribute('aria-describedby', 'activationInputDesc');
 }
 
 function showCodeInputError(code, enteredCode, data = {}) {
@@ -2786,9 +2825,8 @@ function showCodeContentPreview(data, code) {
 function showCodeRedeemSuccess(data, code) {
     gId('activationReceipt').open = false;
     const t = TRANSLATIONS[CURRENT_LANG];
+    setSuccessHeading(data.isPointMode ? 'success_pt_title' : 'activation_complete_title');
     if (data.isPointMode) {
-        els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title')
-            .forEach(element => { element.textContent = t.success_pt_title || 'ポイントチャージ完了'; });
         const label = els.phaseSuccess.querySelector('.modal-label');
         if (label) label.textContent = (t.success_pt_msg || '追加されました。').replace('%s', data.message);
         els.successImage.src = currentContentData.imageUrl;
@@ -2821,37 +2859,38 @@ function showCodeRedeemSuccess(data, code) {
     showCodeAuthPhase(els.phaseSuccess, { instant: true });
 }
 
-function startCodeRedeemPresentation(text) {
+function startCodeRedeemPresentation() {
     const phase = els.phasePreview;
     const heading = phase.querySelector('.modal-title-top');
     const button = els.btnPreviewRedeem;
     const status = gId('previewActivationSession');
     let stageStartedAt = performance.now();
     const holdStage = () => new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + 480 - performance.now())));
-    setActivationStatus(status, 'validating');
-    els.previewDetails.scrollTop = 0;
+    const setStage = stage => {
+        const message = setActivationStatus(status, stage);
+        if (message.endsWith('…')) renderProcessingHeading(heading, message.slice(0, -1), '…');
+        else heading.textContent = message;
+        button.setAttribute('aria-label', message);
+        els.previewDetails.scrollTop = els.previewDetails.scrollHeight;
+        stageStartedAt = performance.now();
+    };
     phase.classList.add('is-code-redeeming');
     els.btnPreviewClose.disabled = true;
     heading.removeAttribute('data-translate');
     heading.setAttribute('tabindex', '-1');
-    heading.setAttribute('aria-live', 'polite');
-    renderProcessingHeading(heading, text.processing);
     button.removeAttribute('data-translate');
-    button.setAttribute('aria-label', text.processing);
+    setStage('processing');
     button.innerHTML = '<span class="loading-spinner" aria-hidden="true"></span>';
     heading.focus({ preventScroll: true });
 
     return {
         async advance(stage) {
             await holdStage();
-            setActivationStatus(status, stage);
-            stageStartedAt = performance.now();
+            setStage(stage);
         },
         async complete() {
             await holdStage();
-            setActivationStatus(status, 'done');
-            heading.textContent = text.success;
-            button.setAttribute('aria-label', text.success);
+            setStage('complete_title');
             button.innerHTML = '<svg class="code-redeem-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="m5 12 4 4L19 6"/></svg>';
             const animations = button.querySelector('path').getAnimations?.() ?? [];
             await Promise.allSettled(animations.map(animation => animation.finished));
@@ -2860,7 +2899,6 @@ function startCodeRedeemPresentation(text) {
         },
         finish() {
             phase.classList.remove('is-code-redeeming');
-            heading.removeAttribute('aria-live');
             heading.removeAttribute('tabindex');
             setPreviewHeading('modal_placeholder');
             els.btnPreviewRedeem.setAttribute('data-translate', 'btn_continue');
@@ -2912,7 +2950,7 @@ async function performAuth(code, mode = 'check') {
             updateActivationInputDetails();
         }
         presentation = mode === 'check' ? startCodeCheckPresentation(text)
-            : startCodeRedeemPresentation(text);
+            : startCodeRedeemPresentation();
         if (mode === 'check' && currentUser && els.activationServiceState.dataset.state !== 'connected') {
             const session = await checkActivationConnection();
             if (thisRequestId !== currentAuthRequestId) return;
@@ -2925,10 +2963,12 @@ async function performAuth(code, mode = 'check') {
                 return;
             }
         }
-        const data = await safeFetch({
+        const response = safeFetch({
             type: mode, userId: currentUser ? currentUser.userId : null,
             code: safeCode, lang: CURRENT_LANG, app_tier: 'enterprise', _t: Date.now()
         });
+        if (mode === 'redeem') await presentation.advance('validating');
+        const data = await response;
         if (thisRequestId !== currentAuthRequestId) return;
         if (!data.success) {
             if (mode === 'check' && data.message === 'Network error') setActivationConnection('unavailable');
@@ -2945,7 +2985,7 @@ async function performAuth(code, mode = 'check') {
         } else {
             // The redeem API has confirmed the grant; update local data before showing completion.
             setActivationConnection('connected');
-            await presentation.advance('granting');
+            await presentation.advance('granting_progress');
             if (data.isPointMode) {
                 if (currentUser && Number.isSafeInteger(Number(data.remainingPoints))) {
                     currentUser.points = Number(data.remainingPoints);
@@ -2956,7 +2996,6 @@ async function performAuth(code, mode = 'check') {
                 await saveUnlockedItemLocal(data, safeCode);
             }
             if (thisRequestId !== currentAuthRequestId) return;
-            await presentation.advance('finalizing');
             await presentation.complete();
             if (thisRequestId === currentAuthRequestId) showCodeRedeemSuccess(data, safeCode);
         }
