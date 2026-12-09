@@ -117,6 +117,11 @@ html[data-theme] #activationCode {
   overflow-wrap: anywhere;
 }
 
+.activation-service > h4,
+.activation-service .activation-help-row {
+  min-block-size: 1lh;
+}
+
 #previewActivationService { margin-block: 10px 0; }
 
 #successActivationService {
@@ -146,6 +151,10 @@ html[data-theme] #activationCode {
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
+  max-block-size: calc(3lh + 8px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
 }
 
 .activation-receipt-steps li::before {
@@ -192,8 +201,8 @@ html[data-theme] #activationCode {
   color: var(--activation-status-green);
 }
 
-:is([data-activation-connection][data-state="unavailable"], #previewActivationSession:is([data-state="invalid"], [data-state="owned_partial"], [data-state="owned_all"])) { color: #a01423; }
-[data-theme="dark"] :is([data-activation-connection][data-state="unavailable"], #previewActivationSession:is([data-state="invalid"], [data-state="owned_partial"], [data-state="owned_all"])) { color: #ff8a8a; }
+:is([data-activation-connection][data-state="unavailable"], #previewActivationSession:is([data-state="invalid"], [data-state="used"], [data-state="owned_partial"], [data-state="owned_all"])) { color: #a01423; }
+[data-theme="dark"] :is([data-activation-connection][data-state="unavailable"], #previewActivationSession:is([data-state="invalid"], [data-state="used"], [data-state="owned_partial"], [data-state="owned_all"])) { color: #ff8a8a; }
 .activation-service dl { margin-block-start: 4px; }
 .activation-service :is(dd, .activation-receipt-summary) { text-align: end; }
 .activation-service dt, #activationReceipt summary > :first-child { flex-shrink: 0; }
@@ -416,6 +425,7 @@ html[data-theme="dark"] #phase-preview.is-code-preview .preview-details {
   min-block-size: 0;
   padding: 0 !important;
   border: 0 !important;
+  border-radius: 0;
   margin: 0;
   background: transparent !important;
 }
@@ -450,6 +460,8 @@ html[data-theme="dark"] #phase-preview.is-code-preview .preview-details {
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+
+#previewDetailToggle { border-radius: 0; }
 
 .preview-disclosure::after {
   content: "";
@@ -816,10 +828,9 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   #phase-preview.is-code-preview .modal-body-flex { gap: 8px; }
   #phase-preview.is-code-preview .modal-right-col { gap: 6px; }
 
-  #phase-preview.is-code-preview:has(#previewOwnedBox:not([hidden])):has(.preview-disclosure[aria-expanded="true"]:not([hidden])) .modal-left-col {
+  #phase-preview.is-code-preview:has(#previewOwnedBox:not([hidden]) #previewOwnedList:not([hidden]) > li:nth-child(3)) .modal-left-col {
     display: none;
   }
 
   #previewOwnedToggle:not([hidden]) + #previewOwnedList { max-block-size: 4em; }
-  #previewActivationService { margin-block-start: 6px; padding-block-start: 6px; }
 }
