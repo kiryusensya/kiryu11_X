@@ -2823,7 +2823,7 @@ function setPreviewDisclosure(button, panel, expanded) {
 function renderPreviewDetails(description) {
     const isCodePreview = els.phasePreview.classList.contains('is-code-preview');
     const isPurchasePreview = els.phasePreview.classList.contains('is-point-purchase-preview');
-    const canExpand = Boolean(description) && (mobileActivationLayout.matches ? isPurchasePreview : isCodePreview);
+    const canExpand = Boolean(description) && (isCodePreview || (isPurchasePreview && mobileActivationLayout.matches));
     const collapsed = canExpand && els.previewDetailToggle.getAttribute('aria-expanded') !== 'true';
     if (els.previewWarningText.textContent !== description) els.previewWarningText.textContent = description;
     els.previewWarningText.hidden = !description || (isPurchasePreview && collapsed);
@@ -2941,8 +2941,9 @@ function showCodeContentPreview(data, code) {
     if (data.imageUrl) els.previewImage.src = data.imageUrl;
     else els.previewImage.removeAttribute('src');
     els.previewTitleUnderImg.textContent = currentContentData.message;
-    els.previewTitleText.textContent = currentContentData.detailedTitle;
-    els.previewDetailToggle.textContent = currentContentData.detailedTitle;
+    const previewTitle = data.bundleLabel || currentContentData.detailedTitle;
+    els.previewTitleText.textContent = previewTitle;
+    els.previewDetailToggle.textContent = previewTitle;
     els.modalCon.classList.add('is-wide');
     const newButton = els.btnPreviewRedeem.cloneNode(true);
     els.btnPreviewRedeem.parentNode.replaceChild(newButton, els.btnPreviewRedeem);
