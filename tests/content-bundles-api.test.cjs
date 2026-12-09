@@ -36,6 +36,11 @@ const assert=require('node:assert/strict'),{createBundleHarness}=require('./help
   assert.deepEqual(result.preview.alreadyOwnedContents,check.alreadyOwnedContents);
   assert.equal(h.rpcCalls.length,0);
   assert.equal(h.tables.codes.find(c=>c.id==='deluxe')['USED?'],false);
+  h.tables.histories=[];
+  h.own('deluxe-second');
+  const full=(await h.request({type:'check',code})).body;
+  assert.equal(full.canRedeem,false);
+  assert.deepEqual(full.alreadyOwnedContents.map(item=>item.contentId),[10,5]);
  });
  await check('ownership acquired after preview blocks redemption and leaves the code unused',async h=>{
   const code='DLUX-DLUX-DLUX';
