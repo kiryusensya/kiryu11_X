@@ -1031,6 +1031,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   .has-activation-keyboard #phase-input { padding: 12px 16px; }
   .has-activation-keyboard .redemption-ticket-header { margin-block-end: 10px; }
   .has-activation-keyboard :is(#activationInputDesc, .redemption-ticket-stub, #modalCloseBtn) { display: none; }
+  .has-activation-keyboard #phase-input .activation-service { display: none; }
 }
 
 @media (max-width: 768px) and (max-height: 480px), (pointer: coarse) and (max-height: 480px) {
