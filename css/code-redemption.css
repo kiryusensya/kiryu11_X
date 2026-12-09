@@ -958,8 +958,12 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   #phase-input .activation-help { flex: 0 1 auto; }
   .activation-input-actions { margin: auto 0 0; }
 
+  .activation-code-count { display: none; }
+
+  #activationFormatsTitle { flex: 1; }
+
   #activationFormatsTitle > span {
-    display: inline-block;
+    display: block;
     padding: 6px 14px 6px 9px;
     background: #145eae;
     color: #fff;
