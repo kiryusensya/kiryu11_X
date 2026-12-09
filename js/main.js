@@ -32,12 +32,12 @@ const PROCESSING_STAGE_MS = 900;
 let pointPurchasePending = false;
 let codeAuthPending = false;
 const POINT_PURCHASE_TEXT = {
-    ja: { balanceChecking: '最新の残高を確認しています…', balanceLabel: '保有ポイント', balanceError: '最新のポイント残高を確認できませんでした。時間をおいて再度お試しください。', title: '購入処理中', fetching: 'ポイント取得中', consuming: 'ポイント消費中', finalizing: '最終処理中', complete: '完了', failed: '失敗', error: '処理結果を確認できませんでした。利用履歴を確認してください。', success: '購入成功' },
-    en: { balanceChecking: 'Checking your latest balance…', balanceLabel: 'Points balance', balanceError: 'Unable to check your latest points balance. Please try again later.', title: 'Processing purchase', fetching: 'Fetching points', consuming: 'Spending points', finalizing: 'Finalizing', complete: 'Complete', failed: 'Failed', error: 'Unable to confirm the result. Please check your activity history.', success: 'Purchase successful' },
-    zh: { balanceChecking: '正在查询最新余额…', balanceLabel: '持有积分', balanceError: '无法查询最新积分余额。请稍后重试。', title: '正在处理购买', fetching: '正在获取积分', consuming: '正在扣除积分', finalizing: '正在完成处理', complete: '完成', failed: '失败', error: '无法确认处理结果。请查看使用记录。', success: '购买成功' },
-    'zh-TW': { balanceChecking: '正在查詢最新餘額…', balanceLabel: '持有積分', balanceError: '無法查詢最新積分餘額。請稍後重試。', title: '正在處理購買', fetching: '正在取得積分', consuming: '正在扣除積分', finalizing: '正在完成處理', complete: '完成', failed: '失敗', error: '無法確認處理結果。請查看使用紀錄。', success: '購買成功' },
-    ko: { balanceChecking: '최신 잔액을 확인하고 있습니다…', balanceLabel: '보유 포인트', balanceError: '최신 포인트 잔액을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.', title: '구매 처리 중', fetching: '포인트 조회 중', consuming: '포인트 사용 중', finalizing: '최종 처리 중', complete: '완료', failed: '실패', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.', success: '구매 성공' },
-    ru: { balanceChecking: 'Проверяем актуальный баланс…', balanceLabel: 'Баланс баллов', balanceError: 'Не удалось проверить актуальный баланс баллов. Повторите попытку позже.', title: 'Обработка покупки', fetching: 'Проверка баллов', consuming: 'Списание баллов', finalizing: 'Завершение обработки', complete: 'Завершено', failed: 'Ошибка', error: 'Не удалось подтвердить результат. Проверьте историю использования.', success: 'Покупка успешна' }
+    ja: { balanceChecking: '最新の残高を確認しています…', balanceLabel: '保有ポイント', balanceError: '最新のポイント残高を確認できませんでした。時間をおいて再度お試しください。', title: '購入処理中', fetching: 'ポイント取得中', consuming: 'ポイント消費中', granting: 'アカウント付与中', complete: '完了', failed: '失敗', error: '処理結果を確認できませんでした。利用履歴を確認してください。' },
+    en: { balanceChecking: 'Checking your latest balance…', balanceLabel: 'Points balance', balanceError: 'Unable to check your latest points balance. Please try again later.', title: 'Processing purchase', fetching: 'Fetching points', consuming: 'Spending points', granting: 'Granting entitlements', complete: 'Complete', failed: 'Failed', error: 'Unable to confirm the result. Please check your activity history.' },
+    zh: { balanceChecking: '正在查询最新余额…', balanceLabel: '持有积分', balanceError: '无法查询最新积分余额。请稍后重试。', title: '正在处理购买', fetching: '正在获取积分', consuming: '正在扣除积分', granting: '正在向账户授予权限', complete: '完成', failed: '失败', error: '无法确认处理结果。请查看使用记录。' },
+    'zh-TW': { balanceChecking: '正在查詢最新餘額…', balanceLabel: '持有積分', balanceError: '無法查詢最新積分餘額。請稍後重試。', title: '正在處理購買', fetching: '正在取得積分', consuming: '正在扣除積分', granting: '正在將使用權限授予帳戶', complete: '完成', failed: '失敗', error: '無法確認處理結果。請查看使用紀錄。' },
+    ko: { balanceChecking: '최신 잔액을 확인하고 있습니다…', balanceLabel: '보유 포인트', balanceError: '최신 포인트 잔액을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.', title: '구매 처리 중', fetching: '포인트 조회 중', consuming: '포인트 사용 중', granting: '계정에 이용 권한 부여 중', complete: '완료', failed: '실패', error: '처리 결과를 확인할 수 없습니다. 이용 내역을 확인해 주세요.' },
+    ru: { balanceChecking: 'Проверяем актуальный баланс…', balanceLabel: 'Баланс баллов', balanceError: 'Не удалось проверить актуальный баланс баллов. Повторите попытку позже.', title: 'Обработка покупки', fetching: 'Проверка баллов', consuming: 'Списание баллов', granting: 'Предоставление прав доступа', complete: 'Завершено', failed: 'Ошибка', error: 'Не удалось подтвердить результат. Проверьте историю использования.' }
 };
 
 
@@ -69,30 +69,19 @@ function startProcessingStages(label, prefix, renderState) {
 
     let step = 0;
     let stageStartedAt;
-    let state = '';
     const hold = (duration = PROCESSING_STAGE_MS) =>
         new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + duration - performance.now())));
-    const setState = next => {
-        state = next;
-        renderState(step, state);
-    };
-    const start = (text, nextState = '') => {
+    const start = (text, state = '') => {
         step += 1;
         stageStartedAt = performance.now();
-        setState(nextState);
+        renderState(step, state, text);
     };
     return {
-        get step() { return step; },
         start,
         hold,
         async advance(text, nextState = '') {
             await hold();
             start(text, nextState);
-        },
-        async markError() {
-            if (state === 'error') return;
-            await hold(PROCESSING_STAGE_MS / 2);
-            setState('error');
         }
     };
 }
@@ -106,13 +95,15 @@ function startPointPurchasePresentation(price) {
     const container = els.modalCon;
     const text = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
     const previousSize = { width: container.style.width, height: container.style.height, transition: container.style.transition };
+    const fullScreen = mobileActivationLayout.matches;
     const size = { width: container.offsetWidth, height: container.offsetHeight };
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inertElements = [];
     const title = gId('purchaseProcessingTitle');
-    const stages = startProcessingStages(title.querySelector('.purchase-processing-label'), text.title, (step, state) => {
+    const stages = startProcessingStages(title.querySelector('.purchase-processing-label'), text.title, (step, state, stage) => {
         panel.dataset.step = step;
         panel.dataset.state = state;
+        gId('purchaseProcessingSession').textContent = stage;
     });
     const preventKeys = event => {
         if (['Escape', 'Esc', 'Tab'].includes(event.key)) {
@@ -126,6 +117,7 @@ function startPointPurchasePresentation(price) {
         easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both'
     });
     stages.start(text.fetching);
+    setActivationStatus(gId('purchaseProcessingConnection'), 'connected');
     const image = gId('purchaseProcessingImage');
     image.src = els.previewImage.currentSrc || els.previewImage.src;
     const itemTitle = currentContentData.title || '';
@@ -141,8 +133,10 @@ function startPointPurchasePresentation(price) {
     panel.style.setProperty('--purchase-actions-width', `${actionsRect.width / sheetRect.width * 100}%`);
     panel.style.setProperty('--purchase-actions-height', `${actionsRect.height / sheetRect.height * 100}%`);
     // Keep the confirmation sheet itself, including its measured width and height.
-    container.style.width = `min(${size.width}px, 90vw)`;
-    container.style.height = `min(${size.height}px, 85dvh)`;
+    if (!fullScreen) {
+        container.style.width = `min(${size.width}px, 90vw)`;
+        container.style.height = `min(${size.height}px, 85dvh)`;
+    }
     container.classList.add('is-purchasing');
     container.scrollTop = 0;
     panel.hidden = false;
@@ -175,19 +169,21 @@ function startPointPurchasePresentation(price) {
                 container.style.width = previousSize.width;
                 container.style.height = previousSize.height;
                 const to = { width: container.offsetWidth, height: container.offsetHeight };
-                container.style.width = `${from.width}px`;
-                container.style.height = `${from.height}px`;
                 const result = [els.phaseSuccess, els.phaseError, els.phasePreview, els.phaseInput]
                     .find(element => element.style.display !== 'none');
-                resize = animate(container, [
-                    { width: `${from.width}px`, height: `${from.height}px` },
-                    { width: `${to.width}px`, height: `${to.height}px` }
-                ], 340);
+                if (!fullScreen) {
+                    container.style.width = `${from.width}px`;
+                    container.style.height = `${from.height}px`;
+                    resize = animate(container, [
+                        { width: `${from.width}px`, height: `${from.height}px` },
+                        { width: `${to.width}px`, height: `${to.height}px` }
+                    ], 340);
+                }
                 if (result) reveal = animate(result, [
                     { opacity: 0, transform: 'translateY(12px)' },
                     { opacity: 1, transform: 'translateY(0)' }
                 ], 340);
-                await Promise.all([resize.finished, reveal?.finished]);
+                await Promise.all([resize?.finished, reveal?.finished]);
             } finally {
                 panel.hidden = true;
                 container.classList.remove('is-purchasing');
@@ -437,6 +433,7 @@ const TRANSLATIONS={
   activation_count: "入力文字数",
   activation_length: "%s桁",
   activation_service: "アクティベーションサービス",
+  purchase_service: "購入サービス",
   activation_server: "認証サーバー",
   activation_session: "認証セッション",
   activation_unverified: "未確認",
@@ -523,6 +520,7 @@ const TRANSLATIONS={
   activation_count: "Characters entered",
   activation_length: "%s characters",
   activation_service: "Activation Service",
+  purchase_service: "Purchase Service",
   activation_server: "Activation Server",
   activation_session: "Activation Session",
   activation_unverified: "Unverified",
@@ -609,6 +607,7 @@ const TRANSLATIONS={
   activation_count: "已输入字符数",
   activation_length: "%s 个字符",
   activation_service: "激活服务",
+  purchase_service: "购买服务",
   activation_server: "激活服务器",
   activation_session: "激活会话",
   activation_unverified: "未确认",
@@ -695,6 +694,7 @@ const TRANSLATIONS={
   activation_count: "已輸入字元數",
   activation_length: "%s 個字元",
   activation_service: "啟用服務",
+  purchase_service: "購買服務",
   activation_server: "啟用伺服器",
   activation_session: "啟用工作階段",
   activation_unverified: "未確認",
@@ -781,6 +781,7 @@ const TRANSLATIONS={
   activation_count: "입력한 문자 수",
   activation_length: "%s자",
   activation_service: "활성화 서비스",
+  purchase_service: "구매 서비스",
   activation_server: "활성화 서버",
   activation_session: "활성화 세션",
   activation_unverified: "미확인",
@@ -867,6 +868,7 @@ const TRANSLATIONS={
   activation_count: "Введено символов",
   activation_length: "%s симв.",
   activation_service: "Сервис активации",
+  purchase_service: "Сервис покупок",
   activation_server: "Сервер активации",
   activation_session: "Сессия активации",
   activation_unverified: "Не проверено",
@@ -1349,6 +1351,12 @@ function setupEventListeners() {
   }
 
   setListener(els.closeAuth, 'click', closeAuthModal);
+  document.addEventListener('keydown', event => {
+      if ((event.key === 'Escape' || event.key === 'Esc') && (codeAuthPending || pointPurchasePending) && els.authModal.classList.contains('active')) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+      }
+  }, true);
   for (const [button, panel] of [[els.previewDetailToggle, els.previewWarningBox], [els.previewOwnedToggle, els.previewOwnedList]]) {
       setListener(button, 'click', () => setPreviewDisclosure(button, panel, panel.hidden));
   }
@@ -1575,10 +1583,22 @@ function setSuccessHeading(key) {
     }
 }
 
+async function fetchPurchaseBalance(userId) {
+    const account = await safeFetch({ type: 'get_account_details', lang: CURRENT_LANG, _t: Date.now() }, AbortSignal.timeout?.(8000));
+    const points = Number(account?.points);
+    return account?.success && String(account.userId) === String(userId) && account.points != null &&
+        String(account.points).trim() !== '' && Number.isSafeInteger(points) && points >= 0 ? points : null;
+}
+
 function showPurchasePreview(item, price, options = {}) {
     if (pointPurchasePending || codeAuthPending) return;
     const t = TRANSLATIONS[CURRENT_LANG];
     currentAuthRequestId++;
+    const requestId = currentAuthRequestId;
+    const userId = currentUser?.userId;
+    const itemPrice = Number(String(price).replace(/[,\s]/g, ''));
+    const processingText = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
+    stopCodePreviewChecks();
     currentContentData = { ...item };
     purchaseBackProduct = options.backProduct || null;
     els.btnPreviewClose.removeAttribute('data-translate');
@@ -1595,7 +1615,8 @@ function showPurchasePreview(item, price, options = {}) {
     const ptDesc = (t.preview_buy_desc || "以下のコンテンツを %s pt で購入します:").replace('%s', price);
     
     els.phasePreview.classList.remove('is-code-preview');
-    els.phaseSuccess.classList.remove('is-instant-success');
+    els.phasePreview.classList.add('is-point-purchase-preview');
+    els.phaseSuccess.classList.remove('is-instant-success', 'is-purchase-success');
     setPreviewHeading('preview_buy_title');
     els.previewLead.textContent = ptDesc;
     els.previewLead.hidden = false;
@@ -1608,31 +1629,50 @@ function showPurchasePreview(item, price, options = {}) {
     els.previewCodeBox.hidden = true;
     els.previewOwnedBox.hidden = true;
     gId('previewActivationService').hidden = true;
+    gId('purchasePreviewService').hidden = false;
+    const connection = gId('purchasePreviewConnection');
+    const balance = gId('purchasePreviewBalance');
+    const insufficient = gId('purchasePreviewBalanceError');
+    setActivationStatus(connection, 'checking');
+    balance.textContent = processingText.balanceChecking;
+    insufficient.hidden = true;
     renderPreviewDetails(description);
     
-    els.btnPreviewRedeem.disabled = false;
-    els.btnPreviewRedeem.innerHTML = t.btn_buy_confirm || "購入確定";
+    els.btnPreviewRedeem.disabled = true;
+    els.btnPreviewRedeem.dataset.translate = 'btn_buy_confirm';
+    els.btnPreviewRedeem.textContent = t.btn_buy_confirm;
     
     const newBtn = els.btnPreviewRedeem.cloneNode(true);
     els.btnPreviewRedeem.parentNode.replaceChild(newBtn, els.btnPreviewRedeem);
     els.btnPreviewRedeem = newBtn;
     
-    els.btnPreviewRedeem.addEventListener('click', (e) => { 
-        e.preventDefault();
-        
-        const itemPrice = parseInt(String(price).replace(/[^0-9]/g, ''), 10) || 0;
-        buyItemWithPoints(item.code, itemPrice);
+    newBtn.addEventListener('click', () => {
+        if (!newBtn.disabled) void buyItemWithPoints(item.code, itemPrice);
     });
     
     els.phasePreview.style.display = 'flex';
     els.previewTitle.setAttribute('tabindex','-1');
     els.previewTitle.focus({preventScroll:true});
     setTimeout(() => els.phasePreview.style.opacity = '1', 50);
+    void fetchPurchaseBalance(userId).then(points => {
+        if (currentAuthRequestId !== requestId || currentUser?.userId !== userId || !els.authModal.classList.contains('active')) return;
+        if (points === null) {
+            setActivationStatus(connection, 'unavailable');
+            balance.textContent = processingText.balanceError;
+            return;
+        }
+        setActivationStatus(connection, 'connected');
+        balance.textContent = `${points.toLocaleString(CURRENT_LANG)} pt`;
+        insufficient.hidden = !(points < itemPrice);
+        newBtn.disabled = !(Number.isSafeInteger(itemPrice) && itemPrice >= 0 && points >= itemPrice);
+    });
 }
   
 async function buyItemWithPoints(contentId, price) {
     if (pointPurchasePending || codeAuthPending || !currentUser) return;
     pointPurchasePending = true;
+    els.closeAuth.disabled = true;
+    els.btnPreviewClose.disabled = true;
     const thisRequestId = currentAuthRequestId;
     const t = TRANSLATIONS[CURRENT_LANG];
     const processingText = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
@@ -1642,18 +1682,8 @@ async function buyItemWithPoints(contentId, price) {
         gId('purchaseProcessingBalance').textContent = `${processingText.balanceLabel}: ${points.toLocaleString(CURRENT_LANG)} pt`;
     };
     let presentation;
-    const showFailure = async (reason, alreadyOwned = false) => {
-        if (!presentation || presentation.step === 4) return;
-        if (presentation.step === 1) await presentation.advance(processingText.consuming);
-        if (presentation.step === 2) {
-            if (alreadyOwned) {
-                await presentation.advance(codeText.granting);
-            } else {
-                await presentation.markError();
-                await presentation.advance(processingText.finalizing, 'error');
-            }
-        }
-        await presentation.markError();
+    const showFailure = async reason => {
+        if (!presentation) return;
         await presentation.advance(processingResult(processingText.failed, reason), 'error');
         await presentation.hold();
     };
@@ -1664,27 +1694,26 @@ async function buyItemWithPoints(contentId, price) {
     
     try {
         presentation = startPointPurchasePresentation(price);
-        const account = await safeFetch({ type: 'get_account_details', lang: CURRENT_LANG, _t: Date.now() });
+        const userPts = await fetchPurchaseBalance(purchaseUserId);
         if (thisRequestId !== currentAuthRequestId || !currentUser ||
             String(currentUser.userId) !== String(purchaseUserId)) return;
-        const userPts = Number(account?.points);
-        if (!account?.success || String(account.userId) !== String(purchaseUserId) ||
-            account.points == null || String(account.points).trim() === '' ||
-            !Number.isSafeInteger(userPts) || userPts < 0) {
+        if (userPts === null) {
+            setActivationStatus(gId('purchaseProcessingConnection'), 'unavailable');
             throw new Error('Purchase balance unavailable');
         }
+        setActivationStatus(gId('purchaseProcessingConnection'), 'connected');
         currentUser.points = userPts;
         updateAccountUI();
         showLatestBalance(userPts);
         window.dispatchEvent(new CustomEvent('points-balance-refreshed', {
             detail: { userId: purchaseUserId, points: userPts }
         }));
-        await presentation.advance(processingText.consuming);
         if (userPts < price) {
             await showFailure(t.error_points_title);
             if (thisRequestId === currentAuthRequestId) showPurchaseError(userPts, price);
             return;
         }
+        await presentation.advance(processingText.consuming);
         const data = await safeFetch({
             type: 'purchase',
             userId: currentUser.userId,
@@ -1702,13 +1731,13 @@ async function buyItemWithPoints(contentId, price) {
                 if (thisRequestId === currentAuthRequestId) showPurchaseError(null, price);
                 return;
             }
-            await showFailure(alreadyOwned ? codeText.owned : undefined, alreadyOwned);
+            await showFailure(alreadyOwned ? codeText.owned : undefined);
             if (alreadyOwned && currentUser?.userId === purchaseUserId) await fetchUserHistory();
             if (thisRequestId !== currentAuthRequestId) return;
         }
 
         if (data.success) {
-            await presentation.advance(codeText.granting);
+            await presentation.advance(processingText.granting);
             currentUser.points = data.remainingPoints;
             updateAccountUI();
             showLatestBalance(Number(data.remainingPoints));
@@ -1716,7 +1745,7 @@ async function buyItemWithPoints(contentId, price) {
             // ★サーバーから最新の履歴を取得（今買ったアイテムが history[0] に入ります）
             await fetchUserHistory(); 
 
-            await presentation.advance(processingResult(processingText.complete, processingText.success), 'success');
+            await presentation.advance(processingText.complete, 'success');
             await presentation.hold();
             if (thisRequestId !== currentAuthRequestId) return;
             window.dispatchEvent(new CustomEvent('points-purchase-complete', {
@@ -1762,6 +1791,7 @@ async function buyItemWithPoints(contentId, price) {
                     updateHeroView(parent||currentUser.history[0], true); 
                 }
             }
+            els.phaseSuccess.classList.add('is-purchase-success');
             refreshContentIcons();
         } else {
             let specificErrorCode = data.requiresParent ? 'PARENT_CONTENT_REQUIRED' : generateErrorCode();
@@ -1810,6 +1840,8 @@ async function buyItemWithPoints(contentId, price) {
     } finally {
         try { await presentation?.finish(); } catch (error) { console.error('Purchase transition failed:', error); }
         pointPurchasePending = false;
+        els.closeAuth.disabled = false;
+        els.btnPreviewClose.disabled = false;
         els.btnPreviewRedeem.disabled = false;
         els.btnPreviewRedeem.textContent = t.btn_buy_confirm || "購入確定";
         if (els.phaseSuccess.style.display !== 'none') els.btnSuccessClose.focus();
@@ -2142,7 +2174,7 @@ function resetAuthModal(){
   els.btnErrorClose.style.width = "100%";
 
   const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja;
-  els.phasePreview.classList.remove('is-code-preview');
+  els.phasePreview.classList.remove('is-code-preview', 'is-point-purchase-preview');
   setPreviewHeading('preview_title');
   els.previewLead.textContent = t.preview_desc;
   
@@ -2481,6 +2513,7 @@ function renderManageModal(item, providedItems) {
     window.manageModalTimer = setInterval(updateManageTimers, 1000);
 }
 function showMobileItemDetail(item, isNewRedeem = false, { codeRedeemed = false } = {}) {
+    els.phaseSuccess.classList.remove('is-purchase-success');
     if (modalDownloadTimer) {
         clearInterval(modalDownloadTimer);
         modalDownloadTimer = null;
@@ -2653,9 +2686,11 @@ function startCodeCheckPresentation(text) {
                     container.style.transition = 'none';
                     const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340;
                     const timing = { duration, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' };
-                    resize = container.animate([{ width: `${from.width}px`, height: `${from.height}px` }, { width: `${container.offsetWidth}px`, height: `${container.offsetHeight}px` }], timing);
+                    if (!mobileActivationLayout.matches) {
+                        resize = container.animate([{ width: `${from.width}px`, height: `${from.height}px` }, { width: `${container.offsetWidth}px`, height: `${container.offsetHeight}px` }], timing);
+                    }
                     reveal = els.phasePreview.animate([{ opacity: 0 }, { opacity: 1 }], timing);
-                    await Promise.all([resize.finished, reveal.finished]);
+                    await Promise.all([resize?.finished, reveal.finished]);
                 }
             } finally {
                 resize?.cancel();
@@ -2687,6 +2722,7 @@ function getCodeAuthErrorCode(data) {
 }
 
 function showCodeAuthPhase(phase, { instant = false } = {}) {
+    els.phaseSuccess.classList.remove('is-purchase-success');
     els.phaseSuccess.classList.toggle('is-instant-success', instant && phase === els.phaseSuccess);
     [els.phaseInput, els.phasePreview, els.phaseSuccess, els.phaseError].forEach(element => {
         element.style.display = element === phase ? 'flex' : 'none';
@@ -2872,6 +2908,8 @@ function showCodeContentPreview(data, code) {
         downloadLabel: data.downloadLabel
     };
     els.phasePreview.classList.add('is-code-preview');
+    els.phasePreview.classList.remove('is-point-purchase-preview');
+    gId('purchasePreviewService').hidden = true;
     setPreviewHeading('modal_placeholder');
     els.previewLead.textContent = t.preview_desc;
     setPreviewDisclosure(els.previewDetailToggle, els.previewWarningBox, false);
@@ -2887,6 +2925,7 @@ function showCodeContentPreview(data, code) {
     const newButton = els.btnPreviewRedeem.cloneNode(true);
     els.btnPreviewRedeem.parentNode.replaceChild(newButton, els.btnPreviewRedeem);
     els.btnPreviewRedeem = newButton;
+    newButton.dataset.translate = 'btn_continue';
     setActivationConnection('connected');
     renderPreviewActivationState(data);
     newButton.textContent = t.btn_continue;
@@ -2990,6 +3029,7 @@ async function performAuth(code, mode = 'check') {
         return;
     }
     codeAuthPending = true;
+    els.closeAuth.disabled = true;
     if (mode === 'redeem') stopCodePreviewChecks();
     const t = TRANSLATIONS[CURRENT_LANG];
     const text = CODE_AUTH_TEXT[CURRENT_LANG] || CODE_AUTH_TEXT.ja;
@@ -3082,6 +3122,7 @@ async function performAuth(code, mode = 'check') {
         try { await presentation?.finish(); }
         catch (error) { console.error('Auth transition failed:', error); }
         codeAuthPending = false;
+        els.closeAuth.disabled = false;
         els.code.disabled = false;
         updateActivationInputDetails();
         els.confirm.textContent = t.modal_btn_auth;
