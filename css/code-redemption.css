@@ -150,10 +150,16 @@ html[data-theme] #activationCode {
 
 #previewActivationService { margin-block: 10px 0; }
 
-#purchasePreviewService { margin: 0 0 12px; flex: none; }
+#phase-preview.is-point-purchase-preview #previewWarningBox {
+  background: var(--activation-panel-background) !important;
+  justify-content: flex-start;
+}
+
+#purchasePreviewService { margin-block: 10px 0; flex: none; }
+#previewWarningText[hidden] + #purchasePreviewService { margin: 0; border-block-start: 0; padding-block-start: 0; }
 #purchaseProcessingService { margin-block-start: 16px; }
-#purchasePreviewBalanceError { margin-block-start: 4px; color: #a01423; }
-[data-theme="dark"] #purchasePreviewBalanceError { color: #ff8a8a; }
+#purchasePreviewBalance[data-state="insufficient"] { color: #a01423; }
+[data-theme="dark"] #purchasePreviewBalance[data-state="insufficient"] { color: #ff8a8a; }
 
 :is(#purchasePreviewConnection, #purchaseProcessingConnection)[data-state="connected"] {
   color: var(--activation-status-green);
