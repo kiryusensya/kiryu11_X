@@ -83,6 +83,11 @@ html[data-theme] #activationCode {
   margin-block-start: 12px;
 }
 
+#btnConfirm {
+  background: var(--primary);
+  color: #fff;
+}
+
 #btnConfirm:disabled:not(:has(.loading-spinner)) {
   background: #d1d1d1;
   color: #5e5e5e;
@@ -101,6 +106,8 @@ html[data-theme] #activationCode {
 
 :is(.activation-help, .activation-service) h4 { font-size: inherit; }
 
+.activation-help #activationInputDesc { margin-block-end: 10px; }
+
 .activation-service {
   margin-block-start: 10px;
   padding-block-start: 9px;
@@ -110,11 +117,17 @@ html[data-theme] #activationCode {
   overflow-wrap: anywhere;
 }
 
-:is(#previewActivationService, #successActivationService) {
-  margin-block: 6px 10px;
+#previewActivationService { margin-block: 12px 0; }
+
+#successActivationService {
+  flex: none;
+  margin-block: auto 0;
 }
 
-#successActivationService { flex: none; }
+#phase-success.is-instant-success .modal-grey-box {
+  justify-content: flex-start;
+  row-gap: 10px;
+}
 
 #phase-success:not(.is-instant-success) #successActivationService { display: none; }
 
@@ -175,7 +188,7 @@ html[data-theme] #activationCode {
   border-color: var(--activation-green);
 }
 
-:is([data-activation-connection][data-state="connected"], #previewActivationSession:is([data-state="usable"], [data-state="done"]), .activation-receipt-summary) {
+:is([data-activation-connection][data-state="connected"], #previewActivationSession:is([data-state="usable"], [data-state="complete_title"]), .activation-receipt-summary) {
   color: var(--activation-status-green);
 }
 
@@ -483,10 +496,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     overflow-y: auto;
   }
 
-  #phase-success.is-instant-success .modal-grey-box {
-    justify-content: safe center;
-  }
-
   #phase-success.is-instant-success :is(.modal-thumb-title, .modal-btn-row) {
     flex: none;
   }
@@ -669,7 +678,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   .activation-input-actions { display: contents; }
 
   #btnConfirm { grid-area: 1 / 2; }
-  #btnConfirm:not(:disabled) { background: var(--primary); color: #fff; }
 
   #btnInputClose { grid-column: 1 / -1; }
 
