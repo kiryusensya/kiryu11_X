@@ -1632,10 +1632,9 @@ function showPurchasePreview(item, price, options = {}) {
     gId('purchasePreviewService').hidden = false;
     const connection = gId('purchasePreviewConnection');
     const balance = gId('purchasePreviewBalance');
-    const insufficient = gId('purchasePreviewBalanceError');
     setActivationStatus(connection, 'checking');
     balance.textContent = processingText.balanceChecking;
-    insufficient.hidden = true;
+    delete balance.dataset.state;
     renderPreviewDetails(description);
     
     els.btnPreviewRedeem.disabled = true;
@@ -1662,8 +1661,11 @@ function showPurchasePreview(item, price, options = {}) {
             return;
         }
         setActivationStatus(connection, 'connected');
-        balance.textContent = `${points.toLocaleString(CURRENT_LANG)} pt`;
-        insufficient.hidden = !(points < itemPrice);
+        const shortfall = itemPrice - points;
+        balance.dataset.state = shortfall > 0 ? 'insufficient' : 'available';
+        balance.textContent = shortfall > 0
+            ? `${t.error_points_title}(${shortfall.toLocaleString(CURRENT_LANG)}pt)`
+            : `${points.toLocaleString(CURRENT_LANG)} pt`;
         newBtn.disabled = !(Number.isSafeInteger(itemPrice) && itemPrice >= 0 && points >= itemPrice);
     });
 }
@@ -2139,12 +2141,19 @@ function hideAuthModal() {
   purchaseBackProduct = null;
   els.previewCode.textContent = '';
   els.authModal.classList.remove('active');
+  resetActivationInput();
   els.modalCon.classList.remove('has-activation-keyboard');
   setTimeout(() => {
     if (els.authModal.classList.contains('active')) return;
     els.modalCon.classList.remove('is-wide', 'is-input-wide', 'is-auth-loading');
     els.phaseInput.inert = false;
   }, 500);
+}
+
+function resetActivationInput() {
+  clearCodeInputError();
+  els.code.value = '';
+  updateActivationInputDetails();
 }
 
 function resetAuthModal(){
@@ -2160,8 +2169,7 @@ function resetAuthModal(){
   els.phaseError.style.display = 'none'; els.phaseError.style.opacity = '0';
   els.modalCon.classList.remove('is-wide');
 
-  clearCodeInputError();
-  els.code.value = '';
+  resetActivationInput();
   els.code.disabled = false;
   els.confirm.textContent=TRANSLATIONS[CURRENT_LANG].modal_btn_auth;
   setActivationConnection('unverified');
@@ -2805,12 +2813,14 @@ function setPreviewDisclosure(button, panel, expanded) {
 
 function renderPreviewDetails(description) {
     const isCodePreview = els.phasePreview.classList.contains('is-code-preview');
+    const isPurchasePreview = els.phasePreview.classList.contains('is-point-purchase-preview');
     const canExpand = isCodePreview && !mobileActivationLayout.matches && Boolean(description);
     if (els.previewWarningText.textContent !== description) els.previewWarningText.textContent = description;
+    els.previewWarningText.hidden = !description;
     els.previewTitleText.hidden = canExpand;
     els.previewDetailToggle.hidden = !canExpand;
     els.previewWarningBox.tabIndex = isCodePreview && description ? 0 : -1;
-    els.previewWarningBox.hidden = !description || (canExpand && els.previewDetailToggle.getAttribute('aria-expanded') !== 'true');
+    els.previewWarningBox.hidden = !isPurchasePreview && (!description || (canExpand && els.previewDetailToggle.getAttribute('aria-expanded') !== 'true'));
 }
 
 const MAX_INLINE_OWNED_CONTENTS = 3;
