@@ -329,6 +329,7 @@ function setActivationConnection(state) {
 
 function setupActivationKeyboardLayout() {
     const viewport = window.visualViewport;
+    const touchLayout = window.matchMedia('(pointer: coarse)');
     let restingHeight = window.innerHeight;
     let layoutWidth = window.innerWidth;
     const update = () => {
@@ -338,8 +339,9 @@ function setupActivationKeyboardLayout() {
             restingHeight = window.innerHeight;
         }
         const visibleHeight = height * (viewport?.scale ?? 1);
+        const layoutHeight = touchLayout.matches ? Math.max(window.innerHeight, restingHeight) : window.innerHeight;
         const keyboardOpen = mobileActivationLayout.matches && els.authModal.classList.contains('active') &&
-            Math.max(window.innerHeight, restingHeight) - visibleHeight > 120;
+            layoutHeight - visibleHeight > 120;
         els.modalCon.classList.toggle('has-activation-keyboard', keyboardOpen);
         if (keyboardOpen) {
             els.modalCon.style.setProperty('--activation-viewport-height', `${height}px`);
