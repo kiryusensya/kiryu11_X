@@ -2,7 +2,7 @@
  'use strict';
  const TEXT={
   ja:{title:'エディションを選択',standard:'通常版',deluxe:'デラックス版',back:'戻る',loading:'購入できるエディションを確認しています…',unavailable:'購入できるエディションがありません。',error:'情報を取得できませんでした。',retry:'再試行',included:'同梱内容'},
-  en:{title:'Choose an edition',standard:'Standard Edition',deluxe:'Deluxe Edition',back:'Back',loading:'Checking available editions…',unavailable:'No editions are available to purchase.',error:'Unable to load the editions.',retry:'Retry',included:'Included add-ons'},
+  en:{title:'Choose an edition',standard:'Standard Edition',deluxe:'Deluxe Edition',back:'BACK',loading:'Checking available editions…',unavailable:'No editions are available to purchase.',error:'Unable to load the editions.',retry:'Retry',included:'Included add-ons'},
   zh:{title:'选择版本',standard:'标准版',deluxe:'豪华版',back:'返回',loading:'正在检查可购买的版本…',unavailable:'暂无可购买的版本。',error:'无法获取版本信息。',retry:'重试',included:'包含的附加内容'},
   'zh-TW':{title:'選擇版本',standard:'標準版',deluxe:'豪華版',back:'返回',loading:'正在確認可購買的版本…',unavailable:'目前沒有可購買的版本。',error:'無法取得版本資訊。',retry:'重試',included:'內含附加內容'},
   ko:{title:'에디션 선택',standard:'일반판',deluxe:'디럭스 에디션',back:'뒤로',loading:'구매 가능한 에디션 확인 중…',unavailable:'구매 가능한 에디션이 없습니다.',error:'에디션 정보를 불러올 수 없습니다.',retry:'다시 시도',included:'포함된 추가 콘텐츠'},
