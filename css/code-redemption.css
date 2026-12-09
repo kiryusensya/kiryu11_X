@@ -117,7 +117,7 @@ html[data-theme] #activationCode {
   overflow-wrap: anywhere;
 }
 
-#previewActivationService { margin-block: 12px 0; }
+#previewActivationService { margin-block: 10px 0; }
 
 #successActivationService {
   flex: none;
@@ -381,17 +381,14 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
 }
 
 #phase-preview.is-code-preview .preview-details {
-  display: block;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   flex: 1;
   min-block-size: 0;
   padding: 12px 14px;
   border-radius: 16px;
   background: var(--activation-panel-background);
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, currentColor 55%, transparent) transparent;
+  overflow: hidden;
   overflow-wrap: anywhere;
 }
 
@@ -405,16 +402,73 @@ html[data-theme="dark"] #phase-preview.is-code-preview .preview-details {
 }
 
 #phase-preview.is-code-preview .preview-details .modal-main-title {
+  grid-row: 2;
   margin: 0 0 6px;
   font-size: 18px;
   white-space: normal;
 }
 
+#phase-preview.is-code-preview #previewLead { grid-row: 1; }
+
 #phase-preview.is-code-preview #previewWarningBox {
+  grid-row: 3;
+  display: block;
+  min-block-size: 0;
   padding: 0 !important;
   border: 0 !important;
   margin: 0;
   background: transparent !important;
+}
+
+#previewWarningBox[hidden],
+#phase-preview.is-code-preview #previewWarningBox[hidden],
+.preview-disclosure[hidden] { display: none; }
+
+#phase-preview.is-code-preview #previewOwnedBox { grid-row: 4; }
+#phase-preview.is-code-preview #previewActivationService { grid-row: 5; }
+
+#phase-preview.is-code-preview #previewWarningBox,
+#previewOwnedToggle:not([hidden]) + #previewOwnedList {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 55%, transparent) transparent;
+}
+
+#previewOwnedToggle:not([hidden]) + #previewOwnedList {
+  max-block-size: min(5em, 12dvh);
+}
+
+.preview-disclosure {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.preview-disclosure::after {
+  content: "";
+  display: inline-block;
+  inline-size: .4em;
+  block-size: .4em;
+  margin-inline: .5em .2em;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-.15em) rotate(45deg);
+}
+
+.preview-disclosure[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+}
+
+.preview-disclosure:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 #phase-preview.is-code-preview .modal-btn-row {
@@ -439,7 +493,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   margin: 0;
 }
 
-#previewOwnedBox > p {
+#previewOwnedBox > :is(p, button) {
   color: var(--code-preview-warning);
 }
 
@@ -447,10 +501,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   margin-block-start: 6px;
   padding-inline-start: 1.3em;
   list-style-type: "- ";
-}
-
-#previewWarningText:not([hidden]) + .code-preview-owned {
-  margin-block-start: 12px;
 }
 
 #btnPreviewRedeem:disabled {
@@ -572,6 +622,11 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   #phase-preview.is-code-preview .modal-left-col {
     inline-size: 100%;
     block-size: min(220px, 34%);
+  }
+
+  #phase-preview.is-code-preview:has(#previewOwnedBox:not([hidden])) .modal-left-col {
+    block-size: clamp(0px, calc(100dvh - 515px), 150px);
+    overflow: hidden;
   }
 
   #phase-preview.is-code-preview .modal-right-col {
@@ -754,4 +809,17 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   }
 
   .has-activation-keyboard :is(#btnConfirm, #btnInputClose) { grid-area: auto; }
+}
+
+@media (max-width: 768px) and (max-height: 620px) {
+  #phase-preview.is-code-preview .preview-details { padding: 8px 10px; }
+  #phase-preview.is-code-preview .modal-body-flex { gap: 8px; }
+  #phase-preview.is-code-preview .modal-right-col { gap: 6px; }
+
+  #phase-preview.is-code-preview:has(#previewOwnedBox:not([hidden])):has(.preview-disclosure[aria-expanded="true"]:not([hidden])) .modal-left-col {
+    display: none;
+  }
+
+  #previewOwnedToggle:not([hidden]) + #previewOwnedList { max-block-size: 4em; }
+  #previewActivationService { margin-block-start: 6px; padding-block-start: 6px; }
 }
