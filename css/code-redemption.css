@@ -43,8 +43,6 @@ html[data-theme] #activationCode {
 }
 
 .redemption-ticket-header,
-.phase-input-sub-mobile,
-.redemption-ticket-formats,
 .redemption-ticket-stub {
   display: none;
 }
@@ -77,6 +75,14 @@ html[data-theme] #activationCode {
   display: none;
 }
 
+.activation-input-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  gap: clamp(10px, 3vw, 36px);
+  flex: none;
+  margin-block-start: 12px;
+}
+
 #btnConfirm:disabled:not(:has(.loading-spinner)) {
   background: #d1d1d1;
   color: #5e5e5e;
@@ -89,21 +95,50 @@ html[data-theme] #activationCode {
   color: #c9c9c9;
 }
 
-.activation-help :is(h3, h4, p, ul, dl, dd) {
+:is(.activation-help, .activation-service) :is(h4, p, ul, dl, dd) {
   margin: 0;
 }
 
-.activation-help h3 {
-  margin-block-end: 4px;
-  font-size: 15px;
-}
+:is(.activation-help, .activation-service) h4 { font-size: inherit; }
 
-.activation-help h4 { font-size: inherit; }
-
-.activation-help-section {
+.activation-service {
   margin-block-start: 10px;
   padding-block-start: 9px;
-  border-block-start: 1px solid var(--activation-help-rule);
+  border-block-start: 1px solid var(--activation-help-rule, color-mix(in srgb, currentColor 18%, transparent));
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+:is(#previewActivationService, #successActivationService) {
+  margin-block: 6px 10px;
+}
+
+#successActivationService { flex: none; }
+
+#phase-success:not(.is-instant-success) #successActivationService { display: none; }
+
+.activation-receipt-summary::after {
+  content: "▾";
+  margin-inline-start: 5px;
+}
+
+#activationReceipt[open] .activation-receipt-summary::after { content: "▴"; }
+#activationReceipt summary { cursor: pointer; }
+#activationReceipt summary::-webkit-details-marker { display: none; }
+
+.activation-receipt-steps {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activation-receipt-steps li::before {
+  content: "✓";
+  color: var(--activation-status-green);
+  margin-inline-end: 8px;
 }
 
 .activation-help-row,
@@ -140,16 +175,15 @@ html[data-theme] #activationCode {
   border-color: var(--activation-green);
 }
 
-#activationServiceState[data-state="connected"] {
+:is([data-activation-connection][data-state="connected"], #previewActivationSession:is([data-state="usable"], [data-state="done"]), .activation-receipt-summary) {
   color: var(--activation-status-green);
 }
 
-#activationFormatStatus { margin-block-start: 3px; }
-
-#activationServiceState[data-state="unavailable"] { color: #a01423; }
-[data-theme="dark"] #activationServiceState[data-state="unavailable"] { color: #ff8a8a; }
-.activation-help dl { margin-block-start: 4px; }
-.activation-help dd { text-align: end; }
+:is([data-activation-connection][data-state="unavailable"], #previewActivationSession:is([data-state="invalid"], [data-state="owned_partial"], [data-state="owned_all"])) { color: #a01423; }
+[data-theme="dark"] :is([data-activation-connection][data-state="unavailable"], #previewActivationSession:is([data-state="invalid"], [data-state="owned_partial"], [data-state="owned_all"])) { color: #ff8a8a; }
+.activation-service dl { margin-block-start: 4px; }
+.activation-service :is(dd, .activation-receipt-summary) { text-align: end; }
+.activation-service dt, #activationReceipt summary > :first-child { flex-shrink: 0; }
 
 .processing-dots {
   display: inline-block;
@@ -417,6 +451,14 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
 }
 
 @media (min-width: 769px) {
+  #phase-preview.is-code-preview .modal-btn-row {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  }
+
+  #phase-input .phase-input-controls { margin-block-end: 12px; }
+
+  html[data-theme="light"] #btnInputClose { background: #fff; }
+
   #modalContainer:has(> #phase-preview.is-code-preview[style*="display: flex"]) {
     max-inline-size: 980px;
   }
@@ -473,7 +515,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     --redemption-surface: #10141c;
     --redemption-sheen: rgba(86, 156, 255, .13);
     --redemption-ink: #f6f9ff;
-    --redemption-muted: #c2cede;
     --redemption-accent: #75b9ff;
     --redemption-stub: #dbe9fb;
   }
@@ -482,7 +523,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     --redemption-surface: #f7faff;
     --redemption-sheen: rgba(86, 156, 255, .12);
     --redemption-ink: #142438;
-    --redemption-muted: #52637a;
     --redemption-accent: #145eae;
     --redemption-stub: #e1edfb;
   }
@@ -613,24 +653,27 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     text-align: left;
   }
 
-  #phase-input .phase-input-sub-mobile {
-    display: block;
-    color: var(--redemption-muted);
-    line-height: 1.6;
-    text-align: left;
-  }
-
   #phase-input .phase-input-right {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(76px, 26%);
+    gap: 12px 4px;
     width: 100%;
     min-width: 0;
   }
 
   .modal-sheet.is-input-wide #phase-input .phase-input-controls {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(76px, 26%);
-    gap: 4px;
-    margin-top: 16px;
+    margin: 0;
+    grid-area: 1 / 1;
   }
+
+  .activation-input-actions { display: contents; }
+
+  #btnConfirm { grid-area: 1 / 2; }
+  #btnConfirm:not(:disabled) { background: var(--primary); color: #fff; }
+
+  #btnInputClose { grid-column: 1 / -1; }
+
+  #phase-input .activation-help { grid-area: 2 / 1 / auto / -1; }
 
   #phase-input :is(#activationCode, #btnConfirm) {
     box-sizing: border-box;
@@ -644,60 +687,11 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     text-overflow: ellipsis;
   }
 
-  #phase-input .activation-help,
-  #phase-input .activation-help > :not(#codeInputError),
-  #phase-input:has(#codeInputError:not([hidden])) :is(.phase-input-sub-mobile, .redemption-ticket-formats) {
-    display: none;
-  }
-
   #phase-input .activation-help:has(> #codeInputError:not([hidden])) {
-    display: block;
-    margin: 12px 0 16px;
     padding: 16px;
     border: 1px solid rgba(128, 128, 128, .1);
     border-radius: 12px;
     background: rgba(128, 128, 128, .05);
-  }
-
-  .redemption-ticket-formats {
-    display: block;
-  }
-
-  .redemption-ticket-formats h3 {
-    display: flex;
-    align-items: center;
-    margin: 0 0 8px;
-    font-size: 13px;
-  }
-
-  .redemption-ticket-formats h3 span {
-    padding: 6px 16px 6px 12px;
-    color: #fff;
-    background: #145eae;
-    clip-path: polygon(12px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-  }
-
-  .redemption-ticket-formats h3::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--redemption-accent);
-  }
-
-  .redemption-ticket-formats ul {
-    margin: 0 0 18px;
-    padding-inline-start: 20px;
-    font-size: 13px;
-    line-height: 1.8;
-  }
-
-  .redemption-ticket-formats li::marker {
-    color: var(--redemption-accent);
-  }
-
-  .redemption-ticket-formats code {
-    font-family: "HarmonyOS Sans", sans-serif;
-    overflow-wrap: anywhere;
   }
 
   .redemption-ticket-stub {
@@ -705,7 +699,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     grid-template-columns: auto minmax(0, 1fr) minmax(24px, 10%);
     align-items: center;
     gap: 8px;
-    margin: auto -16px 0;
+    margin: 16px -16px 0;
     padding: 11px 16px;
     border-top: 1px dashed #6595c8;
     background: var(--redemption-stub);
@@ -727,4 +721,29 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     height: 21px;
     background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 8px, currentColor 8px 11px, transparent 11px 13px);
   }
+
+  html[data-theme] #authModal .modal-sheet.is-input-wide:not(.is-wide).has-activation-keyboard {
+    margin-block-start: calc(var(--activation-viewport-top, 0px) + 8px);
+    max-block-size: calc(var(--activation-viewport-height, 100dvh) - 16px);
+  }
+
+  .has-activation-keyboard #phase-input {
+    max-block-size: calc(var(--activation-viewport-height, 100dvh) - 16px);
+    padding: 16px;
+  }
+
+  .has-activation-keyboard :is(.redemption-ticket-header, .redemption-ticket-stub) { display: none; }
+  .has-activation-keyboard :is(.phase-input-body, .phase-input-right) { min-block-size: 0; }
+
+  #phase-input:where(.has-activation-keyboard *) .phase-input-right {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .has-activation-keyboard .activation-input-actions {
+    display: grid;
+    margin: 0;
+  }
+
+  .has-activation-keyboard :is(#btnConfirm, #btnInputClose) { grid-area: auto; }
 }

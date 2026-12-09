@@ -287,7 +287,7 @@ const formatDisplayCode = (code) => {
 
 const MAX_ACTIVATION_CODE_LENGTH = 25;
 const ACTIVATION_CODE_GROUP_SIZES = new Map([[12, 4], [16, 4], [MAX_ACTIVATION_CODE_LENGTH, 5]]);
-const desktopActivationGuide = window.matchMedia('(min-width: 769px)');
+const mobileActivationLayout = window.matchMedia('(max-width: 768px)');
 const normalizeActivationCode = value => (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function formatCodeInput(value) {
@@ -304,10 +304,7 @@ function updateActivationInputDetails() {
     const length = normalizeActivationCode(els.code.value).length;
     const formatMatches = ACTIVATION_CODE_GROUP_SIZES.has(length);
     els.confirm.disabled = codeAuthPending || !formatMatches;
-    if (els.codeInputError.hidden) {
-        els.code.setAttribute('aria-describedby', desktopActivationGuide.matches ? 'activationInputDesc' : 'activationMobileDesc');
-    }
-    if (!desktopActivationGuide.matches) return;
+    gId('btnInputClose').disabled = codeAuthPending;
 
     const t = TRANSLATIONS[CURRENT_LANG];
     els.activationCodeCount.textContent = length;
@@ -315,16 +312,44 @@ function updateActivationInputDetails() {
         option.toggleAttribute('data-match', Number(option.dataset.length) === length);
         option.lastElementChild.textContent = t.activation_length.replace('%s', option.dataset.length);
     }
-    const formatMessage = formatMatches ? t.activation_format_match : t.activation_format_hint;
-    if (els.activationFormatStatus.textContent !== formatMessage) els.activationFormatStatus.textContent = formatMessage;
-    const connectionMessage = t['activation_' + els.activationServiceState.dataset.state];
-    if (els.activationServiceState.textContent !== connectionMessage) els.activationServiceState.textContent = connectionMessage;
-    els.activationSessionState.textContent = codeAuthPending ? t.activation_checking_code : t.activation_waiting;
+    setActivationStatus(els.activationSessionState, codeAuthPending ? 'checking_code' : 'waiting');
+}
+
+function setActivationStatus(node, status) {
+    const key = `activation_${status}`;
+    const message = TRANSLATIONS[CURRENT_LANG][key];
+    node.dataset.state = status;
+    node.dataset.translate = key;
+    if (node.textContent !== message) node.textContent = message;
 }
 
 function setActivationConnection(state) {
-    els.activationServiceState.dataset.state = state;
-    updateActivationInputDetails();
+    els.authModal.querySelectorAll('[data-activation-connection]').forEach(node => setActivationStatus(node, state));
+}
+
+function setupActivationKeyboardLayout() {
+    const viewport = window.visualViewport;
+    let restingHeight = window.innerHeight;
+    let layoutWidth = window.innerWidth;
+    const update = () => {
+        const height = viewport?.height ?? window.innerHeight;
+        if (layoutWidth !== window.innerWidth || (!els.modalCon.classList.contains('has-activation-keyboard') && document.activeElement !== els.code)) {
+            layoutWidth = window.innerWidth;
+            restingHeight = window.innerHeight;
+        }
+        const visibleHeight = height * (viewport?.scale ?? 1);
+        const keyboardOpen = mobileActivationLayout.matches && els.authModal.classList.contains('active') &&
+            Math.max(window.innerHeight, restingHeight) - visibleHeight > 120;
+        els.modalCon.classList.toggle('has-activation-keyboard', keyboardOpen);
+        if (keyboardOpen) {
+            els.modalCon.style.setProperty('--activation-viewport-height', `${height}px`);
+            els.modalCon.style.setProperty('--activation-viewport-top', `${viewport?.offsetTop ?? 0}px`);
+        }
+    };
+    window.addEventListener('resize', update);
+    viewport?.addEventListener('resize', update);
+    viewport?.addEventListener('scroll', update);
+    els.code.addEventListener('focus', update);
 }
 
 async function checkActivationConnection() {
@@ -399,12 +424,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"アクセス権限とリソースの管理。コードを入力してコンテンツを解除してください。",
   card1_title:"ホーム", tab_store:"ストア", card3_title:"サポート",
   redemption_badge:"コード引き換え", redemption_formats:"対応するコード形式",
-  activation_intro: "コンテンツを認証するために、アクティベーションコードを入力してください。",
-  activation_help_title: "コンテンツのアクティベーション",
   activation_count: "入力文字数",
   activation_length: "%s桁",
-  activation_format_hint: "コードの有効性は「確認」で照合します。",
-  activation_format_match: "コード形式が一致しました。コードの有効性は「確認」で照合します。",
   activation_service: "アクティベーションサービス",
   activation_server: "認証サーバー",
   activation_session: "認証セッション",
@@ -414,6 +435,16 @@ const TRANSLATIONS={
   activation_unavailable: "接続を確認できません",
   activation_waiting: "入力待機中",
   activation_checking_code: "アクティベーションコード確認中",
+  activation_usable: "アクティベーションコード使用可能",
+  activation_invalid: "アクティベーションコード使用不可（使用済み、または無効）",
+  activation_owned_partial: "一部のコンテンツが所有済み",
+  activation_owned_all: "すべてのコンテンツが所有済み",
+  activation_validating: "ライセンス確認中",
+  activation_license_valid: "ライセンス有効",
+  activation_granting: "アカウントへの付与",
+  activation_finalizing: "最終確認",
+  activation_done: "完了",
+  activation_completed: "認証完了",
   home_loading: "読み込み中",
   modal_title:"認証する",modal_placeholder:"アクティベーションコード",modal_btn_auth:"確認",
   msg_verifying:"確認中",msg_success_btn:"成功",
@@ -469,12 +500,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"Manage your access and resources. Redeem your code to unlock exclusive content.",
   card1_title:"Home", tab_store:"Store", card3_title:"Support",
   redemption_badge:"Redeem Code", redemption_formats:"Supported Code Formats",
-  activation_intro: "Enter your activation code to activate the content.",
-  activation_help_title: "Activate Content",
   activation_count: "Characters entered",
   activation_length: "%s characters",
-  activation_format_hint: "Select Check to verify whether the code is valid.",
-  activation_format_match: "The format matches. Select Check to verify the code.",
   activation_service: "Activation Service",
   activation_server: "Activation Server",
   activation_session: "Activation Session",
@@ -484,6 +511,16 @@ const TRANSLATIONS={
   activation_unavailable: "Could not verify connection",
   activation_waiting: "Waiting for input",
   activation_checking_code: "Checking activation code",
+  activation_usable: "Activation code available",
+  activation_invalid: "Activation code unavailable (used or invalid)",
+  activation_owned_partial: "Some content already owned",
+  activation_owned_all: "All content already owned",
+  activation_validating: "Verifying license",
+  activation_license_valid: "License valid",
+  activation_granting: "Adding to your account",
+  activation_finalizing: "Final verification",
+  activation_done: "Complete",
+  activation_completed: "Activation complete",
   home_loading: "Loading",
   modal_title:"Activation Code",modal_placeholder:"Activation Code",modal_btn_auth:"CHECK",
   msg_verifying:"Checking",msg_success_btn:"Success",
@@ -539,12 +576,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"管理您的访问权限和资源。兑換产品代码以解锁独家内容。", 
   card1_title:"首页", tab_store:"商店", card3_title:"支持", 
   redemption_badge:"兑换代码", redemption_formats:"支持的代码格式",
-  activation_intro: "请输入激活码以激活内容。",
-  activation_help_title: "内容激活",
   activation_count: "已输入字符数",
   activation_length: "%s 个字符",
-  activation_format_hint: "选择“确认”以验证代码是否有效。",
-  activation_format_match: "代码格式匹配。请选择“确认”以验证代码。",
   activation_service: "激活服务",
   activation_server: "激活服务器",
   activation_session: "激活会话",
@@ -554,6 +587,16 @@ const TRANSLATIONS={
   activation_unavailable: "无法确认连接",
   activation_waiting: "等待输入",
   activation_checking_code: "正在检查激活码",
+  activation_usable: "激活码可用",
+  activation_invalid: "激活码不可用（已使用或无效）",
+  activation_owned_partial: "已拥有部分内容",
+  activation_owned_all: "已拥有全部内容",
+  activation_validating: "正在验证许可证",
+  activation_license_valid: "许可证有效",
+  activation_granting: "添加到账户",
+  activation_finalizing: "最终确认",
+  activation_done: "完成",
+  activation_completed: "激活完成",
   home_loading: "正在加载",
   modal_title:"激活代码",modal_placeholder:"激活代码",modal_btn_auth:"检查",
   msg_verifying:"正在检查",msg_success_btn:"成功", 
@@ -609,12 +652,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"管理您的存取權限與資源。啟用產品代碼以解鎖獨家內容。", 
   card1_title:"首頁", tab_store:"商店", card3_title:"支援", 
   redemption_badge:"兌換代碼", redemption_formats:"支援的代碼格式",
-  activation_intro: "請輸入啟用代碼以啟用內容。",
-  activation_help_title: "內容啟用",
   activation_count: "已輸入字元數",
   activation_length: "%s 個字元",
-  activation_format_hint: "選擇「確認」以驗證代碼是否有效。",
-  activation_format_match: "代碼格式相符。請選擇「確認」以驗證代碼。",
   activation_service: "啟用服務",
   activation_server: "啟用伺服器",
   activation_session: "啟用工作階段",
@@ -624,6 +663,16 @@ const TRANSLATIONS={
   activation_unavailable: "無法確認連線",
   activation_waiting: "等待輸入",
   activation_checking_code: "正在檢查啟用代碼",
+  activation_usable: "啟用代碼可用",
+  activation_invalid: "啟用代碼無法使用（已使用或無效）",
+  activation_owned_partial: "已擁有部分內容",
+  activation_owned_all: "已擁有所有內容",
+  activation_validating: "正在驗證授權",
+  activation_license_valid: "授權有效",
+  activation_granting: "加入帳戶",
+  activation_finalizing: "最終確認",
+  activation_done: "完成",
+  activation_completed: "啟用完成",
   home_loading: "正在載入",
   modal_title:"啟用代碼",modal_placeholder:"啟用代碼",modal_btn_auth:"檢查",
   msg_verifying:"正在檢查",msg_success_btn:"成功", 
@@ -679,12 +728,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"액세스 권한 및 리소스 관리. 제품 코드를 사용하여 콘텐츠 잠금을 해제하세요.", 
   card1_title:"홈", tab_store:"상점", card3_title:"지원", 
   redemption_badge:"코드 교환", redemption_formats:"지원하는 코드 형식",
-  activation_intro: "콘텐츠를 활성화하려면 활성화 코드를 입력해 주세요.",
-  activation_help_title: "콘텐츠 활성화",
   activation_count: "입력한 문자 수",
   activation_length: "%s자",
-  activation_format_hint: "코드의 유효성은 확인을 눌러 검사합니다.",
-  activation_format_match: "코드 형식이 일치합니다. 코드의 유효성은 확인을 눌러 검사합니다.",
   activation_service: "활성화 서비스",
   activation_server: "활성화 서버",
   activation_session: "활성화 세션",
@@ -694,6 +739,16 @@ const TRANSLATIONS={
   activation_unavailable: "연결을 확인할 수 없음",
   activation_waiting: "입력 대기 중",
   activation_checking_code: "활성화 코드 확인 중",
+  activation_usable: "활성화 코드 사용 가능",
+  activation_invalid: "활성화 코드 사용 불가(사용됨 또는 유효하지 않음)",
+  activation_owned_partial: "일부 콘텐츠를 이미 보유함",
+  activation_owned_all: "모든 콘텐츠를 이미 보유함",
+  activation_validating: "라이선스 확인 중",
+  activation_license_valid: "유효한 라이선스",
+  activation_granting: "계정에 추가",
+  activation_finalizing: "최종 확인",
+  activation_done: "완료",
+  activation_completed: "활성화 완료",
   home_loading: "로드 중",
   modal_title:"활성화 코드",modal_placeholder:"활성화 코드",modal_btn_auth:"확인",
   msg_verifying:"확인 중",msg_success_btn:"성공", 
@@ -749,12 +804,8 @@ const TRANSLATIONS={
   header_brand:"kiryu11 X", hero_title:"kiryu11 X", hero_sub:"Управление доступом и ресурсами. Активируйте код продукта для разблокировки.", 
   card1_title:"Главная", tab_store:"Магазин", card3_title:"Поддержка", 
   redemption_badge:"Активация", redemption_formats:"Поддерживаемые форматы кода",
-  activation_intro: "Введите код активации, чтобы активировать контент.",
-  activation_help_title: "Активация контента",
   activation_count: "Введено символов",
   activation_length: "%s симв.",
-  activation_format_hint: "Нажмите «Проверить», чтобы проверить код.",
-  activation_format_match: "Формат совпадает. Нажмите «Проверить», чтобы проверить код.",
   activation_service: "Сервис активации",
   activation_server: "Сервер активации",
   activation_session: "Сессия активации",
@@ -764,6 +815,16 @@ const TRANSLATIONS={
   activation_unavailable: "Не удалось проверить связь",
   activation_waiting: "Ожидание ввода",
   activation_checking_code: "Проверка кода активации",
+  activation_usable: "Код активации доступен",
+  activation_invalid: "Код активации недоступен (использован или недействителен)",
+  activation_owned_partial: "Часть контента уже приобретена",
+  activation_owned_all: "Весь контент уже приобретён",
+  activation_validating: "Проверка лицензии",
+  activation_license_valid: "Лицензия действительна",
+  activation_granting: "Добавление в аккаунт",
+  activation_finalizing: "Окончательная проверка",
+  activation_done: "Готово",
+  activation_completed: "Активация завершена",
   home_loading: "Загрузка",
   modal_title:"Код активации",modal_placeholder:"Код активации",modal_btn_auth:"Проверить",
   msg_verifying:"Подтверждение",msg_success_btn:"Успех", 
@@ -881,7 +942,6 @@ document.addEventListener('DOMContentLoaded', () => {
     heroBgImage: gId('heroBgImage'),
     activationCodeCount: gId('activationCodeCount'),
     activationCodeFormats: gId('activationCodeFormats'),
-    activationFormatStatus: gId('activationFormatStatus'),
     activationServiceState: gId('activationServiceState'),
     activationSessionState: gId('activationSessionState'),
     codeInputError: gId('codeInputError'),
@@ -1216,6 +1276,7 @@ function setupEventListeners() {
   }
 
   setListener(els.closeAuth, 'click', closeAuthModal);
+  setListener(gId('btnInputClose'), 'click', closeAuthModal);
   setListener(els.btnPreviewClose, 'click', () => {
       if(pointPurchasePending || codeAuthPending)return;
       const product = purchaseBackProduct;
@@ -1227,13 +1288,13 @@ function setupEventListeners() {
 
   if(els.authModal) setListener(els.authModal, 'click', (e) => { if(e.target === els.authModal) closeAuthModal(); });
 
-  setListener(els.confirm, 'click', () => {
-      if (checkBan()) return;
-      performAuth(els.code.value);
+  setListener(gId('activationForm'), 'submit', event => {
+      event.preventDefault();
+      if (!els.confirm.disabled && !checkBan()) void performAuth(els.code.value);
   });
+  document.addEventListener('visibilitychange', refreshCodePreview);
   if(els.code) {
-      desktopActivationGuide.addEventListener('change', updateActivationInputDetails);
-      setListener(els.code, 'keydown', (e) => { if(e.key === 'Enter') els.confirm.click(); });
+      setupActivationKeyboardLayout();
       setListener(els.code, 'beforeinput', event => {
           const field = els.code;
           const selected = field.value.slice(field.selectionStart, field.selectionEnd);
@@ -1937,7 +1998,7 @@ async function openAuthModal() {
     els.authLoading.blur();
     els.modalCon.classList.remove('is-auth-loading');
     els.phaseInput.inert = false;
-  } else if (desktopActivationGuide.matches) {
+  } else {
     void checkActivationConnection();
   }
 
@@ -1951,9 +2012,11 @@ function closeAuthModal() {
 }
 
 function hideAuthModal() {
+  stopCodePreviewChecks();
   purchaseBackProduct = null;
   els.previewCode.textContent = '';
   els.authModal.classList.remove('active');
+  els.modalCon.classList.remove('has-activation-keyboard');
   setTimeout(() => {
     if (els.authModal.classList.contains('active')) return;
     els.modalCon.classList.remove('is-wide', 'is-input-wide', 'is-auth-loading');
@@ -1963,6 +2026,7 @@ function hideAuthModal() {
 
 function resetAuthModal(){
   if (pointPurchasePending || codeAuthPending) return;
+  stopCodePreviewChecks();
   currentAuthRequestId++;
   purchaseBackProduct = null;
   els.btnPreviewClose.setAttribute('data-translate','btn_close');
@@ -2544,6 +2608,7 @@ function clearCodeInputError() {
     els.codeInputError.hidden = true;
     els.codeInputError.textContent = '';
     els.code.removeAttribute('aria-invalid');
+    els.code.removeAttribute('aria-describedby');
 }
 
 function showCodeInputError(code, enteredCode, data = {}) {
@@ -2618,12 +2683,69 @@ function renderPreviewDetails(description, alreadyOwned = []) {
     els.previewWarningBox.style.display = description || alreadyOwned.length ? 'flex' : 'none';
 }
 
+const ACTIVATION_RECHECK_MS = 16_000;
+let previewCheckTimer;
+let previewCheck;
+
+function stopCodePreviewChecks() {
+    clearInterval(previewCheckTimer);
+    const controller = previewCheck;
+    previewCheck = null;
+    controller?.abort();
+}
+
+function renderPreviewActivationState(data) {
+    const alreadyOwned = data.alreadyOwnedContents || [];
+    const countsAsOwned = new Set(alreadyOwned.map(item => String(item.contentId))).size;
+    const contentCount = 1 + (data.includedAddons?.length ?? 0);
+    const canRedeem = data.canRedeem === true && !countsAsOwned;
+    currentContentData.canRedeem = canRedeem;
+    els.previewLead.hidden = !canRedeem;
+    els.btnPreviewRedeem.disabled = codeAuthPending || !canRedeem;
+    gId('previewActivationService').hidden = false;
+    const status = countsAsOwned ? (countsAsOwned >= contentCount ? 'owned_all' : 'owned_partial')
+        : canRedeem ? 'usable' : 'invalid';
+    setActivationStatus(gId('previewActivationSession'), status);
+    renderPreviewDetails(currentContentData.detailedDesc, alreadyOwned);
+}
+
+async function refreshCodePreview() {
+    if (document.hidden || codeAuthPending || previewCheck || !els.authModal.classList.contains('active') ||
+        !els.phasePreview.classList.contains('is-code-preview') || els.phasePreview.style.display === 'none') return;
+
+    const controller = new AbortController();
+    previewCheck = controller;
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+        const data = await safeFetch({ type: 'check', code: els.previewCode.textContent, lang: CURRENT_LANG, app_tier: 'enterprise', _t: Date.now() }, controller.signal);
+        if (previewCheck !== controller) return;
+        if (data.isBanned) {
+            hideAuthModal();
+        } else if (data.success && typeof data.canRedeem === 'boolean') {
+            setActivationConnection('connected');
+            currentContentData.detailedDesc = bundleDescription(data, data.detailedDesc);
+            renderPreviewActivationState(data);
+        } else if (['1012', '1013', '1014'].includes(getCodeAuthErrorCode(data))) {
+            setActivationConnection('connected');
+            renderPreviewActivationState({ canRedeem: false });
+        } else {
+            setActivationConnection('unavailable');
+            setActivationStatus(gId('previewActivationSession'), 'unavailable');
+            currentContentData.canRedeem = false;
+            els.btnPreviewRedeem.disabled = true;
+        }
+    } finally {
+        clearTimeout(timeout);
+        if (previewCheck === controller) previewCheck = null;
+    }
+}
+
 function showCodeContentPreview(data, code) {
+    stopCodePreviewChecks();
     purchaseBackProduct = null;
     const t = TRANSLATIONS[CURRENT_LANG];
     els.btnPreviewClose.setAttribute('data-translate','btn_close');
     els.btnPreviewClose.textContent = t.btn_close;
-    const alreadyOwned = data.alreadyOwnedContents || [];
     currentContentData = {
         bundleLabel: data.bundleLabel || 'Unknown Bundle',
         message: data.message || 'Unknown Message',
@@ -2631,17 +2753,14 @@ function showCodeContentPreview(data, code) {
         detailedDesc: bundleDescription(data, data.detailedDesc),
         imageUrl: data.imageUrl || 'https://static.wixstatic.com/media/2f0694_38068f106089439b89c7902ef4fb3d2d~mv2.jpg',
         buttonLabel: data.buttonLabel,
-        downloadLabel: data.downloadLabel,
-        canRedeem: data.canRedeem === true && alreadyOwned.length === 0
+        downloadLabel: data.downloadLabel
     };
     els.phasePreview.classList.add('is-code-preview');
     setPreviewHeading('modal_placeholder');
     els.previewLead.textContent = t.preview_desc;
-    els.previewLead.hidden = !currentContentData.canRedeem;
     els.previewDetails.tabIndex = 0;
     els.previewCode.textContent = code;
     els.previewCodeBox.hidden = false;
-    renderPreviewDetails(currentContentData.detailedDesc, alreadyOwned);
     if (data.imageUrl) els.previewImage.src = data.imageUrl;
     else els.previewImage.removeAttribute('src');
     els.previewTitleUnderImg.textContent = currentContentData.message;
@@ -2650,7 +2769,8 @@ function showCodeContentPreview(data, code) {
     const newButton = els.btnPreviewRedeem.cloneNode(true);
     els.btnPreviewRedeem.parentNode.replaceChild(newButton, els.btnPreviewRedeem);
     els.btnPreviewRedeem = newButton;
-    newButton.disabled = true; // Unlock only after the presentation has finished.
+    setActivationConnection('connected');
+    renderPreviewActivationState(data);
     newButton.textContent = t.btn_continue;
     newButton.addEventListener('click', event => {
         event.preventDefault();
@@ -2658,9 +2778,11 @@ function showCodeContentPreview(data, code) {
     });
     showCodeAuthPhase(els.phasePreview);
     els.previewDetails.scrollTop = 0;
+    previewCheckTimer = setInterval(refreshCodePreview, ACTIVATION_RECHECK_MS);
 }
 
 function showCodeRedeemSuccess(data, code) {
+    gId('activationReceipt').open = false;
     const t = TRANSLATIONS[CURRENT_LANG];
     if (data.isPointMode) {
         els.phaseSuccess.querySelectorAll('.modal-title-top, .mobile-title')
@@ -2701,6 +2823,11 @@ function startCodeRedeemPresentation(text) {
     const phase = els.phasePreview;
     const heading = phase.querySelector('.modal-title-top');
     const button = els.btnPreviewRedeem;
+    const status = gId('previewActivationSession');
+    let stageStartedAt = performance.now();
+    const holdStage = () => new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + 480 - performance.now())));
+    setActivationStatus(status, 'validating');
+    els.previewDetails.scrollTop = 0;
     phase.classList.add('is-code-redeeming');
     els.btnPreviewClose.disabled = true;
     heading.removeAttribute('data-translate');
@@ -2713,7 +2840,14 @@ function startCodeRedeemPresentation(text) {
     heading.focus({ preventScroll: true });
 
     return {
+        async advance(stage) {
+            await holdStage();
+            setActivationStatus(status, stage);
+            stageStartedAt = performance.now();
+        },
         async complete() {
+            await holdStage();
+            setActivationStatus(status, 'done');
             heading.textContent = text.success;
             button.setAttribute('aria-label', text.success);
             button.innerHTML = '<svg class="code-redeem-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="m5 12 4 4L19 6"/></svg>';
@@ -2744,6 +2878,7 @@ async function performAuth(code, mode = 'check') {
         return;
     }
     codeAuthPending = true;
+    if (mode === 'redeem') stopCodePreviewChecks();
     const t = TRANSLATIONS[CURRENT_LANG];
     const text = CODE_AUTH_TEXT[CURRENT_LANG] || CODE_AUTH_TEXT.ja;
     const thisRequestId = currentAuthRequestId;
@@ -2752,7 +2887,11 @@ async function performAuth(code, mode = 'check') {
         const errorCode = getCodeAuthErrorCode(data);
         await presentation?.hold?.();
         if (thisRequestId !== currentAuthRequestId) return;
-        if (mode === 'check' || ['1012', '1013', '1014'].includes(errorCode)) {
+        if (mode === 'redeem' && ['1012', '1013'].includes(errorCode)) {
+            setActivationConnection('connected');
+            renderPreviewActivationState({ canRedeem: false });
+            previewCheckTimer = setInterval(refreshCodePreview, ACTIVATION_RECHECK_MS);
+        } else if (mode === 'check' || errorCode === '1014') {
             const inlineCode = ['1012', '1013', '1014'].includes(errorCode) ? errorCode : null;
             showCodeInputError(inlineCode, safeCode, data);
         } else if (data.preview?.canRedeem === false) {
@@ -2803,6 +2942,8 @@ async function performAuth(code, mode = 'check') {
             if (thisRequestId === currentAuthRequestId) showCodeContentPreview(data, safeCode);
         } else {
             // The redeem API has confirmed the grant; update local data before showing completion.
+            setActivationConnection('connected');
+            await presentation.advance('granting');
             if (data.isPointMode) {
                 if (currentUser && Number.isSafeInteger(Number(data.remainingPoints))) {
                     currentUser.points = Number(data.remainingPoints);
@@ -2813,6 +2954,7 @@ async function performAuth(code, mode = 'check') {
                 await saveUnlockedItemLocal(data, safeCode);
             }
             if (thisRequestId !== currentAuthRequestId) return;
+            await presentation.advance('finalizing');
             await presentation.complete();
             if (thisRequestId === currentAuthRequestId) showCodeRedeemSuccess(data, safeCode);
         }
@@ -2830,7 +2972,7 @@ async function performAuth(code, mode = 'check') {
         els.code.disabled = false;
         updateActivationInputDetails();
         els.confirm.textContent = t.modal_btn_auth;
-        els.btnPreviewRedeem.disabled = currentContentData.canRedeem === false;
+        els.btnPreviewRedeem.disabled = currentContentData.canRedeem !== true;
         els.btnPreviewRedeem.textContent = t.btn_continue;
         if (els.phaseError.style.display !== 'none') els.btnErrorClose.focus();
         else if (els.phaseSuccess.style.display !== 'none') els.btnSuccessClose.focus();

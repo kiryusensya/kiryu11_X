@@ -44,7 +44,8 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
   const members=await bundleMembers(c);
   const mainId=members[0]?.parent_content_id;
   const base=mainId!=null && rows.length ? await content(mainId) || c : c;
-  const owned=members.filter(item=>owns(rows,item));
+  const ownsBundle=isBundle(c)&&owns(rows,c);
+  const owned=ownsBundle?[...members]:members.filter(item=>owns(rows,item));
   // A legacy add-on may be missing its parent even when the edition group is set.
   const ownedBase=owns(rows,base)?base:isBundle(c)?findOwnedEdition(rows,c):null;
   if(ownedBase) owned.unshift(ownedBase);
