@@ -56,11 +56,11 @@ function parentRequirementLead(data){const copy=ADDON_TEXT[CURRENT_LANG]||ADDON_
 function parentRequirementMessage(data){const title=requiredParentTitle(data);return parentRequirementLead(data)+(title?'\n- '+title:'');}
 const BUNDLE_LABEL = {"ja": "同梱内容", "en": "Included add-ons", "zh": "包含的附加内容", "zh-TW": "內含附加內容", "ko": "포함된 추가 콘텐츠", "ru": "Включённые дополнения"};
 function bundleDescription(data,description){return [description,data.includedAddons?.length?`${BUNDLE_LABEL[CURRENT_LANG]||BUNDLE_LABEL.ja}:\n${data.includedAddons.map(item=>'• '+item.title).join('\n')}`:''].filter(Boolean).join('\n\n');}
-function renderProcessingHeading(label, prefix, ellipsis = '...') {
+function renderProcessingHeading(label, prefix) {
     const dots = document.createElement('span');
     dots.className = 'processing-dots';
     dots.setAttribute('aria-hidden', 'true');
-    dots.textContent = ellipsis;
+    dots.textContent = '...';
     label.replaceChildren(prefix, dots);
 }
 
@@ -316,13 +316,19 @@ function updateActivationInputDetails() {
     setActivationStatus(els.activationSessionState, codeAuthPending ? checkingStatus : 'waiting');
 }
 
-function setActivationStatus(node, status) {
-    const key = `activation_${status}`;
+function setActivationStatus(node, status, key = `activation_${status}`) {
     const message = TRANSLATIONS[CURRENT_LANG][key];
     node.dataset.state = status;
     node.dataset.translate = key;
     if (node.textContent !== message) node.textContent = message;
     return message;
+}
+
+function setPreviewSessionStatus(status) {
+    const shortKey = `activation_${status}_short`;
+    const defaultKey = status === 'used' ? 'activation_invalid' : `activation_${status}`;
+    const key = mobileActivationLayout.matches && TRANSLATIONS[CURRENT_LANG][shortKey] ? shortKey : defaultKey;
+    return setActivationStatus(gId('previewActivationSession'), status, key);
 }
 
 function setActivationConnection(state) {
@@ -446,6 +452,11 @@ const TRANSLATIONS={
   activation_invalid: "アクティベーションコード使用不可（使用済み、または無効）",
   activation_owned_partial: "一部のコンテンツが所有済み",
   activation_owned_all: "すべてのコンテンツが所有済み",
+  activation_owned_all_short: "所有済み(すべて)",
+  activation_owned_partial_short: "所有済み(一部)",
+  activation_usable_short: "コード使用可能",
+  activation_used_short: "使用済み",
+  activation_invalid_short: "コード使用不可",
   activation_validating: "ライセンス確認中…",
   activation_granting_progress: "アカウントへの付与処理中…",
   activation_complete_title: "アクティベーション完了",
@@ -527,6 +538,11 @@ const TRANSLATIONS={
   activation_invalid: "Activation code unavailable (used or invalid)",
   activation_owned_partial: "Some content already owned",
   activation_owned_all: "All content already owned",
+  activation_owned_all_short: "Owned (all)",
+  activation_owned_partial_short: "Owned (some)",
+  activation_usable_short: "Code available",
+  activation_used_short: "Already used",
+  activation_invalid_short: "Code unavailable",
   activation_validating: "Verifying License…",
   activation_granting_progress: "Granting Entitlements to Your Account…",
   activation_complete_title: "Activation Complete",
@@ -608,6 +624,11 @@ const TRANSLATIONS={
   activation_invalid: "激活码不可用（已使用或无效）",
   activation_owned_partial: "已拥有部分内容",
   activation_owned_all: "已拥有全部内容",
+  activation_owned_all_short: "已拥有（全部）",
+  activation_owned_partial_short: "已拥有（部分）",
+  activation_usable_short: "代码可用",
+  activation_used_short: "已使用",
+  activation_invalid_short: "代码不可用",
   activation_validating: "正在验证许可证…",
   activation_granting_progress: "正在向你的账户授予使用权限…",
   activation_complete_title: "激活完成",
@@ -689,6 +710,11 @@ const TRANSLATIONS={
   activation_invalid: "啟用代碼無法使用（已使用或無效）",
   activation_owned_partial: "已擁有部分內容",
   activation_owned_all: "已擁有所有內容",
+  activation_owned_all_short: "已擁有（全部）",
+  activation_owned_partial_short: "已擁有（部分）",
+  activation_usable_short: "代碼可用",
+  activation_used_short: "已使用",
+  activation_invalid_short: "代碼無法使用",
   activation_validating: "正在驗證授權…",
   activation_granting_progress: "正在將使用權限授予你的帳戶…",
   activation_complete_title: "啟用完成",
@@ -770,6 +796,11 @@ const TRANSLATIONS={
   activation_invalid: "활성화 코드 사용 불가(사용됨 또는 유효하지 않음)",
   activation_owned_partial: "일부 콘텐츠를 이미 보유함",
   activation_owned_all: "모든 콘텐츠를 이미 보유함",
+  activation_owned_all_short: "보유 중(전체)",
+  activation_owned_partial_short: "보유 중(일부)",
+  activation_usable_short: "코드 사용 가능",
+  activation_used_short: "사용됨",
+  activation_invalid_short: "코드 사용 불가",
   activation_validating: "라이선스 확인 중…",
   activation_granting_progress: "계정에 이용 권한 부여 중…",
   activation_complete_title: "활성화 완료",
@@ -851,6 +882,11 @@ const TRANSLATIONS={
   activation_invalid: "Код активации недоступен (использован или недействителен)",
   activation_owned_partial: "Часть контента уже приобретена",
   activation_owned_all: "Весь контент уже приобретён",
+  activation_owned_all_short: "Приобретено (всё)",
+  activation_owned_partial_short: "Приобретено (часть)",
+  activation_usable_short: "Код доступен",
+  activation_used_short: "Использован",
+  activation_invalid_short: "Код недоступен",
   activation_validating: "Проверка лицензии…",
   activation_granting_progress: "Предоставление прав доступа вашему аккаунту…",
   activation_complete_title: "Активация завершена",
@@ -1335,7 +1371,14 @@ function setupEventListeners() {
   document.addEventListener('visibilitychange', refreshCodePreview);
   if(els.code) {
       setupActivationKeyboardLayout();
-      mobileActivationLayout.addEventListener('change', updateActivationInputDetails);
+      mobileActivationLayout.addEventListener('change', () => {
+          updateActivationInputDetails();
+          if (els.phasePreview.classList.contains('is-code-preview')) {
+              renderPreviewDetails(currentContentData.detailedDesc);
+              const status = gId('previewActivationSession').dataset.state;
+              if (status) setPreviewSessionStatus(status);
+          }
+      });
       setListener(els.code, 'beforeinput', event => {
           const field = els.code;
           const selected = field.value.slice(field.selectionStart, field.selectionEnd);
@@ -2726,13 +2769,12 @@ function setPreviewDisclosure(button, panel, expanded) {
 
 function renderPreviewDetails(description) {
     const isCodePreview = els.phasePreview.classList.contains('is-code-preview');
-    const canExpand = isCodePreview && Boolean(description);
+    const canExpand = isCodePreview && !mobileActivationLayout.matches && Boolean(description);
     if (els.previewWarningText.textContent !== description) els.previewWarningText.textContent = description;
     els.previewTitleText.hidden = canExpand;
     els.previewDetailToggle.hidden = !canExpand;
-    els.previewWarningBox.tabIndex = canExpand ? 0 : -1;
-    const expanded = isCodePreview ? canExpand && els.previewDetailToggle.getAttribute('aria-expanded') === 'true' : Boolean(description);
-    setPreviewDisclosure(els.previewDetailToggle, els.previewWarningBox, expanded);
+    els.previewWarningBox.tabIndex = isCodePreview && description ? 0 : -1;
+    els.previewWarningBox.hidden = !description || (canExpand && els.previewDetailToggle.getAttribute('aria-expanded') !== 'true');
 }
 
 const MAX_INLINE_OWNED_CONTENTS = 3;
@@ -2766,7 +2808,7 @@ function stopCodePreviewChecks() {
     controller?.abort();
 }
 
-function renderPreviewActivationState(data) {
+function renderPreviewActivationState(data, unavailableStatus = 'invalid') {
     const alreadyOwned = data.alreadyOwnedContents || [];
     const countsAsOwned = new Set(alreadyOwned.map(item => String(item.contentId))).size;
     const contentCount = 1 + (data.includedAddons?.length ?? 0);
@@ -2776,8 +2818,8 @@ function renderPreviewActivationState(data) {
     els.btnPreviewRedeem.disabled = codeAuthPending || !canRedeem;
     gId('previewActivationService').hidden = false;
     const status = countsAsOwned ? (countsAsOwned >= contentCount ? 'owned_all' : 'owned_partial')
-        : canRedeem ? 'usable' : 'invalid';
-    setActivationStatus(gId('previewActivationSession'), status);
+        : canRedeem ? 'usable' : unavailableStatus;
+    setPreviewSessionStatus(status);
     renderPreviewDetails(currentContentData.detailedDesc);
     renderPreviewOwnedContents(alreadyOwned);
 }
@@ -2792,18 +2834,19 @@ async function refreshCodePreview() {
     try {
         const data = await safeFetch({ type: 'check', code: els.previewCode.textContent, lang: CURRENT_LANG, app_tier: 'enterprise', _t: Date.now() }, controller.signal);
         if (previewCheck !== controller) return;
+        const errorCode = data.success ? null : getCodeAuthErrorCode(data);
         if (data.isBanned) {
             hideAuthModal();
         } else if (data.success && typeof data.canRedeem === 'boolean') {
             setActivationConnection('connected');
             currentContentData.detailedDesc = bundleDescription(data, data.detailedDesc);
             renderPreviewActivationState(data);
-        } else if (['1012', '1013', '1014'].includes(getCodeAuthErrorCode(data))) {
+        } else if (['1012', '1013', '1014'].includes(errorCode)) {
             setActivationConnection('connected');
-            renderPreviewActivationState({ canRedeem: false });
+            renderPreviewActivationState({ canRedeem: false }, errorCode === '1013' ? 'used' : 'invalid');
         } else {
             setActivationConnection('unavailable');
-            setActivationStatus(gId('previewActivationSession'), 'unavailable');
+            setPreviewSessionStatus('unavailable');
             currentContentData.canRedeem = false;
             els.btnPreviewRedeem.disabled = true;
         }
@@ -2860,7 +2903,7 @@ function showCodeContentPreview(data, code) {
 function showCodeRedeemSuccess(data, code) {
     gId('activationReceipt').open = false;
     const t = TRANSLATIONS[CURRENT_LANG];
-    setSuccessHeading(data.isPointMode ? 'success_pt_title' : 'activation_complete_title');
+    setSuccessHeading('modal_placeholder');
     if (data.isPointMode) {
         const label = els.phaseSuccess.querySelector('.modal-label');
         if (label) label.textContent = (t.success_pt_msg || '追加されました。').replace('%s', data.message);
@@ -2898,19 +2941,15 @@ function startCodeRedeemPresentation() {
     const phase = els.phasePreview;
     const heading = phase.querySelector('.modal-title-top');
     const button = els.btnPreviewRedeem;
-    const status = gId('previewActivationSession');
     let stageStartedAt = performance.now();
     const holdStage = () => new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + 480 - performance.now())));
     const setStage = stage => {
-        const message = setActivationStatus(status, stage);
-        if (message.endsWith('…')) renderProcessingHeading(heading, message.slice(0, -1), '…');
-        else heading.textContent = message;
+        const message = setPreviewSessionStatus(stage);
         button.setAttribute('aria-label', message);
         stageStartedAt = performance.now();
     };
     phase.classList.add('is-code-redeeming');
     els.btnPreviewClose.disabled = true;
-    heading.removeAttribute('data-translate');
     heading.setAttribute('tabindex', '-1');
     button.removeAttribute('data-translate');
     setStage('processing');
@@ -2934,7 +2973,6 @@ function startCodeRedeemPresentation() {
         finish() {
             phase.classList.remove('is-code-redeeming');
             heading.removeAttribute('tabindex');
-            setPreviewHeading('modal_placeholder');
             els.btnPreviewRedeem.setAttribute('data-translate', 'btn_continue');
             els.btnPreviewRedeem.removeAttribute('aria-label');
             els.btnPreviewClose.disabled = false;
@@ -2963,7 +3001,7 @@ async function performAuth(code, mode = 'check') {
         if (thisRequestId !== currentAuthRequestId) return;
         if (mode === 'redeem' && ['1012', '1013'].includes(errorCode)) {
             setActivationConnection('connected');
-            renderPreviewActivationState({ canRedeem: false });
+            renderPreviewActivationState({ canRedeem: false }, errorCode === '1013' ? 'used' : 'invalid');
             previewCheckTimer = setInterval(refreshCodePreview, ACTIVATION_RECHECK_MS);
         } else if (mode === 'check' || errorCode === '1014') {
             const inlineCode = ['1012', '1013', '1014'].includes(errorCode) ? errorCode : null;
