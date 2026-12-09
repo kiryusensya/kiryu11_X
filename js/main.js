@@ -283,7 +283,7 @@ const formatDisplayCode = (code) => {
 
 const MAX_ACTIVATION_CODE_LENGTH = 25;
 const ACTIVATION_CODE_GROUP_SIZES = new Map([[12, 4], [16, 4], [MAX_ACTIVATION_CODE_LENGTH, 5]]);
-const mobileActivationLayout = window.matchMedia('(max-width: 768px)');
+const mobileActivationLayout = window.matchMedia('(max-width: 768px), (pointer: coarse) and (max-height: 480px)');
 const normalizeActivationCode = value => (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 function formatCodeInput(value) {
@@ -1357,9 +1357,13 @@ function setupEventListeners() {
           event.stopImmediatePropagation();
       }
   }, true);
-  for (const [button, panel] of [[els.previewDetailToggle, els.previewWarningBox], [els.previewOwnedToggle, els.previewOwnedList]]) {
-      setListener(button, 'click', () => setPreviewDisclosure(button, panel, panel.hidden));
-  }
+  setListener(els.previewDetailToggle, 'click', () => {
+      const panel = gId(els.previewDetailToggle.getAttribute('aria-controls'));
+      setPreviewDisclosure(els.previewDetailToggle, panel, panel.hidden);
+  });
+  setListener(els.previewOwnedToggle, 'click', () => {
+      setPreviewDisclosure(els.previewOwnedToggle, els.previewOwnedList, els.previewOwnedList.hidden);
+  });
   setListener(gId('btnInputClose'), 'click', closeAuthModal);
   setListener(els.btnPreviewClose, 'click', () => {
       if(pointPurchasePending || codeAuthPending)return;
@@ -1381,8 +1385,10 @@ function setupEventListeners() {
       setupActivationKeyboardLayout();
       mobileActivationLayout.addEventListener('change', () => {
           updateActivationInputDetails();
+          if (els.phasePreview.matches('.is-code-preview, .is-point-purchase-preview')) {
+              renderPreviewDetails(els.previewWarningText.textContent);
+          }
           if (els.phasePreview.classList.contains('is-code-preview')) {
-              renderPreviewDetails(currentContentData.detailedDesc);
               const status = gId('previewActivationSession').dataset.state;
               if (status) setPreviewSessionStatus(status);
           }
@@ -1624,6 +1630,9 @@ function showPurchasePreview(item, price, options = {}) {
     els.previewImage.src = escapeHTML(item.imageUrl) || "https://via.placeholder.com/300";
     els.previewTitleUnderImg.textContent = item.title;
     els.previewTitleText.textContent = item.title;
+    els.previewDetailToggle.textContent = item.title;
+    setPreviewDisclosure(els.previewDetailToggle, els.previewWarningText, false);
+    els.previewWarningText.scrollTop = 0;
     
     const description = bundleDescription(item,item.extraInfo);
     els.previewCodeBox.hidden = true;
@@ -1755,7 +1764,7 @@ async function buyItemWithPoints(contentId, price) {
             }));
 
             // ★ スマホ版とPC版で表示を分ける＆UIの更新
-            if (window.innerWidth <= 768) {
+            if (mobileActivationLayout.matches) {
                 // スマホ版：ダウンロードボタン付きの専用モーダル関数に任せる
                 const boughtItem = currentContentData.parentContentId ? (currentUser.history.find(row=>String(row.contentId)===String(currentContentData.parentContentId)) || currentUser.history[0]) : (currentUser.history[0] || currentContentData);
                 showMobileItemDetail(boughtItem, true);
@@ -2814,13 +2823,16 @@ function setPreviewDisclosure(button, panel, expanded) {
 function renderPreviewDetails(description) {
     const isCodePreview = els.phasePreview.classList.contains('is-code-preview');
     const isPurchasePreview = els.phasePreview.classList.contains('is-point-purchase-preview');
-    const canExpand = isCodePreview && !mobileActivationLayout.matches && Boolean(description);
+    const canExpand = Boolean(description) && (mobileActivationLayout.matches ? isPurchasePreview : isCodePreview);
+    const collapsed = canExpand && els.previewDetailToggle.getAttribute('aria-expanded') !== 'true';
     if (els.previewWarningText.textContent !== description) els.previewWarningText.textContent = description;
-    els.previewWarningText.hidden = !description;
+    els.previewWarningText.hidden = !description || (isPurchasePreview && collapsed);
     els.previewTitleText.hidden = canExpand;
     els.previewDetailToggle.hidden = !canExpand;
+    els.previewDetailToggle.setAttribute('aria-controls', isPurchasePreview ? 'previewWarningText' : 'previewWarningBox');
     els.previewWarningBox.tabIndex = isCodePreview && description ? 0 : -1;
-    els.previewWarningBox.hidden = !isPurchasePreview && (!description || (canExpand && els.previewDetailToggle.getAttribute('aria-expanded') !== 'true'));
+    els.previewWarningText.tabIndex = isPurchasePreview && canExpand ? 0 : -1;
+    els.previewWarningBox.hidden = !isPurchasePreview && (!description || collapsed);
 }
 
 const MAX_INLINE_OWNED_CONTENTS = 3;
@@ -2960,11 +2972,11 @@ function showCodeRedeemSuccess(data, code) {
         els.successTitleUnderImg.textContent = data.message;
         els.successBundleName.textContent = currentContentData.message || data.message;
         els.successMessageText.textContent = '';
-    } else if(data.isAddon && window.innerWidth <= 768){
+    } else if(data.isAddon && mobileActivationLayout.matches){
         const parent=currentUser?.history?.find(row=>String(row.contentId)===String(data.parentContentId)||(data.parentGroupId&&row.groupId===data.parentGroupId));
         if(parent)showMobileItemDetail(parent,true,{codeRedeemed:true});else{showCodeRedeemError({requiresParent:true});return;}
         els.successTitleUnderImg.textContent=data.detailedTitle||data.bundleLabel;els.successBundleName.textContent=data.bundleLabel||data.message;return;
-    } else if (window.innerWidth <= 768) {
+    } else if (mobileActivationLayout.matches) {
         showMobileItemDetail({
             code, title: data.bundleLabel || data.message, message: data.message,
             imageUrl: data.imageUrl || currentContentData.imageUrl, url: data.actionUrl,
