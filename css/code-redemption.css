@@ -259,7 +259,7 @@ html[data-theme] #activationCode {
 
 .processing-dots {
   display: inline-block;
-  animation: processingDots 1.2s steps(3, jump-none) infinite;
+  animation: processingDots 720ms steps(3, jump-none) infinite;
 }
 
 @keyframes processingDots {
@@ -313,7 +313,6 @@ html[data-theme="dark"] .code-redeem-check {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .processing-dots,
   .code-redeem-check path,
   #phase-preview.is-code-redeeming .loading-spinner {
     animation: none;
