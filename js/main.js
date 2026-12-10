@@ -597,7 +597,7 @@ const TRANSLATIONS={
   activation_intro: "Enter your Activation Code to activate the content.",
   activation_processing: "Processing Activation…",
   activation_usable: "Activation Code available",
-  activation_invalid: "Activation code unavailable (invalid)",
+  activation_invalid: "Activation Code unavailable (invalid)",
   activation_used: "Activation Code unavailable (already used)",
   activation_owned_partial: "Some content already owned",
   activation_owned_all: "All content already owned",
@@ -3032,7 +3032,7 @@ function showCodeContentPreview(data, code) {
     if (data.imageUrl) els.previewImage.src = data.imageUrl;
     else els.previewImage.removeAttribute('src');
     els.previewTitleUnderImg.textContent = currentContentData.message;
-    const previewTitle = data.bundleLabel || currentContentData.detailedTitle;
+    const previewTitle = currentContentData.detailedTitle;
     els.previewTitleText.textContent = previewTitle;
     els.previewDetailToggle.textContent = previewTitle;
     els.modalCon.classList.add('is-wide');
