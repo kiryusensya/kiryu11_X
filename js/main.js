@@ -61,13 +61,13 @@ const ADDON_TEXT = {
         "requiredFallback": "このアクティベーションコードを利用するには、メインコンテンツの所有が必要です。"
     },
     "en": {
-        "required": "You must own the following content to redeem this activation code.",
+        "required": "You must own the following content to redeem this Activation Code.",
         "parent": "Main content required",
         "addon": "Add-on",
         "loading": "Checking your content…",
         "unavailable": "Unavailable",
         "retry": "Retry",
-        "requiredFallback": "You must own the main content to redeem this activation code."
+        "requiredFallback": "You must own the main content to redeem this Activation Code."
     },
     "zh": {
         "required": "要使用此激活码，必须拥有以下内容。",
