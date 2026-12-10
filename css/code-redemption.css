@@ -721,7 +721,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
 
   #phase-success.is-instant-success:not(.is-point-success) #successLead { display: none; }
   #phase-success.is-instant-success:not(.is-point-success) #mobileActivationSuccessLead { display: block; }
-  #phase-success.is-instant-success:not(.is-point-success) #successBundleName::before { content: "- "; }
 
   #phase-success.is-instant-success #successMessageText { display: none; }
 
