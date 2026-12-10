@@ -82,6 +82,7 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
  return {parentId,isBundle,includedIds,bundleInfo,redemptionInfo,related,expired,locked,ownership,content,children,owns,ownsEditionGroup,requireParent,parentRequirement,baseAction,masked,authorizeDownload,downloadItems,
   purchaseEdition:(userId,contentId)=>transact('purchase_content_edition',{p_user_id:userId,p_content_id:Number(contentId)}),
   purchaseBundle:(userId,contentId)=>transact('purchase_content_bundle',{p_user_id:userId,p_content_id:Number(contentId)}),
+  redeemStandard:(userId,activationCode)=>transact('redeem_standard_content',{p_user_id:userId,p_code:activationCode}),
   redeemBundle:(userId,activationCode)=>transact('redeem_content_bundle',{p_user_id:userId,p_code:activationCode}),
   purchase:(userId,contentId)=>transact('purchase_content_addon',{p_user_id:userId,p_content_id:Number(contentId)}),
   redeem:(userId,activationCode,contentId)=>transact('redeem_content_addon',{p_user_id:userId,p_code:activationCode},contentId)};
