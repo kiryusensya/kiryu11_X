@@ -7,7 +7,12 @@ const alice='00000000-0000-4000-8000-000000000001',bob='00000000-0000-4000-8000-
  create table contents(id integer primary key,"show/ hide" text,"有効時間" timestamptz,"解禁時間" timestamptz,"重複" text,"価格" numeric);
  create table codes(id uuid primary key default gen_random_uuid(),content_id integer references contents(id),"アクティベーションコード" text unique,"USED?" boolean default false,"有効/無効" boolean default true,"Types" text default 'ONCE',target_tier text);
  create table histories(id uuid primary key default gen_random_uuid(),user_id uuid references users(id),code_id uuid references codes(id),created_at timestamptz default now());`);
- for(const file of ['202610200002_content_addons.sql','202610200003_content_bundles.sql','202610200003_content_bundles.sql'])await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',file),'utf8'));
+ const migrations = path.join(__dirname,'../supabase/migrations');
+ const legacyMigrations = process.env.CONTENT_MIGRATION_DIR || migrations;
+ for(const file of ['202610200002_content_addons.sql','202610200003_content_bundles.sql','202610200003_content_bundles.sql'])await db.exec(fs.readFileSync(path.join(legacyMigrations,file),'utf8'));
+ const standardRedemption = fs.readFileSync(path.join(migrations,'202612100001_atomic_standard_redemption.sql'),'utf8');
+ await db.exec(standardRedemption);
+ await db.exec(standardRedemption);
  const reset=async()=>{await db.exec('truncate histories,codes,contents,users cascade');await db.query('insert into users values($1,1000,\'enterprise\'),($2,1000,\'enterprise\')',[alice,bob]);
  await db.exec(`insert into contents(id,"show/ hide","価格","重複",parent_content_id) values(1,'show',100,'MAIN',null),(2,'show',100,'MAIN',null),(3,'show',100,'OTHER',null),(5,'show',300,null,1),(6,'show',200,null,1),(7,'show',200,null,3),(10,'show',600,'MAIN',null);
  update contents set included_addon_ids='{5}' where id=10;
@@ -31,5 +36,39 @@ const alice='00000000-0000-4000-8000-000000000001',bob='00000000-0000-4000-8000-
  await check('storage failure after debit rolls back license, points and all inherited access',async()=>{const n=await count('codes');await db.exec(`create function reject_bundle_debit() returns trigger language plpgsql as $$begin raise exception 'test debit failure';end$$;create trigger reject_bundle_debit after update of points on users for each row execute function reject_bundle_debit();`);await assert.rejects(call('purchase_content_bundle',[alice,10]),/test debit failure/);assert.equal(await count('codes'),n);assert.equal(await count('histories'),0);assert.equal(await points(),1000);assert.equal(await call('content_owned_by_user',[alice,5]),false);await db.exec('drop trigger reject_bundle_debit on users;drop function reject_bundle_debit()');});
  await check('storage failure after code claim rolls back used flag and inherited access',async()=>{await db.exec(`create function reject_bundle_claim() returns trigger language plpgsql as $$begin raise exception 'test claim failure';end$$;create trigger reject_bundle_claim after update of "USED?" on codes for each row execute function reject_bundle_claim();`);await assert.rejects(call('redeem_content_bundle',[alice,'DLUX-DLUX-DLUX']),/test claim failure/);assert.equal(await used('DLUX-DLUX-DLUX'),false);assert.equal(await count('histories'),0);await db.exec('drop trigger reject_bundle_claim on codes;drop function reject_bundle_claim()');});
  await check('public and authenticated roles cannot invoke bundle grant functions',async()=>{for(const role of ['anon','authenticated']){await db.exec('set role '+role);for(const [name,args] of [['purchase_content_bundle',[alice,10]],['redeem_content_bundle',[alice,'DLUX-DLUX-DLUX']],['content_owned_by_user',[alice,5]]])await assert.rejects(call(name,args),/permission denied/);await db.exec('reset role');}});
+ await check('different one-time codes cannot grant the same standard content twice',async()=>{
+  await db.exec(`insert into codes(content_id,"アクティベーションコード") values (1,'STDA-STDA-STDA'),(1,'STDB-STDB-STDB');`);
+  assert.equal((await call('redeem_standard_content',[alice,'STDA-STDA-STDA'])).success,true);
+  assert.equal((await call('redeem_standard_content',[alice,'STDA-STDA-STDA'])).reason,'used');
+  assert.equal((await call('redeem_standard_content',[alice,'STDB-STDB-STDB'])).reason,'already_owned');
+  assert.equal(await used('STDA-STDA-STDA'),true);
+  assert.equal(await used('STDB-STDB-STDB'),false);
+  assert.equal(await count('histories'),1);
+  assert.equal((await call('redeem_standard_content',[bob,'STDB-STDB-STDB'])).success,true);
+ });
+ await check('a reusable standard code grants once to each account',async()=>{
+  await db.exec(`insert into codes(content_id,"アクティベーションコード","Types") values(1,'MULT-MULT-MULT','MULTI');`);
+  assert.equal((await call('redeem_standard_content',[alice,'MULT-MULT-MULT'])).success,true);
+  assert.equal((await call('redeem_standard_content',[alice,'MULT-MULT-MULT'])).reason,'already_owned');
+  assert.equal((await call('redeem_standard_content',[bob,'MULT-MULT-MULT'])).success,true);
+  assert.equal(await used('MULT-MULT-MULT'),false);
+  assert.equal(await count('histories'),2);
+ });
+ await check('a standard code claim failure rolls back ownership and leaves the code unused',async()=>{
+  await db.exec(`insert into codes(content_id,"アクティベーションコード") values(1,'STDA-STDA-STDA');
+   create function reject_standard_claim() returns trigger language plpgsql as $$begin raise exception 'test claim failure';end$$;
+   create trigger reject_standard_claim after update of "USED?" on codes for each row execute function reject_standard_claim();`);
+  await assert.rejects(call('redeem_standard_content',[alice,'STDA-STDA-STDA']),/test claim failure/);
+  assert.equal(await used('STDA-STDA-STDA'),false);
+  assert.equal(await count('histories'),0);
+  await db.exec('drop trigger reject_standard_claim on codes;drop function reject_standard_claim()');
+ });
+ await check('the standard redemption RPC is restricted to the server role',async()=>{
+  for(const role of ['anon','authenticated']) {
+   await db.exec('set role '+role);
+   await assert.rejects(call('redeem_standard_content',[alice,'MAIN-MAIN-MAIN']),/permission denied/);
+  }
+  await db.exec('reset role');
+ });
  console.log(JSON.stringify({passed}));
  }finally{await db.close();}})().catch(e=>{console.error(e);process.exit(1)});

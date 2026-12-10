@@ -3032,7 +3032,7 @@ function showCodeContentPreview(data, code) {
     if (data.imageUrl) els.previewImage.src = data.imageUrl;
     else els.previewImage.removeAttribute('src');
     els.previewTitleUnderImg.textContent = currentContentData.message;
-    const previewTitle = data.bundleLabel || currentContentData.detailedTitle;
+    const previewTitle = currentContentData.detailedTitle;
     els.previewTitleText.textContent = previewTitle;
     els.previewDetailToggle.textContent = previewTitle;
     els.modalCon.classList.add('is-wide');
