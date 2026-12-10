@@ -50,7 +50,62 @@ const CODE_AUTH_TEXT = {
     ru: { checking: 'Проверка кода активации', granting: 'Добавление в аккаунт', owned: 'Уже в аккаунте', network: 'Ошибка связи. Повторите попытку позже.' }
 };
 
-const ADDON_TEXT = {"ja":{"required":"この追加コンテンツを利用するには、次のコンテンツの所有が必要です。","parent":"メインコンテンツ未所有","addon":"追加コンテンツ","loading":"コンテンツを確認しています…","unavailable":"利用できません","retry":"再試行","requiredFallback":"この追加コンテンツを利用するには、メインコンテンツの所有が必要です。"},"en":{"required":"You must own the following content to use this Add-on.","parent":"Main content required","addon":"Add-on","loading":"Checking your content…","unavailable":"Unavailable","retry":"Retry","requiredFallback":"You must own the main content to use this add-on."},"zh":{"required":"要使用此附加内容，必须拥有以下内容。","parent":"需要主内容","addon":"附加内容","loading":"正在检查内容…","unavailable":"不可用","retry":"重试","requiredFallback":"必须拥有主内容才能使用此附加内容。"},"zh-TW":{"required":"若要使用此附加內容，必須擁有以下內容。","parent":"需要主內容","addon":"附加內容","loading":"正在檢查內容…","unavailable":"無法使用","retry":"重試","requiredFallback":"必須擁有主內容才能使用此附加內容。"},"ko":{"required":"이 추가 콘텐츠를 이용하려면 다음 콘텐츠를 소유해야 합니다.","parent":"기본 콘텐츠 필요","addon":"추가 콘텐츠","loading":"콘텐츠 확인 중…","unavailable":"이용 불가","retry":"다시 시도","requiredFallback":"이 추가 콘텐츠를 이용하려면 기본 콘텐츠를 소유해야 합니다."},"ru":{"required":"Для использования этого дополнения необходимо владеть следующим контентом.","parent":"Нужен основной контент","addon":"Дополнение","loading":"Проверяем контент…","unavailable":"Недоступно","retry":"Повторить","requiredFallback":"Для этого дополнения необходимо владеть основным контентом."}};
+const ADDON_TEXT = {
+    "ja": {
+        "required": "このアクティベーションコードを利用するには、次のコンテンツの所有が必要です。",
+        "parent": "メインコンテンツ未所有",
+        "addon": "追加コンテンツ",
+        "loading": "コンテンツを確認しています…",
+        "unavailable": "利用できません",
+        "retry": "再試行",
+        "requiredFallback": "このアクティベーションコードを利用するには、メインコンテンツの所有が必要です。"
+    },
+    "en": {
+        "required": "You must own the following content to redeem this activation code.",
+        "parent": "Main content required",
+        "addon": "Add-on",
+        "loading": "Checking your content…",
+        "unavailable": "Unavailable",
+        "retry": "Retry",
+        "requiredFallback": "You must own the main content to redeem this activation code."
+    },
+    "zh": {
+        "required": "要使用此激活码，必须拥有以下内容。",
+        "parent": "需要主内容",
+        "addon": "附加内容",
+        "loading": "正在检查内容…",
+        "unavailable": "不可用",
+        "retry": "重试",
+        "requiredFallback": "必须拥有主内容才能使用此激活码。"
+    },
+    "zh-TW": {
+        "required": "若要使用此啟用代碼，必須擁有以下內容。",
+        "parent": "需要主內容",
+        "addon": "附加內容",
+        "loading": "正在檢查內容…",
+        "unavailable": "無法使用",
+        "retry": "重試",
+        "requiredFallback": "必須擁有主內容才能使用此啟用代碼。"
+    },
+    "ko": {
+        "required": "이 활성화 코드를 사용하려면 다음 콘텐츠를 소유해야 합니다.",
+        "parent": "기본 콘텐츠 필요",
+        "addon": "추가 콘텐츠",
+        "loading": "콘텐츠 확인 중…",
+        "unavailable": "이용 불가",
+        "retry": "다시 시도",
+        "requiredFallback": "이 활성화 코드를 사용하려면 기본 콘텐츠를 소유해야 합니다."
+    },
+    "ru": {
+        "required": "Для активации этого кода необходимо владеть следующим контентом.",
+        "parent": "Нужен основной контент",
+        "addon": "Дополнение",
+        "loading": "Проверяем контент…",
+        "unavailable": "Недоступно",
+        "retry": "Повторить",
+        "requiredFallback": "Для активации этого кода необходимо владеть основным контентом."
+    }
+};
 function requiredParentTitle(data){const titles=data?.parentContentTitles;return String(titles?.[CURRENT_LANG]||titles?.ja||titles?.en||'').trim();}
 function parentRequirementLead(data){const copy=ADDON_TEXT[CURRENT_LANG]||ADDON_TEXT.ja;return requiredParentTitle(data)?copy.required:copy.requiredFallback;}
 function parentRequirementMessage(data){const title=requiredParentTitle(data);return parentRequirementLead(data)+(title?'\n- '+title:'');}
