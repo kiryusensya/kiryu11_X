@@ -465,8 +465,8 @@ const TRANSLATIONS={
   activation_usable_short: "コード使用可能",
   activation_used_short: "コード使用不可(使用済み)",
   activation_invalid_short: "コード使用不可(無効)",
-  activation_validating: "ライセンス確認中",
-  activation_granting_progress: "アカウントへの付与処理中",
+  activation_validating: "ライセンス確認中…",
+  activation_granting_progress: "アカウントへの付与処理中…",
   activation_complete_title: "アクティベーション完了",
   activation_license_valid: "ライセンス有効",
   activation_granting: "アカウントへの付与",
@@ -484,6 +484,7 @@ const TRANSLATIONS={
   preview_already_owned: "このコードに含まれる以下のコンテンツを所有しているため、認証できません。",
   success_title_final: "認証成功!!",
   success_desc: "以下のコンテンツが有効化されました:",
+  success_desc_mobile: "以下のコンテンツが有効されました:",
   success_msg_box: "正常に処理されました。\nコンテンツを選択してダウンロードしてください。",
   error_title_prefix: "エラー",
   error_used_msg: "このアクティベーションコードは使用済みです。",
@@ -535,12 +536,12 @@ const TRANSLATIONS={
   activation_server: "Activation Server",
   activation_session: "Activation Session",
   activation_unverified: "Unverified",
-  activation_checking: "Checking connection",
-  activation_connected: "Connection verified",
+  activation_checking: "Checking Connection",
+  activation_connected: "Connection Verified",
   activation_unavailable: "Could not verify connection",
   activation_waiting: "Waiting for input",
   activation_checking_code: "Checking Activation Code",
-  activation_checking_code_short: "Checking code",
+  activation_checking_code_short: "Checking Code",
   activation_intro: "Enter your Activation Code to activate the content.",
   activation_processing: "Processing Activation…",
   activation_usable: "Activation Code available",
@@ -556,9 +557,9 @@ const TRANSLATIONS={
   activation_validating: "Verifying License…",
   activation_granting_progress: "Granting Entitlements to Your Account…",
   activation_complete_title: "Activation Complete",
-  activation_license_valid: "License valid",
+  activation_license_valid: "License Valid",
   activation_granting: "Adding to your Account",
-  activation_finalizing: "Final verification",
+  activation_finalizing: "Final Verification",
   activation_done: "Complete",
   activation_completed: "Activation Complete",
   home_loading: "Loading",
@@ -569,9 +570,10 @@ const TRANSLATIONS={
   success_badge:"Activation Code Verified",
   preview_title: "Check Content Details",
   preview_desc: "If you continue, you will activate the following content:",
-  preview_already_owned: "This Code can’t be redeemed because you already own the following content included in it.",
+  preview_already_owned: "This code can’t be redeemed because you already own the following content included in it.",
   success_title_final: "Activation Successful!!",
   success_desc: "The following content has been activated:",
+  success_desc_mobile: "The following content has been activated:",
   success_msg_box: "Processed successfully.\nPlease select and download your content.",
   error_title_prefix: "Error",
   error_used_msg: "This Activation Code has already been used.",
@@ -579,7 +581,7 @@ const TRANSLATIONS={
   error_expired_msg: "This content is no longer available.", btn_expired: "No longer available",
   error_owned_msg: "You already own this content.",
   error_owned_sub: "Please select and download the content.",
-  btn_close:"CLOSE",btn_continue:"REDEEM",btn_download:"DOWNLOAD", btn_buy:"BUY",
+  btn_close:"CLOSE",btn_continue:"REDEEM",btn_download:"Download", btn_buy:"BUY",
   
   preview_buy_title: "Confirm Purchase",
   preview_buy_desc: "You will purchase the following content for %s Point:",
@@ -660,6 +662,7 @@ const TRANSLATIONS={
   preview_already_owned: "你已拥有此激活码包含的以下内容，因此无法使用此激活码。",
   success_title_final: "激活成功!!",
   success_desc: "以下内容激活成功:",
+  success_desc_mobile: "以下内容已激活:",
   success_msg_box: "处理成功。\n请选择并下载内容。",
   error_title_prefix: "错误",
   error_used_msg: "此激活代码已被激活。",
@@ -748,6 +751,7 @@ const TRANSLATIONS={
   preview_already_owned: "你已擁有此啟用代碼包含的以下內容，因此無法使用此啟用代碼。",
   success_title_final: "啟用成功!!",
   success_desc: "該代碼已啟用以下內容:",
+  success_desc_mobile: "已啟用以下內容:",
   success_msg_box: "已成功處理。\n請選擇內容並下載",
   error_title_prefix: "錯誤",
   error_used_msg: "此啟用代碼已啟用。",
@@ -836,6 +840,7 @@ const TRANSLATIONS={
   preview_already_owned: "이 코드에 포함된 다음 콘텐츠를 이미 보유하고 있어 코드를 사용할 수 없습니다.",
   success_title_final: "교환 완료!!",
   success_desc: "다음 콘텐츠가 활성화되었습니다:",
+  success_desc_mobile: "다음 콘텐츠가 활성화되었습니다:",
   success_msg_box: "정상적으로 처리되었습니다.\n콘텐츠를 선택하여 다운로드해 주세요.",
   error_title_prefix: "오류",
   error_used_msg: "이 코드는 이미 사용되었습니다.",
@@ -924,6 +929,7 @@ const TRANSLATIONS={
   preview_already_owned: "Этот код нельзя активировать, поскольку у вас уже есть следующий контент, включённый в него.",
   success_title_final: "Успешно активировано!!",
   success_desc: "Если вы продолжите, вы получите следующий контент:",
+  success_desc_mobile: "Активирован следующий контент:",
   success_msg_box: "Успешно обработано.\nВыберите контент и загрузите.",
   error_title_prefix: "Ошибка",
   error_used_msg: "Этот код уже активирован.",
@@ -2997,6 +3003,7 @@ function showCodeContentPreview(data, code) {
 
 function showCodeRedeemSuccess(data, code) {
     gId('activationReceipt').open = false;
+    els.phaseSuccess.classList.toggle('is-point-success', Boolean(data.isPointMode));
     const t = TRANSLATIONS[CURRENT_LANG];
     setSuccessHeading('modal_placeholder');
     if (data.isPointMode) {
@@ -3008,11 +3015,17 @@ function showCodeRedeemSuccess(data, code) {
         els.successMessageText.textContent = '';
     } else if(data.isAddon && mobileActivationLayout.matches){
         const parent=currentUser?.history?.find(row=>String(row.contentId)===String(data.parentContentId)||(data.parentGroupId&&row.groupId===data.parentGroupId));
-        if(parent)showMobileItemDetail(parent,true,{codeRedeemed:true});else{showCodeRedeemError({requiresParent:true});return;}
-        els.successTitleUnderImg.textContent=data.detailedTitle||data.bundleLabel;els.successBundleName.textContent=data.bundleLabel||data.message;return;
+        if (!parent) {
+            showCodeRedeemError({ requiresParent: true });
+            return;
+        }
+        showMobileItemDetail({ ...parent, imageUrl: data.imageUrl || parent.imageUrl }, true, { codeRedeemed: true });
+        els.successTitleUnderImg.textContent = data.detailedTitle || data.bundleLabel;
+        els.successBundleName.textContent = data.bundleLabel || data.detailedTitle || data.message;
+        return;
     } else if (mobileActivationLayout.matches) {
         showMobileItemDetail({
-            code, title: data.bundleLabel || data.message, message: data.message,
+            code, title: data.bundleLabel || data.detailedTitle || data.message, message: data.message,
             imageUrl: data.imageUrl || currentContentData.imageUrl, url: data.actionUrl,
             releaseDateIso: data.releaseDateIso, expireDateIso: data.expireDateIso,
             buttonLabel: data.buttonLabel, downloadLabel: data.downloadLabel, icon: data.btnIcon
