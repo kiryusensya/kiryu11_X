@@ -27,7 +27,7 @@ let currentAuthRequestId = 0;
 let currentContentData = {};
 let currentAuthTime = "";
 
-// Presentation time only: verify the latest balance before purchasing; timers never imply success.
+// Allow the 720ms status dot cycle to finish before changing stages.
 const PROCESSING_STAGE_MS = 900;
 let pointPurchasePending = false;
 let codeAuthPending = false;
@@ -58,11 +58,8 @@ const BUNDLE_LABEL = {"ja": "同梱内容", "en": "Included add-ons", "zh": "包
 function bundleDescription(data,description){return [description,data.includedAddons?.length?`${BUNDLE_LABEL[CURRENT_LANG]||BUNDLE_LABEL.ja}:\n${data.includedAddons.map(item=>'• '+item.title).join('\n')}`:''].filter(Boolean).join('\n\n');}
 function renderProcessingLabel(label, text) {
     const prefix = text.replace(/(?:…|\.\.\.)$/, '');
-    const currentText = label.firstChild;
-    if (currentText?.nodeType === Node.TEXT_NODE && label.lastElementChild?.classList.contains('processing-dots')) {
-        if (currentText.nodeValue !== prefix) currentText.nodeValue = prefix;
-        return;
-    }
+    if (label.firstChild?.nodeValue === prefix && label.lastElementChild?.classList.contains('processing-dots')) return;
+
     const dots = document.createElement('span');
     dots.className = 'processing-dots';
     dots.setAttribute('aria-hidden', 'true');
@@ -545,7 +542,7 @@ const TRANSLATIONS={
   activation_intro: "Enter your Activation Code to activate the content.",
   activation_processing: "Processing Activation…",
   activation_usable: "Activation Code available",
-  activation_invalid: "Activation Code unavailable (invalid)",
+  activation_invalid: "Activation code unavailable (invalid)",
   activation_used: "Activation Code unavailable (already used)",
   activation_owned_partial: "Some content already owned",
   activation_owned_all: "All content already owned",
@@ -570,7 +567,7 @@ const TRANSLATIONS={
   success_badge:"Activation Code Verified",
   preview_title: "Check Content Details",
   preview_desc: "If you continue, you will activate the following content:",
-  preview_already_owned: "This code can’t be redeemed because you already own the following content included in it.",
+  preview_already_owned: "This Code can’t be redeemed because you already own the following content included in it.",
   success_title_final: "Activation Successful!!",
   success_desc: "The following content has been activated:",
   success_desc_mobile: "The following content has been activated:",
@@ -581,7 +578,7 @@ const TRANSLATIONS={
   error_expired_msg: "This content is no longer available.", btn_expired: "No longer available",
   error_owned_msg: "You already own this content.",
   error_owned_sub: "Please select and download the content.",
-  btn_close:"CLOSE",btn_continue:"REDEEM",btn_download:"Download", btn_buy:"BUY",
+  btn_close:"CLOSE",btn_continue:"REDEEM",btn_download:"DOWNLOAD", btn_buy:"BUY",
   
   preview_buy_title: "Confirm Purchase",
   preview_buy_desc: "You will purchase the following content for %s Point:",
@@ -3050,7 +3047,7 @@ function startCodeRedeemPresentation() {
     const heading = phase.querySelector('.modal-title-top');
     const button = els.btnPreviewRedeem;
     let stageStartedAt = performance.now();
-    const holdStage = () => new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + 480 - performance.now())));
+    const holdStage = () => new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + PROCESSING_STAGE_MS - performance.now())));
     const setStage = stage => {
         const message = setPreviewSessionStatus(stage);
         button.setAttribute('aria-label', message);
