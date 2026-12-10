@@ -1280,17 +1280,13 @@ async function handler(req, res) {
       const release = content['解禁時間'] ? new Date(content['解禁時間']) : null;
       const isReleased = !release || release <= now;
       const actionUrl = isReleased ? addons.masked(content, await addons.children([content.id])) : null;
-      if (isOnce) {
+      if (authUserId) {
+        const granted = await addons.redeemStandard(authUserId, safeCode);
+        if (!granted.success) return refreshOwnedResponse(granted);
+      } else if (isOnce) {
         const { claimed, error: claimError } = await claimUnusedCode(master);
         if (claimError) return fail(res, 500, 'Could not verify code status. Please try again.');
         if (!claimed) return fail(res, 200, 'This code has already been used.');
-      }
-      if (authUserId) {
-        const { error: historyError } = await supabase.from('histories').insert([{ user_id: authUserId, code_id: master.id }]);
-        if (historyError) {
-          if (isOnce) await supabase.from('codes').update({ 'USED?': false }).eq('id', master.id);
-          return fail(res, 500, 'Could not save redemption history.');
-        }
       }
       return json(res, 200, {
         success: true, actionUrl, bundleLabel: translated.bundle, message: translated.message,
