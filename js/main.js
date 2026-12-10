@@ -1277,7 +1277,7 @@ const checkBan = () => {
 
 function setupEventListeners() {
   document.querySelectorAll('#secAvailable [data-content-refresh], #mobileStoreView [data-content-refresh]').forEach(button => {
-      window.ContentRefresh?.bind(button, refreshAvailableContent);
+      window.ContentRefresh?.bind(button, refreshContentLists);
   });
   setListener(els.openAccount, 'click', (e) => {
     e.stopPropagation(); 
@@ -3678,7 +3678,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
     }
 }
 
-async function refreshAvailableContent() {
+async function refreshContentLists() {
     if (homeLanguageRequest || checkBan()) return false;
 
     const statuses = document.querySelectorAll('[data-content-refresh-status]');
@@ -3687,7 +3687,7 @@ async function refreshAvailableContent() {
         status.textContent = '';
     });
 
-    const updated = await fetchAvailableContent({ preserveOnError: true });
+    const updated = await fetchUserHistory({ preserveOnError: true });
     if (updated === false && !currentUser?.isBanned) {
         statuses.forEach(status => {
             status.setAttribute('data-translate', 'content_refresh_error');
@@ -3822,35 +3822,37 @@ function renderAvailableContent(items) {
 
 let historyRequestId = 0;
 
-async function fetchUserHistory() {
-  if (!currentUser) {
-      fetchAvailableContent();
-      return;
-  }
+async function fetchUserHistory({ preserveOnError = false } = {}) {
+  if (!currentUser) return fetchAvailableContent({ preserveOnError });
+
   const library = els.libraryListSidebar;
   const user = currentUser;
   const language = CURRENT_LANG;
   const requestId = ++historyRequestId;
+  const isCurrentRequest = () => requestId === historyRequestId && user === currentUser && language === CURRENT_LANG;
+  let historyUpdated = false;
   library.setAttribute('aria-busy', 'true');
   try {
     const data = await safeFetch({ type: 'get_history', lang: language });
-    if (requestId !== historyRequestId || user !== currentUser || language !== CURRENT_LANG) return;
+    if (!isCurrentRequest()) return;
     if (data.success && Array.isArray(data.history)) {
-      currentUser.history = data.history; 
+      currentUser.history = data.history;
       currentUser.points = data.points || 0;
       updateAccountUI();
-      
-      if (currentUser.history.length > 0 && !selectedHeroItem) selectOwnedHeroItem();
-    } 
-  } catch (e) { 
-      console.error("History Fetch Error:", e);
-      updateAccountUI(); 
+      selectOwnedHeroItem();
+      historyUpdated = true;
+    }
+  } catch (e) {
+    console.error("History Fetch Error:", e);
+    if (isCurrentRequest() && !preserveOnError) updateAccountUI();
   } finally {
-      if (requestId === historyRequestId) {
-          library.removeAttribute('aria-busy');
-          if (user === currentUser && language === CURRENT_LANG && !homeLanguageRequest) await fetchAvailableContent();
-      }
+    if (requestId === historyRequestId) library.removeAttribute('aria-busy');
   }
+
+  if (!isCurrentRequest() || homeLanguageRequest) return;
+  const availableUpdated = await fetchAvailableContent({ preserveOnError });
+  if (!isCurrentRequest() || availableUpdated === undefined) return;
+  return historyUpdated && availableUpdated;
 }
 
 function initThemeAndParticles() {
@@ -3952,9 +3954,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // 通常画面の履歴同期は30秒ごと。非表示タブでは停止する。
 setInterval(async () => {
-    if (document.hidden || !currentUser || homeLanguageRequest) return;
+    if (document.hidden || !currentUser || homeLanguageRequest || els.libraryListSidebar?.hasAttribute('aria-busy')) return;
     const user = currentUser;
     const language = CURRENT_LANG;
+    const requestId = historyRequestId;
 
     try {
         const data = await safeFetch({
@@ -3963,7 +3966,7 @@ setInterval(async () => {
             app_tier: 'enterprise',
             _t: Date.now()
         });
-        if (user !== currentUser || language !== CURRENT_LANG || homeLanguageRequest) return;
+        if (requestId !== historyRequestId || user !== currentUser || language !== CURRENT_LANG || homeLanguageRequest) return;
 
         if (data.success && Array.isArray(data.history)) {
             const nextPoints = Number(data.points || 0);
