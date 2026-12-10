@@ -107,4 +107,50 @@ const assert=require('node:assert/strict'),{createBundleHarness}=require('./help
  await check('configuration rejects malformed, cross-product and nested bundle members',async h=>{for(const included_addon_ids of [[1],[999],[5,5],[5.5],['5'],[null]])assert.equal((await h.request({type:'admin_save_content',payload:{id:10,included_addon_ids}},'admin')).body.success,false);assert.equal((await h.request({type:'admin_save_content',payload:{id:10,included_addon_ids:[5]}},'alice')).body.success,false);assert.equal((await h.request({type:'admin_save_content',payload:{id:10,included_addon_ids:[5]}},'admin')).body.success,true);});
  await check('bundle POINT codes and unauthenticated redemption are rejected',async h=>{assert.equal((await h.request({type:'admin_create_code',contentId:10,code:'POINT-POINT-POINT',codeType:'POINT'},'admin')).body.success,false);h.tables.codes.find(k=>k.id==='deluxe').Types='POINT';assert.equal((await h.request({type:'redeem',code:'DLUX-DLUX-DLUX'})).body.success,false);h.tables.codes.find(k=>k.id==='deluxe').Types='ONCE';assert.equal((await h.request({type:'redeem',code:'DLUX-DLUX-DLUX'},null)).status,401);assert.equal(h.tables.codes.find(k=>k.id==='deluxe')['USED?'],false);});
  await check('missing migration fails without falling back to non-atomic purchase',async h=>{h.db.rpc=async()=>({error:{message:'function missing'},data:null});const result=await h.request({type:'purchase',contentId:10});assert.equal(result.status,503);assert.equal(result.body.success,false);assert.equal(h.tables.users[0].points,1000);});
+ await check('simultaneous requests use the standard redemption RPC and show the freshly owned content', async h => {
+  h.tables.histories = [];
+  const first = h.tables.codes.find(code => code.id === 'parent');
+  first['USED?'] = false;
+  const second = { ...first, id: 'parent-second', 'アクティベーションコード': 'MNA2-MNA2-MNA2' };
+  h.tables.codes.push(second);
+  const bothEntered = Promise.withResolvers();
+  let arrived = 0;
+  const original = h.db.rpc.bind(h.db);
+  const granted = { data: { success: true }, error: null };
+  const duplicate = { data: { success: false, reason: 'already_owned' }, error: null };
+  h.db.rpc = async (name, params) => {
+   if (name !== 'redeem_standard_content') return original(name, params);
+   assert.equal(params.p_user_id, h.ids.alice);
+   if (++arrived === 2) bothEntered.resolve();
+   await bothEntered.promise;
+   if (h.tables.histories.length) return duplicate;
+   const winningCode = [first, second].find(code => code['アクティベーションコード'] === params.p_code);
+   winningCode['USED?'] = true;
+   h.own(winningCode.id);
+   return granted;
+  };
+  const deadline = setTimeout(() => bothEntered.reject(new Error('Both requests must reach the RPC')), 5000);
+  const results = await Promise.all([first, second].map(code => h.request({type:'redeem', code:code['アクティベーションコード']})))
+   .finally(() => clearTimeout(deadline));
+  assert.equal(arrived, 2);
+  assert.equal(results.filter(result => result.body.success).length, 1);
+  const rejected = results.find(result => !result.body.success);
+  assert.equal(rejected.body.isAlreadyOwned, true);
+  assert.equal(rejected.body.preview.canRedeem, false);
+  assert.deepEqual(rejected.body.preview.alreadyOwnedContents, [{contentId:1, title:'メイン資料'}]);
+  assert.equal(h.tables.histories.length, 1);
+  assert.equal([first, second].filter(code => code['USED?']).length, 1);
+ });
+
+ await check('standard redemption fails without a write when its RPC is missing', async h => {
+  h.tables.histories = [];
+  const code = h.tables.codes.find(item => item.id === 'parent');
+  code['USED?'] = false;
+  h.db.rpc = async () => ({data:null, error:{code:'PGRST202'}});
+  const result = await h.request({type:'redeem', code:code['アクティベーションコード']});
+  assert.equal(result.status, 503);
+  assert.equal(result.body.success, false);
+  assert.equal(code['USED?'], false);
+  assert.equal(h.tables.histories.length, 0);
+ });
  console.log(JSON.stringify({passed}));})().catch(e=>{console.error(e);process.exit(1)});
