@@ -27,7 +27,7 @@ let currentAuthRequestId = 0;
 let currentContentData = {};
 let currentAuthTime = "";
 
-// Presentation time only: verify the latest balance before purchasing; timers never imply success.
+// Allow the 720ms status dot cycle to finish before changing stages.
 const PROCESSING_STAGE_MS = 900;
 let pointPurchasePending = false;
 let codeAuthPending = false;
@@ -58,11 +58,8 @@ const BUNDLE_LABEL = {"ja": "同梱内容", "en": "Included add-ons", "zh": "包
 function bundleDescription(data,description){return [description,data.includedAddons?.length?`${BUNDLE_LABEL[CURRENT_LANG]||BUNDLE_LABEL.ja}:\n${data.includedAddons.map(item=>'• '+item.title).join('\n')}`:''].filter(Boolean).join('\n\n');}
 function renderProcessingLabel(label, text) {
     const prefix = text.replace(/(?:…|\.\.\.)$/, '');
-    const currentText = label.firstChild;
-    if (currentText?.nodeType === Node.TEXT_NODE && label.lastElementChild?.classList.contains('processing-dots')) {
-        if (currentText.nodeValue !== prefix) currentText.nodeValue = prefix;
-        return;
-    }
+    if (label.firstChild?.nodeValue === prefix && label.lastElementChild?.classList.contains('processing-dots')) return;
+
     const dots = document.createElement('span');
     dots.className = 'processing-dots';
     dots.setAttribute('aria-hidden', 'true');
@@ -3050,7 +3047,7 @@ function startCodeRedeemPresentation() {
     const heading = phase.querySelector('.modal-title-top');
     const button = els.btnPreviewRedeem;
     let stageStartedAt = performance.now();
-    const holdStage = () => new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + 480 - performance.now())));
+    const holdStage = () => new Promise(resolve => setTimeout(resolve, Math.max(0, stageStartedAt + PROCESSING_STAGE_MS - performance.now())));
     const setStage = stage => {
         const message = setPreviewSessionStatus(stage);
         button.setAttribute('aria-label', message);
