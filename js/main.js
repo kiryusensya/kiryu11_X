@@ -552,7 +552,7 @@ const TRANSLATIONS={
   activation_used_short: "Code unavailable (already used)",
   activation_invalid_short: "Code unavailable (invalid)",
   activation_validating: "Verifying License…",
-  activation_granting_progress: "Granting Entitlements to Your Account…",
+  activation_granting_progress: "Granting Entitlements…",
   activation_complete_title: "Activation Complete",
   activation_license_valid: "License Valid",
   activation_granting: "Adding to your Account",
