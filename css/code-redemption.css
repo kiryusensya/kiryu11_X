@@ -170,7 +170,7 @@ html[data-theme] #activationCode {
   color: var(--activation-status-green);
 }
 
-#purchaseSuccessService { display: none; }
+:is(#purchaseSuccessService, #mobileActivationSuccessLead) { display: none; }
 
 .is-point-purchase-preview #btnPreviewRedeem:disabled { opacity: .45; }
 
@@ -666,22 +666,6 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     overflow: clip;
   }
 
-  #phase-success.is-instant-success .modal-title-top {
-    display: none !important;
-  }
-
-  #phase-success.is-instant-success .mobile-title {
-    display: block;
-    font-size: clamp(18px, 5vw, 22px);
-    margin: 0 0 12px;
-  }
-
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) .modal-body-flex {
-    display: grid;
-    block-size: 100%;
-    grid-template-rows: var(--mobile-dialog-art-height) minmax(0, 1fr);
-  }
-
   :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) .modal-left-col {
     min-block-size: 0;
     overflow: clip;
@@ -696,21 +680,15 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     flex: none;
   }
 
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) .modal-right-col {
-    min-block-size: 0;
-    padding: clamp(12px, 3vw, 24px);
-    padding-block-end: max(clamp(12px, 3vw, 24px), env(safe-area-inset-bottom));
-  }
-
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-purchase-success, #purchaseProcessingDialog) {
+  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success, #purchaseProcessingDialog) {
     box-sizing: border-box;
     padding-inline: var(--mobile-purchase-inset);
     padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom));
   }
 
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-purchase-success) .mobile-title { display: none; }
+  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) .mobile-title { display: none; }
 
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-purchase-success) .modal-title-top,
+  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) .modal-title-top,
   #purchaseProcessingTitle {
     display: block !important;
     flex: none;
@@ -720,7 +698,7 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     line-height: 1.2;
   }
 
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-purchase-success) .modal-body-flex,
+  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) .modal-body-flex,
   #purchaseProcessingDialog .purchase-processing-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -731,10 +709,31 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     block-size: auto;
   }
 
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-purchase-success) .modal-left-col img,
+  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) .modal-left-col img,
   #purchaseProcessingDialog .purchase-processing-art img { border-radius: 16px; }
 
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-purchase-success) .modal-right-col { padding: 0; }
+  #phase-success.is-instant-success .modal-left-col { inline-size: 100%; }
+  #phase-success.is-instant-success .modal-thumb-title { display: none; }
+
+  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) .modal-right-col {
+    min-block-size: 0;
+    padding: 0;
+  }
+
+  #phase-success.is-instant-success:not(.is-point-success) #successLead { display: none; }
+  #phase-success.is-instant-success:not(.is-point-success) #mobileActivationSuccessLead { display: block; }
+  #phase-success.is-instant-success:not(.is-point-success) #successBundleName::before { content: "- "; }
+
+  #phase-success.is-instant-success #successMessageText { display: none; }
+
+  #phase-success.is-instant-success #successTime {
+    flex: none;
+    margin: 0;
+    color: var(--modal-text-sub);
+    font-size: 14px;
+  }
+
+  #phase-success.is-instant-success #successActivationService { margin-block-start: 0; }
 
   #phase-success.is-purchase-success #purchaseSuccessService {
     display: block;
@@ -751,9 +750,11 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
     overflow: clip;
   }
 
+  #phase-success.is-instant-success .modal-grey-box { flex: 0 1 auto; }
+
   #phase-preview.is-point-purchase-preview #previewWarningBox:has(#previewWarningText[hidden]) { flex: 0 0 auto; }
 
-  :is(#phase-preview.is-point-purchase-preview #previewWarningText, #phase-success.is-instant-success #successMessageText, #phase-success.is-purchase-success #successMessageText) {
+  :is(#phase-preview.is-point-purchase-preview #previewWarningText, #phase-success.is-purchase-success #successMessageText) {
     min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
@@ -1042,14 +1043,17 @@ html[data-theme="light"] #phase-preview.is-code-preview #btnPreviewClose {
   #phase-input .activation-input-actions { margin-block-end: max(12px, env(safe-area-inset-bottom)); }
   #phase-preview.is-code-preview .modal-left-col { display: none; }
 
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-purchase-success) {
+  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) {
     padding-block: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-bottom));
   }
 
-  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-purchase-success) .modal-grey-box {
+  :is(#phase-preview.is-point-purchase-preview, #phase-success.is-instant-success, #phase-success.is-purchase-success) .modal-grey-box {
     padding: 8px 10px !important;
     margin-block-end: 8px;
   }
+
+  #phase-success.is-instant-success { --mobile-purchase-art-height: clamp(28px, 12dvh, 56px); }
+  #phase-success.is-instant-success .activation-receipt-steps { max-block-size: min(3lh + 8px, 10dvh); }
 
   #phase-preview.is-point-purchase-preview #previewTitle { margin-block-end: 8px; }
   #purchasePreviewService { margin-block-start: 6px; }
