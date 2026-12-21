@@ -927,21 +927,12 @@ button, input, textarea { font-family: var(--font-stack); }
         cursor: pointer;
         font-family: var(--font-stack);
     }
-    #historyModal .modal-sheet,
-    #manageModal .modal-sheet {
+    #historyModal .modal-sheet {
         padding: 20px !important; /* ★余白をさらに狭くして中身を広くする */
         width: 95% !important;    /* ★画面いっぱいに横幅を広げる */
         max-height: 85vh;
     }
     
-    /* スマホ画面でのボックス内の微調整 */
-    .manage-item-row {
-        padding: 16px 12px;
-        gap: 8px;
-    }
-    .manage-item-info {
-        min-width: 0; /* ★タイトルが長すぎる場合にレイアウト崩れを防ぐ */
-    }
     .mobile-store-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -1309,50 +1300,6 @@ button, input, textarea { font-family: var(--font-stack); }
 [data-theme="dark"] .rgl-cta-btn.is-download:focus {
     background: rgba(50, 50, 50, 0.8) !important;
 }
-/* --- Content Management UI --- */
-.manage-item-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px;
-    background: rgba(128,128,128,0.1);
-    border-radius: 12px;
-    border: 1px solid rgba(128,128,128,0.2);
-    transition: background 0.2s, transform 0.1s;
-}
-[data-theme="dark"] .manage-item-row {
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.1);
-}
-.manage-item-row:hover { 
-    background: rgba(128,128,128,0.15); 
-    transform: translateY(-2px);
-}
-[data-theme="dark"] .manage-item-row:hover {
-    background: rgba(255,255,255,0.1);
-}
-.manage-item-info { display: flex; flex-direction: column; gap: 6px; }
-.manage-item-title { font-weight: 800; font-size: 16px; color: var(--modal-text-main); }
-.manage-item-type { font-size: 12px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 4px; }
-.btn-download-small {
-    background: var(--primary);
-    color: #fff;
-    border: none;
-    padding: 8px 20px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 800;
-    cursor: pointer;
-    text-decoration: none;
-    transition: 0.2s;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap; /* ★追加: テキストの改行を防ぐ */
-    flex-shrink: 0;      /* ★追加: ボタン自体が縮まないようにする */
-}
-.btn-download-small:active { transform: scale(0.95); }
-
 /* ====================================================
    ★ BAN MODAL (Cool & Responsive Design)
    ==================================================== */
