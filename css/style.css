@@ -896,11 +896,11 @@ button, input, textarea { font-family: var(--font-stack); }
 
 @media (max-width: 768px) {
     /* ログイン状態に応じてHero(認証センター)とStore表示を切り替え */
-    body.is-logged-in .rgl-hero { display: none !important; }
-    body.is-logged-in .mobile-store-view { display: block !important; padding: 20px; position: relative; z-index: 10; }
+    body:is(.is-logged-in,.session-pending) .rgl-hero { display: none !important; }
+    body:is(.is-logged-in,.session-pending) .mobile-store-view { display: block !important; padding: 20px; position: relative; z-index: 10; }
     
-    body:not(.is-logged-in) .rgl-hero { display: flex !important; }
-    body:not(.is-logged-in) .mobile-store-view { display: none !important; }
+    body:not(.is-logged-in,.session-pending) .rgl-hero { display: flex !important; }
+    body:not(.is-logged-in,.session-pending) .mobile-store-view { display: none !important; }
     
     /* PC用購入ボタンをスマホ画面では非表示 */
     .rgl-buy-btn { display: none !important; }
@@ -1649,101 +1649,17 @@ html[data-ui-home] body {
   display: none;
 }
 
-html[data-ui-home]:not([data-home-loading]) .home-startup {
-  display: none;
+.home-data-loading {
+  grid-column: 1 / -1;
+  padding: 10px 4px;
+  margin: 0;
+  color: var(--modal-text-sub);
+  font-size: 13px;
 }
-
-/* Home startup is separate from the code dialog and covers the viewport. */
-html[data-home-loading] body {
-  overflow: hidden !important;
-}
-
-.home-startup {
-  --home-startup-background: #fff;
-  --home-startup-progress-color: #006fdb;
-  --home-startup-track-color: #8a8a8a;
-  position: fixed;
-  inset: 0;
-  z-index: 11000;
-  overflow: hidden;
-  touch-action: none;
-}
-
-html[data-theme="dark"] .home-startup {
-  --home-startup-background: #000;
-  --home-startup-progress-color: #78baff;
-  --home-startup-track-color: #686868;
-}
-
-.home-startup-curtain {
-  position: absolute;
-  inset: 0;
-  background: var(--home-startup-background);
-}
-
-.home-startup-progress {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  width: min(64vmin, 460px);
-  aspect-ratio: 1;
-  color: var(--home-startup-progress-color);
-  transition: opacity 300ms ease-out 140ms;
-}
-
-.home-startup-progress > * {
-  grid-area: 1 / 1;
-}
-
-.home-startup-progress svg {
-  width: 100%;
-  height: auto;
-  transform: rotate(-90deg);
-}
-
-.home-startup-progress-track {
-  stroke: var(--home-startup-track-color);
-}
-
-.home-startup-progress-arc {
-  stroke-dasharray: 100;
-  stroke-dashoffset: var(--home-loading-offset, 100);
-}
-
-.home-startup-progress[aria-valuenow="0"] .home-startup-progress-arc {
-  visibility: hidden;
-}
-
-.home-startup-progress-value {
-  font-size: clamp(24px, 6vmin, 56px);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  transition: opacity 140ms ease-out;
-}
-
-html:has(#homeStartup.is-revealing) #mainContainer {
-  filter: blur(var(--home-reveal-blur, 0px));
-}
-
-.home-startup.is-revealing .home-startup-curtain {
-  background: radial-gradient(circle at center,
-    transparent max(0px, calc(var(--home-opening-radius) - 64px)),
-    var(--home-startup-background) var(--home-opening-radius));
-}
-
-.home-startup.is-revealing :is(.home-startup-progress, .home-startup-progress-value) {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-startup-progress,
-  .home-startup-progress-value {
-    transition: none;
-  }
-}
+#accountPageView[data-account-loading] :is(.account-row, .account-points),
+#accountPageView:not([data-account-loading]) :is(#accountBasicLoading, #accountPointsLoading) { display: none; }
+[data-session-action]:disabled { opacity: .6; cursor: wait; }
+#homeHeroLoading[hidden] { display: none !important; }
 
 /* The skeleton and the translated content occupy one grid cell. */
 .home-language-stack {
