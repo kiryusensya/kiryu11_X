@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),path=require('node:path');
 const ids={alice:'00000000-0000-4000-8000-000000000001',bob:'00000000-0000-4000-8000-000000000002',admin:'00000000-0000-4000-8000-000000000003',ticket:'10000000-0000-4000-8000-000000000001',otherTicket:'10000000-0000-4000-8000-000000000002'};
-async function createHarness(){
+async function createHarness({fetchImpl=fetch,lookupImpl=require('node:dns/promises').lookup}={}){
  const schedule=await import(require('node:url').pathToFileURL(path.join(__dirname,'../../server/schedule-service.js')).href);
  const support=await import(require('node:url').pathToFileURL(path.join(__dirname,'../../server/support-service.js')).href);
  const addonModule=await import(require('node:url').pathToFileURL(path.join(__dirname,'../../server/content-addons.js')).href);
@@ -20,7 +20,7 @@ async function createHarness(){
   }return{data:structuredClone(ticket),error:null};}
  };
  let source=fs.readFileSync(path.join(__dirname,'../../api/proxy.js'),'utf8').replace(/^import .*;\r?\n/gm,'').replace('export default handler;','globalThis.proxyHandler=handler;');
- const context=vm.createContext({console,process:{env:{SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'mock-service',JWT_SECRET:'mock-secret-which-is-longer-than-thirty-two',APP_ORIGIN:'http://localhost:3000'}},createClient:()=>db,...support,...addonModule,...schedule,bcrypt:{compare:async()=>true,hash:async()=>''},jwt:{verify:token=>{if(!ids[token])throw Error('bad token');return{userId:ids[token]};},decode:()=>({exp:2000000000})},randomUUID:crypto.randomUUID,URL,Buffer,Date,Map,Set,Readable:require('node:stream').Readable,pipeline:require('node:stream/promises').pipeline,isIP:require('node:net').isIP,lookup:require('node:dns/promises').lookup,AbortSignal,fetch});
+ const context=vm.createContext({console,process:{env:{SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'mock-service',JWT_SECRET:'mock-secret-which-is-longer-than-thirty-two',APP_ORIGIN:'http://localhost:3000'}},createClient:()=>db,...support,...addonModule,...schedule,bcrypt:{compare:async()=>true,hash:async()=>''},jwt:{verify:token=>{if(!ids[token])throw Error('bad token');return{userId:ids[token]};},decode:()=>({exp:2000000000})},randomUUID:crypto.randomUUID,URL,Buffer,Date,Map,Set,Readable:require('node:stream').Readable,pipeline:require('node:stream/promises').pipeline,isIP:require('node:net').isIP,lookup:lookupImpl,AbortSignal,fetch:fetchImpl});
  new vm.Script(source).runInContext(context);
  async function request(body,user='alice',options={}){let payload,status,headers={};const req={method:options.method||'POST',body,query:body,headers:{origin:options.origin===undefined?'http://localhost:3000':options.origin,'user-agent':'Support QA','x-real-ip':options.ip||'127.0.0.1',cookie:user?(user==='admin'?'admin_token=':'user_session_token=')+user:'',...options.headers}};const res={setHeader:(k,v)=>headers[k]=v,status(code){status=code;return res;},json(data){payload=JSON.parse(JSON.stringify(data));return res;},end(){return res;}};await context.proxyHandler(req,res);return{status,body:payload,headers};}
  return{request,tables,db,calls,rpcCalls,ids,failTable:value=>failTable=value,rpcError:value=>nextRpcError=value};
