@@ -1,5 +1,5 @@
 
-const GAS_API_URL="api/proxy";
+const GAS_API_URL="/api/proxy";
 
 let serverTimeOffset = 0; // サーバー時刻とローカル時刻のズレを保持
 
@@ -13,7 +13,9 @@ function getServerDate() {
     return new Date(getServerNow());
 }
 let CURRENT_LANG="ja";
-let currentUser = null; 
+let currentUser = null;
+let sessionIdentityPending = true;
+let initialSessionReady = null;
 let pendingActivationCode = null;
 let pendingAction = null;
 let libraryTimerId = null;
@@ -324,7 +326,7 @@ async function safeFetch(bodyObj, signal) {
 }
 
 function openDedicatedVideo(itemCode, targetToken = '') {
-    const videoUrl = new URL('videos.html', window.location.href);
+    const videoUrl = new URL('/videos.html', window.location.origin);
     videoUrl.searchParams.set('code', itemCode);
     if (targetToken) videoUrl.searchParams.set('target', targetToken);
     window.open(videoUrl.toString(), '_blank', 'noopener,noreferrer');
@@ -525,7 +527,7 @@ const TRANSLATIONS={
   activation_finalizing: "最終確認",
   activation_done: "完了",
   activation_completed: "認証完了",
-  home_loading: "読み込み中",
+  home_loading: "読み込み中...",
   modal_title:"認証する",modal_placeholder:"アクティベーションコード",modal_btn_auth:"確認",
   msg_verifying:"確認中",msg_success_btn:"成功",
   msg_invalid:"このアクティベーションコードは無効です。",msg_used:"このアクティベーションコードは使用済みです。",msg_error:"エラーが発生しました。", 
@@ -614,7 +616,7 @@ const TRANSLATIONS={
   activation_finalizing: "Final Verification",
   activation_done: "Complete",
   activation_completed: "Activation Complete",
-  home_loading: "Loading",
+  home_loading: "Loading...",
   modal_title:"Activation Code",modal_placeholder:"Activation Code",modal_btn_auth:"CHECK",
   msg_verifying:"Checking",msg_success_btn:"Success",
   msg_invalid:"This Activation Code is invalid.",msg_used:"This Activation Code has already been used.",msg_error:"Error occurred", 
@@ -703,7 +705,7 @@ const TRANSLATIONS={
   activation_finalizing: "最终确认",
   activation_done: "完成",
   activation_completed: "激活完成",
-  home_loading: "正在加载",
+  home_loading: "正在加载...",
   modal_title:"激活代码",modal_placeholder:"激活代码",modal_btn_auth:"检查",
   msg_verifying:"正在检查",msg_success_btn:"成功", 
   msg_invalid:"该激活代码无效。",msg_used:"此激活代码已被激活。",msg_error:"错误", 
@@ -792,7 +794,7 @@ const TRANSLATIONS={
   activation_finalizing: "最終確認",
   activation_done: "完成",
   activation_completed: "啟用完成",
-  home_loading: "正在載入",
+  home_loading: "正在載入...",
   modal_title:"啟用代碼",modal_placeholder:"啟用代碼",modal_btn_auth:"檢查",
   msg_verifying:"正在檢查",msg_success_btn:"成功", 
   msg_invalid:"該啟用代碼無效。",msg_used:"此啟用代碼已啟用。",msg_error:"錯誤", 
@@ -881,7 +883,7 @@ const TRANSLATIONS={
   activation_finalizing: "최종 확인",
   activation_done: "완료",
   activation_completed: "활성화 완료",
-  home_loading: "로드 중",
+  home_loading: "로드 중...",
   modal_title:"활성화 코드",modal_placeholder:"활성화 코드",modal_btn_auth:"확인",
   msg_verifying:"확인 중",msg_success_btn:"성공", 
   msg_invalid:"유효하지 않은 코드입니다.",msg_used:"이 코드는 이미 사용되었습니다.",msg_error:"오류", 
@@ -970,7 +972,7 @@ const TRANSLATIONS={
   activation_finalizing: "Окончательная проверка",
   activation_done: "Готово",
   activation_completed: "Активация завершена",
-  home_loading: "Загрузка",
+  home_loading: "Загрузка...",
   modal_title:"Код активации",modal_placeholder:"Код активации",modal_btn_auth:"Проверить",
   msg_verifying:"Подтверждение",msg_success_btn:"Успех", 
   msg_invalid:"Код активации недействителен.",msg_used:"Этот код уже активирован.",msg_error:"Ошибка", 
@@ -1122,130 +1124,16 @@ document.addEventListener('DOMContentLoaded', () => {
   
   setInitialLanguage(sLang, true);
 
-  if (document.documentElement.hasAttribute('data-home-loading')) {
-      gId('homeStartup')?.focus({ preventScroll: true });
-  }
-
-  // Wait for the initial session and store before revealing the page.
-  const sessionReady = resumeSession().catch(error => {
+  // Keep the shell available while the independent account and content requests complete.
+  initialSessionReady = resumeSession().catch(error => {
       console.error('Initial home load failed:', error);
-  });
-  void finishHomeStartup(sessionReady).then(openInitialRedemption);
+  }).finally(() => { initialSessionReady = null; });
+  void initialSessionReady.then(openInitialRedemption);
   startBanPolling(30000);
   initThemeAndParticles();
   initCustomDropdown();
   setupEventListeners();
 });
-
-async function waitForHomeAssets(main) {
-    const images = Array.from(main.querySelectorAll('img')).filter(image => {
-        const rect = image.getBoundingClientRect();
-        return rect.width && rect.height && rect.bottom > 0 && rect.top < window.innerHeight;
-    });
-    if (els.heroBgImage.style.backgroundImage.startsWith('url(') && selectedHeroItem?.imageUrl) {
-        const heroImage = new Image();
-        heroImage.src = selectedHeroItem.imageUrl.trim();
-        images.push(heroImage);
-    }
-    await Promise.allSettled([document.fonts?.ready, ...images.map(image => image.decode?.())]);
-}
-
-async function finishHomeStartup(sessionReady) {
-    const screen = gId('homeStartup');
-    const main = gId('mainContainer');
-    let progressFrame;
-    try {
-        if (!screen || !document.documentElement.hasAttribute('data-home-loading')) {
-            await sessionReady;
-            return;
-        }
-
-        const meter = gId('homeStartupProgress');
-        const label = meter.querySelector('.home-startup-progress-value');
-        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let displayed = 0;
-        const countTo = (target, done) => {
-            cancelAnimationFrame(progressFrame);
-            const from = displayed;
-            const started = performance.now();
-            function update(now) {
-                const percent = reducedMotion || document.hidden ? target
-                    : Math.min(target, from + Math.floor(Math.max(0, now - started) / 9));
-                if (percent !== displayed) {
-                    displayed = percent;
-                    label.textContent = `${percent}%`;
-                    meter.style.setProperty('--home-loading-offset', 100 - percent);
-                    meter.setAttribute('aria-valuenow', percent);
-                }
-                if (percent < target) progressFrame = requestAnimationFrame(update);
-                else done?.();
-            }
-            update(started);
-        };
-        const pageReady = document.readyState === 'complete' ? Promise.resolve()
-            : new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
-        // Each target caps the display until the next part of startup is ready.
-        countTo(15);
-        let ready = 0;
-        await Promise.all([sessionReady, pageReady].map(async checkpoint => {
-            await checkpoint;
-            countTo(++ready * 35);
-        }));
-        await waitForHomeAssets(main);
-        await new Promise(resolve => {
-            const finish = () => {
-                document.removeEventListener('visibilitychange', finishIfHidden);
-                resolve();
-            };
-            const finishIfHidden = () => {
-                if (document.hidden) countTo(100, finish);
-            };
-            document.addEventListener('visibilitychange', finishIfHidden);
-            countTo(100, finish);
-        });
-        if (document.hidden) return;
-
-        await new Promise(resolve => setTimeout(resolve, 160));
-        if (document.hidden || reducedMotion) return;
-
-        const openingBlur = 42;
-        const duration = 1080;
-        const started = performance.now();
-        screen.style.setProperty('--home-opening-radius', '0px');
-        main.style.setProperty('--home-reveal-blur', `${openingBlur}px`);
-        screen.classList.add('is-revealing');
-        await new Promise(resolve => {
-            const timeout = setTimeout(resolve, duration + 100);
-            function reveal(now) {
-                if (!screen.isConnected) return;
-                const progress = Math.min(1, Math.max(0, (now - started) / duration));
-                const eased = 1 - (1 - progress) ** 2;
-                const corner = Math.hypot(screen.clientWidth, screen.clientHeight) / 2 + 72;
-                screen.style.setProperty('--home-opening-radius', `${corner * eased}px`);
-                main.style.setProperty('--home-reveal-blur', `${openingBlur * (1 - progress)}px`);
-                if (progress < 1) requestAnimationFrame(reveal);
-                else {
-                    clearTimeout(timeout);
-                    resolve();
-                }
-            }
-            requestAnimationFrame(reveal);
-        });
-    } catch (error) {
-        console.error('Initial home transition failed:', error);
-    } finally {
-        cancelAnimationFrame(progressFrame);
-        screen?.remove();
-        try { sessionStorage.setItem('kiryu11_home_startup_seen', '1'); } catch {}
-        main.style.removeProperty('--home-reveal-blur');
-        document.documentElement.removeAttribute('data-home-loading');
-        main.inert = false;
-        main.removeAttribute('aria-busy');
-        for (const id of ['sidebarAvailableList', 'sidebarLibraryList', 'mobileStoreGrid']) {
-            gId(id)?.removeAttribute('aria-busy');
-        }
-    }
-}
 
 function showBanModal() {
     document.body.classList.add('account-is-banned');
@@ -1489,7 +1377,7 @@ function setupEventListeners() {
       if (window.innerWidth > 768 && currentHeroContext === 'owned' && selectedHeroItem) {
           openOwnedDownload(selectedHeroItem, els.heroActionBtn);
       } else if (!currentUser) {
-          const signIn = new URL('Access.html', location.href);
+          const signIn = new URL('/Access.html', location.origin);
           signIn.searchParams.set('redirect', '/redeem');
           location.assign(signIn.href);
       } else {
@@ -1528,7 +1416,7 @@ function setupEventListeners() {
   }
   document.addEventListener('keydown', (e) => {
       if (homeLanguageLock) return;
-      if (e.key === 'Tab' && (document.documentElement.hasAttribute('data-home-loading') || els.modalCon.classList.contains('is-auth-loading'))) {
+      if (e.key === 'Tab' && (els.modalCon.classList.contains('is-auth-loading'))) {
           e.preventDefault();
           return;
       }
@@ -1974,7 +1862,7 @@ async function openInitialRedemption() {
   const opensRedemption = location.pathname === '/redeem' || params.get('redeem') === '1';
   if (!urlCode && !opensRedemption) return;
   if (!currentUser) {
-    if (urlCode) location.href = `Access.html?code=${encodeURIComponent(urlCode)}`;
+    if (urlCode) location.href = `/Access.html?code=${encodeURIComponent(urlCode)}`;
     return;
   }
   if (checkBan() || els.authModal.classList.contains('active')) return;
@@ -2058,6 +1946,7 @@ function setHomeLanguageLoading(loading) {
 }
 
 async function switchHomeLanguage(language) {
+  if (initialSessionReady) await initialSessionReady;
   if (!Object.hasOwn(TRANSLATIONS, language) || homeLanguageRequest?.language === language) return;
   const error = gId('homeLanguageError');
   error.textContent = '';
@@ -2170,7 +2059,7 @@ async function logout() {
     });
   } catch {}
   currentUser = null;
-  window.location.replace('Access.html?logout=true');
+  window.location.replace('/Access.html?logout=true');
 }
 
 function updateLanguage(lang, accountData){
@@ -2204,7 +2093,7 @@ function updateLanguage(lang, accountData){
 }
 
 async function openAuthModal() {
-  if (pointPurchasePending || codeAuthPending || els.modalCon.classList.contains('is-auth-loading')) return;
+  if (sessionIdentityPending || pointPurchasePending || codeAuthPending || els.modalCon.classList.contains('is-auth-loading')) return;
 
   const needsCheck = Boolean(currentUser);
   els.modalCon.classList.add('is-input-wide');
@@ -2232,8 +2121,7 @@ async function openAuthModal() {
 }
 
 function closeAuthModal() {
-  if (document.documentElement.hasAttribute('data-home-loading') ||
-      pointPurchasePending || codeAuthPending || els.modalCon.classList.contains('is-auth-loading')) return;
+  if (pointPurchasePending || codeAuthPending || els.modalCon.classList.contains('is-auth-loading')) return;
   hideAuthModal();
 }
 
@@ -3377,6 +3265,7 @@ function startHeroCountdown(releaseDate, expireDate) {
 }
 
 function updateHeroView(item, isOwned) {
+    gId('homeHeroLoading').hidden = true;
     if (window.innerWidth <= 768) return; 
     selectedHeroItem = item; 
     document.querySelector('.rgl-hero-content').style.display = 'block';
@@ -3393,6 +3282,8 @@ function updateHeroView(item, isOwned) {
 }
 
 function resetHeroToDefault() {
+    document.querySelector('.rgl-hero-content').style.display = 'block';
+    gId('homeHeroLoading').hidden = true;
     window.KiryuEditionStore?.clearHero();
     const t = TRANSLATIONS[CURRENT_LANG];
     selectedHeroItem = null;
@@ -3416,7 +3307,8 @@ function resetHeroToDefault() {
     document.querySelectorAll('.sidebar-game-item').forEach(el => el.classList.remove('active'));
 }
 
-function updateAccountUI() {
+function updateAccountUI({ skipHistory = false } = {}) {
+  if (sessionIdentityPending && !currentUser) return;
   const t = TRANSLATIONS[CURRENT_LANG];
   if (currentUser) {
     document.body.classList.add('is-logged-in');
@@ -3428,12 +3320,10 @@ function updateAccountUI() {
         document.body.classList.remove('account-is-banned');
     }
     
-    if (!selectedHeroItem) {
-        document.querySelector('.rgl-hero-content').style.display = 'none';
-    }
     if (els.loggedInView) els.loggedInView.style.display = 'block';
     if(els.displayUserEmail) els.displayUserEmail.textContent = currentUser.email || '-';
     if(gId('ptValue')) gId('ptValue').textContent = currentUser.points || 0;
+    if (skipHistory) return;
     
     const hasHistory = (currentUser.history && currentUser.history.length > 0);
     if (hasHistory) {
@@ -3499,7 +3389,7 @@ function startLibraryTimer() {
 }
 
 async function saveUnlockedItemLocal(data, code) {
-  if(data.isAddon || data.isBundle){await fetchUserHistory();return;}
+  if(data.isAddon || data.isBundle || initialSessionReady){await fetchUserHistory();return;}
   if (!currentUser) {
       currentUser = { userId: "GUEST", email: "Guest", history: [], points: 0 };
   }
@@ -3679,6 +3569,7 @@ function renderMobileStoreItem(item, ownedGroups, ownedCodes, ownedTitles) {
 }
 
 async function refreshContentLists() {
+    if (initialSessionReady) return initialSessionReady.then(() => refreshContentLists());
     if (homeLanguageRequest || checkBan()) return false;
 
     const statuses = document.querySelectorAll('[data-content-refresh-status]');
@@ -3713,10 +3604,15 @@ async function fetchAvailableContent({ preserveOnError = false } = {}) {
         const d = await safeFetch({
             type: 'get_available',
             lang: language
-        });
+        }, AbortSignal.timeout?.(20000));
         if (!isCurrentRequest()) return;
         const loaded = d.success && Array.isArray(d.items);
-        if (!loaded && preserveOnError) return false;
+        if (!loaded && (preserveOnError || list.querySelector('.home-data-loading'))) {
+            for (const region of [list, mobileList]) {
+                if (region?.querySelector('.home-data-loading')) region.textContent = TRANSLATIONS[CURRENT_LANG].content_refresh_error;
+            }
+            return false;
+        }
 
         renderAvailableContent(loaded ? d.items : []);
         return loaded;
@@ -3730,6 +3626,7 @@ async function fetchAvailableContent({ preserveOnError = false } = {}) {
         if (isCurrentRequest()) {
             list.removeAttribute('aria-busy');
             mobileList?.removeAttribute('aria-busy');
+            gId('homeHeroLoading').hidden = true;
         }
     }
 }
@@ -3833,7 +3730,7 @@ async function fetchUserHistory({ preserveOnError = false } = {}) {
   let historyUpdated = false;
   library.setAttribute('aria-busy', 'true');
   try {
-    const data = await safeFetch({ type: 'get_history', lang: language });
+    const data = await safeFetch({ type: 'get_history', lang: language }, AbortSignal.timeout?.(20000));
     if (!isCurrentRequest()) return;
     if (data.success && Array.isArray(data.history)) {
       currentUser.history = data.history;
@@ -3846,7 +3743,13 @@ async function fetchUserHistory({ preserveOnError = false } = {}) {
     console.error("History Fetch Error:", e);
     if (isCurrentRequest() && !preserveOnError) updateAccountUI();
   } finally {
-    if (requestId === historyRequestId) library.removeAttribute('aria-busy');
+    if (requestId === historyRequestId) {
+      library.removeAttribute('aria-busy');
+      if (!historyUpdated && library.querySelector('.home-data-loading')) {
+        library.textContent = TRANSLATIONS[CURRENT_LANG].content_refresh_error;
+      }
+      if (els.historyModal?.classList.contains('active')) renderHistoryModal();
+    }
   }
 
   if (!isCurrentRequest() || homeLanguageRequest) return;
@@ -3899,18 +3802,42 @@ function initThemeAndParticles() {
 }
 
 async function resumeSession() {
-  const data = await safeFetch({ type: 'get_account_details', lang: CURRENT_LANG });
+  const language = CURRENT_LANG;
+  const promise = safeFetch({ type: 'get_account_details', lang: language }, AbortSignal.timeout?.(20000));
+  window.KiryuInitialAccount = { language, promise };
+  const data = await promise;
+  delete window.KiryuInitialAccount;
+  sessionIdentityPending = false;
+  document.body.classList.remove('session-pending');
+  document.querySelectorAll('[data-session-action]').forEach(button => { button.disabled = Boolean(data?.isBanned); });
   if (!data?.success) {
-      if (!data?.isBanned) await fetchAvailableContent();
+      els.libraryListSidebar.removeAttribute('aria-busy');
+      if (data?.isBanned) {
+          for (const id of ['sidebarAvailableList', 'mobileStoreGrid', 'sidebarLibraryList']) {
+              const list = gId(id);
+              list?.removeAttribute('aria-busy');
+              if (list?.querySelector('.home-data-loading')) list.textContent = TRANSLATIONS[CURRENT_LANG].ban_title;
+          }
+          return;
+      }
+      updateAccountUI();
+      if (['Unauthorized', 'User not found'].includes(data?.message)) {
+          const signIn = new URL('/Access.html', location.origin);
+          signIn.searchParams.set('redirect', location.pathname + location.search + location.hash);
+          location.replace(signIn.href);
+          return;
+      }
+      await fetchAvailableContent();
       return;
   }
   currentUser = {
     userId: data.userId,
     email: data.email,
-    history: Array.isArray(data.history) ? data.history : [],
+    history: [],
     points: data.points || 0,
     isBanned: Boolean(data.isBanned)
   };
+  window.updateAccountDetailLanguage?.(data);
   document.body.classList.add('is-logged-in');
   
   // ★追加：ページ読み込み時にBANされていれば即座に右側をBAN画面にする
@@ -3918,7 +3845,7 @@ async function resumeSession() {
       showBanModal();
   }
   
-  updateAccountUI();
+  updateAccountUI({ skipHistory: true });
   await fetchUserHistory();
 }
 
@@ -4002,6 +3929,14 @@ function renderHistoryModal() {
     const container = els.historyListContainer;
     container.innerHTML = '';
     const t = TRANSLATIONS[CURRENT_LANG] || TRANSLATIONS.ja;
+    if (els.libraryListSidebar.hasAttribute('aria-busy')) {
+        const status = document.createElement('p');
+        status.className = 'home-data-loading';
+        status.setAttribute('role', 'status');
+        status.textContent = t.home_loading;
+        container.appendChild(status);
+        return;
+    }
 
     if (!currentUser || !currentUser.history || currentUser.history.length === 0) {
         container.innerHTML = `<div style="text-align:center; opacity:0.5; padding:60px 20px; font-weight:700;">${t.history_empty || "履歴がありません。"}</div>`;

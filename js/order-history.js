@@ -2,12 +2,12 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const words = {
-    ja: { search:'コンテンツ名', from:'開始日', to:'終了日', sort:'並び順', latest:'新しい順', oldest:'古い順', empty:'利用履歴はありません。', noMatch:'条件に一致する履歴がありません。', content:'コンテンツ', date:'利用日時', detail:'利用履歴の詳細', back:'利用履歴へ戻る', code:'アクティベーションコード', copy:'コピー', copied:'コピーしました', copyFailed:'コードを選択してコピーしてください。', records:'引き換え履歴', redeemed:'コード引き換え', purchased:'ポイント購入', loading:'利用履歴を読み込んでいます…', missing:'利用履歴が見つかりません。', error:'利用履歴を読み込めませんでした。', restricted:'現在このアカウントは利用できません。', retry:'再読み込み' },
-    en: { search:'Content name', from:'From', to:'To', sort:'Sort by', latest:'Newest first', oldest:'Oldest first', empty:'No activity yet.', noMatch:'No matching history.', content:'Content', date:'Date used', detail:'Order history', back:'Back to history', code:'Activation code', copy:'Copy', copied:'Copied', copyFailed:'Select the code and copy it.', records:'Redemption history', redeemed:'Code redeemed', purchased:'Points purchase', loading:'Loading history…', missing:'History could not be found.', error:'Unable to load history.', restricted:'This account is currently unavailable.', retry:'Try again' },
-    zh: { search:'内容名称', from:'开始日期', to:'结束日期', sort:'排序', latest:'最新优先', oldest:'最早优先', empty:'暂无使用记录。', noMatch:'没有符合条件的记录。', content:'内容', date:'使用时间', detail:'使用记录详情', back:'返回使用记录', code:'激活码', copy:'复制', copied:'已复制', copyFailed:'请选择并复制激活码。', records:'兑换记录', redeemed:'兑换激活码', purchased:'积分购买', loading:'正在加载使用记录…', missing:'未找到使用记录。', error:'无法加载使用记录。', restricted:'当前账户无法使用。', retry:'重试' },
-    'zh-TW': { search:'內容名稱', from:'開始日期', to:'結束日期', sort:'排序', latest:'最新優先', oldest:'最早優先', empty:'尚無使用記錄。', noMatch:'沒有符合條件的記錄。', content:'內容', date:'使用時間', detail:'使用記錄詳情', back:'返回使用記錄', code:'啟用碼', copy:'複製', copied:'已複製', copyFailed:'請選取並複製啟用碼。', records:'兌換記錄', redeemed:'兌換啟用碼', purchased:'積分購買', loading:'正在載入使用記錄…', missing:'找不到使用記錄。', error:'無法載入使用記錄。', restricted:'目前帳戶無法使用。', retry:'重試' },
-    ko: { search:'콘텐츠 이름', from:'시작일', to:'종료일', sort:'정렬', latest:'최신순', oldest:'오래된순', empty:'이용 내역이 없습니다.', noMatch:'일치하는 내역이 없습니다.', content:'콘텐츠', date:'이용 일시', detail:'이용 내역 상세', back:'이용 내역으로 돌아가기', code:'활성화 코드', copy:'복사', copied:'복사되었습니다', copyFailed:'코드를 선택하여 복사하세요.', records:'교환 내역', redeemed:'코드 교환', purchased:'포인트 구매', loading:'이용 내역을 불러오는 중…', missing:'이용 내역을 찾을 수 없습니다.', error:'이용 내역을 불러올 수 없습니다.', restricted:'현재 계정을 사용할 수 없습니다.', retry:'다시 시도' },
-    ru: { search:'Название контента', from:'От', to:'До', sort:'Сортировка', latest:'Сначала новые', oldest:'Сначала старые', empty:'История отсутствует.', noMatch:'Подходящих записей нет.', content:'Контент', date:'Дата использования', detail:'Детали истории', back:'Назад к истории', code:'Код активации', copy:'Копировать', copied:'Скопировано', copyFailed:'Выделите и скопируйте код.', records:'История активаций', redeemed:'Активация кода', purchased:'Покупка за баллы', loading:'Загрузка истории…', missing:'История не найдена.', error:'Не удалось загрузить историю.', restricted:'Аккаунт временно недоступен.', retry:'Повторить' }
+    ja: { search:'コンテンツ名', from:'開始日', to:'終了日', sort:'並び順', latest:'新しい順', oldest:'古い順', empty:'利用履歴はありません。', noMatch:'条件に一致する履歴がありません。', content:'コンテンツ', date:'利用日時', detail:'利用履歴の詳細', back:'利用履歴へ戻る', code:'アクティベーションコード', copy:'コピー', copied:'コピーしました', copyFailed:'コードを選択してコピーしてください。', records:'引き換え履歴', redeemed:'コード引き換え', purchased:'ポイント購入', loading:'読み込み中...', missing:'利用履歴が見つかりません。', error:'利用履歴を読み込めませんでした。', restricted:'現在このアカウントは利用できません。', retry:'再読み込み', close:"閉じる", management:"コンテンツ管理", main:"メインコンテンツ", addon:"追加コンテンツ", download:"ダウンロード", open:"開く", unavailable:"利用できません。" },
+    en: { search:'Content name', from:'From', to:'To', sort:'Sort by', latest:'Newest first', oldest:'Oldest first', empty:'No activity yet.', noMatch:'No matching history.', content:'Content', date:'Date used', detail:'Order history', back:'Back to history', code:'Activation code', copy:'Copy', copied:'Copied', copyFailed:'Select the code and copy it.', records:'Redemption history', redeemed:'Code redeemed', purchased:'Points purchase', loading:'Loading...', missing:'History could not be found.', error:'Unable to load history.', restricted:'This account is currently unavailable.', retry:'Try again', close:"Close", management:"Content management", main:"Main content", addon:"Additional content", download:"Download", open:"Open", unavailable:"Currently unavailable." },
+    zh: { search:'内容名称', from:'开始日期', to:'结束日期', sort:'排序', latest:'最新优先', oldest:'最早优先', empty:'暂无使用记录。', noMatch:'没有符合条件的记录。', content:'内容', date:'使用时间', detail:'使用记录详情', back:'返回使用记录', code:'激活码', copy:'复制', copied:'已复制', copyFailed:'请选择并复制激活码。', records:'兑换记录', redeemed:'兑换激活码', purchased:'积分购买', loading:'正在加载...', missing:'未找到使用记录。', error:'无法加载使用记录。', restricted:'当前账户无法使用。', retry:'重试', close:"关闭", management:"内容管理", main:"主要内容", addon:"附加内容", download:"下载", open:"打开", unavailable:"暂不可用。" },
+    'zh-TW': { search:'內容名稱', from:'開始日期', to:'結束日期', sort:'排序', latest:'最新優先', oldest:'最早優先', empty:'尚無使用記錄。', noMatch:'沒有符合條件的記錄。', content:'內容', date:'使用時間', detail:'使用記錄詳情', back:'返回使用記錄', code:'啟用碼', copy:'複製', copied:'已複製', copyFailed:'請選取並複製啟用碼。', records:'兌換記錄', redeemed:'兌換啟用碼', purchased:'積分購買', loading:'正在載入...', missing:'找不到使用記錄。', error:'無法載入使用記錄。', restricted:'目前帳戶無法使用。', retry:'重試', close:"關閉", management:"內容管理", main:"主要內容", addon:"附加內容", download:"下載", open:"開啟", unavailable:"暫不可用。" },
+    ko: { search:'콘텐츠 이름', from:'시작일', to:'종료일', sort:'정렬', latest:'최신순', oldest:'오래된순', empty:'이용 내역이 없습니다.', noMatch:'일치하는 내역이 없습니다.', content:'콘텐츠', date:'이용 일시', detail:'이용 내역 상세', back:'이용 내역으로 돌아가기', code:'활성화 코드', copy:'복사', copied:'복사되었습니다', copyFailed:'코드를 선택하여 복사하세요.', records:'교환 내역', redeemed:'코드 교환', purchased:'포인트 구매', loading:'로드 중...', missing:'이용 내역을 찾을 수 없습니다.', error:'이용 내역을 불러올 수 없습니다.', restricted:'현재 계정을 사용할 수 없습니다.', retry:'다시 시도', close:"닫기", management:"콘텐츠 관리", main:"메인 콘텐츠", addon:"추가 콘텐츠", download:"다운로드", open:"열기", unavailable:"이용할 수 없습니다." },
+    ru: { search:'Название контента', from:'От', to:'До', sort:'Сортировка', latest:'Сначала новые', oldest:'Сначала старые', empty:'История отсутствует.', noMatch:'Подходящих записей нет.', content:'Контент', date:'Дата использования', detail:'Детали истории', back:'Назад к истории', code:'Код активации', copy:'Копировать', copied:'Скопировано', copyFailed:'Выделите и скопируйте код.', records:'История активаций', redeemed:'Активация кода', purchased:'Покупка за баллы', loading:'Загрузка...', missing:'История не найдена.', error:'Не удалось загрузить историю.', restricted:'Аккаунт временно недоступен.', retry:'Повторить', close:"Закрыть", management:"Управление контентом", main:"Основной контент", addon:"Дополнения", download:"Скачать", open:"Открыть", unavailable:"Недоступно." }
   };
   const language = value => Object.hasOwn(words, value) ? value : 'ja';
   const isCode = value => typeof value === 'string' && /^[A-Za-z0-9-]{1,120}$/.test(value);
@@ -105,6 +105,12 @@
       if (linked) {
         card.href = detailPath(item.code);
         card.rel = 'noreferrer';
+        card.addEventListener('click', event => {
+          if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !$('orderHistoryDialog')) return;
+          event.preventDefault();
+          history.pushState({ orderHistoryPopup: true }, '', detailPath(item.code));
+          syncRoute();
+        });
       }
       const body = node('div', 'order-history-card-body');
       body.append(node('h3', 'order-history-card-title', title));
@@ -117,15 +123,93 @@
     }));
   }
 
+  const isHistoryRoute = () => /^\/order\/history\/[^/]+\/?$/.test(location.pathname);
   function selectedCode() {
-    const match = /^\/order\/history\/([^/]+)\/?$/.exec(location.pathname);
-    if (!match) return null;
+    if (!isHistoryRoute()) return null;
     try {
-      const code = decodeURIComponent(match[1]);
+      const code = decodeURIComponent(location.pathname.split('/')[3]);
       return isCode(code) ? code : null;
     } catch { return null; }
   }
+
+  let detailController;
+  let closing = false;
+  const isCurrent = controller => controller === detailController && !controller.signal.aborted;
+  function downloadLink(item) {
+    if (item.unavailable || !item.url || !/^__MASKED_URL__:\d+$/.test(item.url)) return null;
+    const params = new URLSearchParams({ code: String(item.downloadCode), target: item.url });
+    if (item.mediaType === 'video') return '/videos.html?' + params;
+    params.set('type', item.mediaType === 'external' ? 'open_content' : 'download');
+    return '/api/proxy?' + params;
+  }
+  function renderDownloads(items, text) {
+    const container = $('orderHistoryDownloads');
+    const groups = [
+      [text.main, items.filter(item => !item.isAddon && item.isOwned)],
+      [text.addon, items.filter(item => item.isAddon && item.isOwned)]
+    ];
+    for (const [label, group] of groups) {
+      if (!group.length) continue;
+      const section = node('section', 'order-history-download-group');
+      section.append(node('h4', 'order-history-download-heading', label));
+      for (const item of group) {
+        const row = node('div', 'order-history-download-row');
+        row.append(node('span', 'order-history-download-title', item.title || label));
+        const href = downloadLink(item);
+        if (href) {
+          const link = node('a', 'order-history-button', ['video','external'].includes(item.mediaType) ? text.open : text.download);
+          link.href = href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          row.append(link);
+        } else {
+          const disabled = node('button', 'order-history-button', text.unavailable);
+          disabled.type = 'button';
+          disabled.disabled = true;
+          row.append(disabled);
+        }
+        section.append(row);
+      }
+      container.append(section);
+    }
+  }
+  async function loadManagement(code, lang, controller) {
+    const text = words[lang];
+    const status = $('orderHistoryManagementStatus');
+    const retry = $('orderHistoryManagementRetry');
+    $('orderHistoryDownloads').replaceChildren();
+    status.textContent = text.loading;
+    retry.hidden = true;
+    try {
+      const response = await fetch('/api/proxy', {
+        method:'POST', credentials:'same-origin', cache:'no-store', signal:controller.signal,
+        headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ type:'get_download_items', code, lang, historyOnly:true })
+      });
+      const data = await response.json();
+      if (!isCurrent(controller)) return;
+      if (response.status === 401 || response.status === 403 || data.isBanned) {
+        status.textContent = text.unavailable;
+        return;
+      }
+      if (!response.ok || !data.success || !Array.isArray(data.items)) throw new Error('Downloads request failed');
+      const items = data.items.filter(item => item.isOwned);
+      if (!items.length) {
+        status.textContent = text.unavailable;
+        return;
+      }
+      renderDownloads(items, text);
+      status.textContent = '';
+    } catch {
+      if (!isCurrent(controller)) return;
+      status.textContent = text.unavailable;
+      retry.hidden = false;
+    }
+  }
   async function loadDetail(lang) {
+    detailController?.abort();
+    const controller = new AbortController();
+    detailController = controller;
     const text = words[lang];
     const status = $('orderHistoryStatus');
     const retry = $('orderHistoryRetry');
@@ -134,6 +218,7 @@
     retry.hidden = true;
     status.hidden = false;
     status.textContent = text.loading;
+    $('orderHistoryCopyStatus').textContent = '';
     const code = selectedCode();
     if (!code) {
       status.textContent = text.missing;
@@ -141,10 +226,11 @@
     }
     try {
       const response = await fetch('/api/proxy', {
-        method:'POST', credentials:'same-origin', cache:'no-store',
+        method:'POST', credentials:'same-origin', cache:'no-store', signal:controller.signal,
         headers:{ 'Content-Type':'application/json' },
         body:JSON.stringify({ type:'get_order_history', code, lang })
       });
+      if (!isCurrent(controller)) return;
       if (response.status === 401) {
         const login = new URL('/Access.html', location.origin);
         login.searchParams.set('redirect', location.pathname);
@@ -156,6 +242,7 @@
         return;
       }
       const data = await response.json();
+      if (!isCurrent(controller)) return;
       if (response.status === 403 || data.isBanned) {
         status.textContent = text.restricted;
         return;
@@ -174,28 +261,62 @@
       }));
       status.hidden = true;
       panel.hidden = false;
+      // The code and redemption history are usable while the download entitlements load.
+      void loadManagement(code, lang, controller);
     } catch {
+      if (!isCurrent(controller)) return;
       status.textContent = text.error;
       retry.hidden = false;
     }
   }
+  function syncRoute() {
+    closing = false;
+    const dialog = $('orderHistoryDialog');
+    if (!dialog) return;
+    if (!isHistoryRoute()) {
+      detailController?.abort();
+      detailController = null;
+      if (dialog.open) dialog.close();
+      return;
+    }
+    const lang = language(document.documentElement.lang);
+    translate(dialog, words[lang]);
+    if (!dialog.open) dialog.showModal();
+    void loadDetail(lang);
+  }
+  function closeHistory() {
+    if (closing) return;
+    closing = true;
+    if (history.state?.orderHistoryPopup) {
+      history.back();
+    } else {
+      // Directly opened or bookmarked detail URLs return to the account history.
+      history.replaceState({}, '', '/index.html#account');
+      syncRoute();
+    }
+  }
   function initDetail() {
-    if (!$('orderHistoryDetail')) return;
-    let savedLang, theme;
-    try {
-      savedLang = localStorage.getItem('user_lang');
-      theme = localStorage.getItem('user_theme');
-    } catch { /* Defaults apply if browser storage is unavailable. */ }
-    const lang = language(savedLang || document.documentElement.lang);
-    const text = words[lang];
-    document.documentElement.lang = lang;
-    document.documentElement.dataset.theme = ['light','dark'].includes(theme) ? theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.title = text.detail + ' | kiryu11 X';
-    translate(document, text);
-    $('orderHistoryRetry').addEventListener('click', () => loadDetail(lang));
+    const dialog = $('orderHistoryDialog');
+    if (!dialog) return;
+    $('orderHistoryClose').addEventListener('click', closeHistory);
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeHistory();
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) closeHistory();
+    });
+    $('orderHistoryRetry').addEventListener('click', () => loadDetail(language(document.documentElement.lang)));
+    $('orderHistoryManagementRetry').addEventListener('click', () => {
+      if (detailController && selectedCode()) loadManagement(selectedCode(), language(document.documentElement.lang), detailController);
+    });
     $('orderHistoryCopy').addEventListener('click', async () => {
       const code = $('orderHistoryCode');
       const feedback = $('orderHistoryCopyStatus');
+      const text = words[language(document.documentElement.lang)];
       try {
         await navigator.clipboard.writeText(code.textContent);
         feedback.textContent = text.copied;
@@ -207,10 +328,15 @@
         feedback.textContent = text.copyFailed;
       }
     });
-    // Recheck ownership and session when the browser restores a cached detail page.
-    window.addEventListener('pageshow', event => { if (event.persisted) loadDetail(lang); });
-    loadDetail(lang);
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('pageshow', event => { if (event.persisted) syncRoute(); });
+    syncRoute();
   }
-  window.KiryuOrderHistory = { renderList };
-  initDetail();
+  window.KiryuOrderHistory = {
+    renderList,
+    isHistoryRoute,
+    loadingText: lang => words[language(lang)].loading
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDetail, { once:true });
+  else initDetail();
 })();

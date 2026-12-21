@@ -1124,7 +1124,7 @@ async function handler(req, res) {
 
     if (type === 'get_download_items') {
       if (!authUserId) return fail(res, 401, 'Unauthorized');
-      return json(res, 200, await addons.downloadItems(authUserId, params.code || params.contentId, params.lang));
+      return json(res, 200, await addons.downloadItems(authUserId, params.code || params.contentId, params.lang, { historyOnly: params.historyOnly === true }));
     }
 
     if (type === 'get_available') {

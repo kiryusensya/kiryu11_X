@@ -7,7 +7,7 @@
     },
     {
       "source": "/order/history/:code",
-      "destination": "/order-history"
+      "destination": "/index"
     }
   ],
   "headers": [
