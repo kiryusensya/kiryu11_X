@@ -94,6 +94,18 @@ const languageSuffix = value => ({
   ja: 'jp', jp: 'jp', en: 'en', zh: 'zh', 'zh-CN': 'zh', 'zh-TW': 'zh-TW', ko: 'ko', ru: 'ru'
 }[asString(value, 12)] || 'jp');
 
+function accountHistoryEntry(row, suffix) {
+  const code = row.codes || {};
+  const content = code.contents || {};
+  return {
+    title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '',
+    code: code['アクティベーションコード'] || '',
+    icon: content['アイコン'] || 'package-check',
+    imageUrl: content.Imag_Url || null,
+    date: row.created_at
+  };
+}
+
 function parseCookies(header = '') {
   const result = {};
   for (const part of String(header).split(';')) {
@@ -868,11 +880,11 @@ async function handler(req, res) {
       if (!authUserId) return json(res, 200, { success: false, isBanned: false, message: 'Unauthorized' });
       return json(res, 200, { success: true, isBanned });
     }
-    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'stream_video', 'get_available', 'get_history', 'get_account_details', 'download', 'get_download_items', 'open_content']);
-    if (isBanned && restrictedActions.has(type)) return fail(res, type === 'download' ? 403 : 200, 'アクセスが禁止されています。', { isBanned: true });
+    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'stream_video', 'get_available', 'get_history', 'get_account_details', 'get_order_history', 'download', 'get_download_items', 'open_content']);
+    if (isBanned && restrictedActions.has(type)) return fail(res, ['download', 'get_order_history'].includes(type) ? 403 : 200, 'アクセスが禁止されています。', { isBanned: true });
 
     const userAgent = asString(req.headers['user-agent'], 500) || 'unknown';
-    const ignoredLogActions = new Set(['get_history', 'get_download_items', 'error_search', 'error_list', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
+    const ignoredLogActions = new Set(['get_history', 'get_order_history', 'get_download_items', 'error_search', 'error_list', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
     if (!ignoredLogActions.has(type) && !type.startsWith('support_') && !type.startsWith('schedule_')) {
       const targetCode = ['check', 'redeem'].includes(type) ? asString(params.code || params.key, 120) :
         type === 'get_birthday_card' ? asString(params.key, 120) : null;
@@ -987,10 +999,7 @@ async function handler(req, res) {
         .eq('user_id', authUserId).order('created_at', { ascending: false }).limit(100);
       if (historyError) return fail(res, 500, 'History fetch failed');
       const suffix = languageSuffix(params.lang);
-      const history = (rows || []).map(row => {
-        const code = row.codes || {}; const content = code.contents || {};
-        return { title: content[`タイトル(${suffix})`] || content['タイトル(jp)'] || '', code: code['アクティベーションコード'] || '', icon: content['アイコン'] || 'package-check', date: row.created_at };
-      });
+      const history = (rows || []).map(row => accountHistoryEntry(row, suffix));
       const banDate = user.banned_until ? new Date(user.banned_until) : null;
       const banned = Boolean(banDate && banDate > new Date() && !user.is_admin);
       const permanent = Boolean(banned && banDate.getUTCFullYear() >= 2099);
@@ -998,6 +1007,33 @@ async function handler(req, res) {
         success: true, userId: user.id, email: user.email, points: Number(user.points) || 0,
         tier: accountTypeLabel(user.app_tier, user.is_admin === true), isAdmin: user.is_admin === true,
         isBanned: banned, bannedUntil: user.banned_until || null, isPermanent: permanent, history
+      });
+    }
+
+    if (type === 'get_order_history') {
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      const code = params.code;
+      if (typeof code !== 'string' || !/^[A-Za-z0-9-]{1,120}$/.test(code)) {
+        return fail(res, 404, 'History not found');
+      }
+
+      // A valid code alone is insufficient: every returned record must belong to this session.
+      const { data: license, error: codeError } = await supabase.from('codes').select('id')
+        .eq('アクティベーションコード', code).maybeSingle();
+      if (codeError) return fail(res, 500, 'History fetch failed');
+      if (!license) return fail(res, 404, 'History not found');
+
+      const { data: rows, error: historyError } = await supabase.from('histories')
+        .select('created_at,codes(アクティベーションコード,contents(*))')
+        .eq('user_id', authUserId).eq('code_id', license.id)
+        .order('created_at', { ascending: false });
+      if (historyError) return fail(res, 500, 'History fetch failed');
+      if (!rows?.length) return fail(res, 404, 'History not found');
+      const item = accountHistoryEntry(rows[0], languageSuffix(params.lang));
+      return json(res, 200, {
+        success: true,
+        item,
+        history: rows.map(row => ({ date: row.created_at }))
       });
     }
 
