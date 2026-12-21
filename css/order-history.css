@@ -252,10 +252,10 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding: 10px 20px 10px 10px;
+  gap: 16px;
+  padding: 10px;
   border: 1px solid var(--history-line);
-  border-radius: var(--history-capsule-radius);
+  border-radius: 12px;
   background: var(--history-surface);
   transition: border-color .16s, background .16s;
 }
@@ -263,7 +263,7 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
   border-color: var(--primary);
   background: color-mix(in srgb, var(--primary) 7%, var(--card-bg));
 }
-.order-history-download-row .order-history-cover { aspect-ratio: 1; width: 100%; border-radius: var(--history-capsule-radius); }
+.order-history-download-row .order-history-cover { aspect-ratio: 1; width: 100%; border-radius: 8px; }
 .order-history-download-row .order-history-cover-fallback { font-size: 1.8rem; }
 .order-history-download-info { display: grid; min-width: 0; gap: 5px; }
 .order-history-download-title { font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
@@ -281,7 +281,7 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
   .order-history-product { grid-template-columns: minmax(0, 105px) minmax(0, 1fr); gap: 12px; }
   .order-history-code-box { align-items: stretch; flex-direction: column; border-radius: var(--history-panel-radius); padding: 16px; }
   .order-history-record { flex-direction: column; gap: 2px; }
-  .order-history-download-row { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 10px; padding: 8px 12px 8px 8px; }
+  .order-history-download-row { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 10px; padding: 8px; }
   .order-history-download-title { font-size: 14px; }
   .order-history-download-meta { font-size: 12px; }
   .order-history-download-row .order-history-button { min-width: 0; white-space: normal; text-align: center; }
@@ -289,7 +289,7 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
 }
 
 @media (max-width: 375px) {
-  .order-history-download-row { grid-template-columns: 50px minmax(0,1fr); border-radius: var(--history-panel-radius); padding: 10px; }
+  .order-history-download-row { grid-template-columns: 50px minmax(0,1fr); }
   .order-history-download-row > .order-history-button { grid-column: 2; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {
