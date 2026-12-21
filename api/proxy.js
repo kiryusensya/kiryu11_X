@@ -359,6 +359,29 @@ function sanitizeContentPayload(payload) {
   return clean;
 }
 
+async function getDownloadSize(startUrl) {
+  let current = startUrl;
+  const signal = AbortSignal.timeout(6_000);
+  for (let redirectCount = 0; redirectCount <= 4; redirectCount++) {
+    const safeUrl = await assertSafeHttpsUrl(current);
+    const response = await fetch(safeUrl, {
+      method: 'HEAD', redirect: 'manual', signal,
+      headers: { 'Accept-Encoding': 'identity' }
+    });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get('location');
+      if (!location || redirectCount === 4) return null;
+      current = new URL(location, safeUrl).toString();
+      continue;
+    }
+    const length = response.headers.get('content-length');
+    if (!response.ok || !length || !/^\d+$/.test(length)) return null;
+    const bytes = Number(length);
+    return Number.isSafeInteger(bytes) && bytes >= 0 ? bytes : null;
+  }
+  return null;
+}
+
 async function sendDownload(res, startUrl) {
   let current = startUrl;
   for (let redirectCount = 0; redirectCount <= 4; redirectCount++) {
@@ -880,11 +903,11 @@ async function handler(req, res) {
       if (!authUserId) return json(res, 200, { success: false, isBanned: false, message: 'Unauthorized' });
       return json(res, 200, { success: true, isBanned });
     }
-    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'stream_video', 'get_available', 'get_history', 'get_account_details', 'get_order_history', 'download', 'get_download_items', 'open_content']);
-    if (isBanned && restrictedActions.has(type)) return fail(res, ['download', 'get_order_history'].includes(type) ? 403 : 200, 'アクセスが禁止されています。', { isBanned: true });
+    const restrictedActions = new Set(['purchase', 'check', 'redeem', 'change_password', 'get_video_url', 'stream_video', 'get_available', 'get_history', 'get_account_details', 'get_order_history', 'download', 'get_download_size', 'get_download_items', 'open_content']);
+    if (isBanned && restrictedActions.has(type)) return fail(res, ['download', 'get_download_size', 'get_order_history'].includes(type) ? 403 : 200, 'アクセスが禁止されています。', { isBanned: true });
 
     const userAgent = asString(req.headers['user-agent'], 500) || 'unknown';
-    const ignoredLogActions = new Set(['get_history', 'get_order_history', 'get_download_items', 'error_search', 'error_list', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
+    const ignoredLogActions = new Set(['get_history', 'get_order_history', 'get_download_items', 'get_download_size', 'error_search', 'error_list', 'admin_get_access_logs', 'admin_search', 'admin_set_points', 'get_video_url', 'admin_list_users', 'admin_get_users', 'admin_list_codes', 'admin_get_codes']);
     if (!ignoredLogActions.has(type) && !type.startsWith('support_') && !type.startsWith('schedule_')) {
       const targetCode = ['check', 'redeem'].includes(type) ? asString(params.code || params.key, 120) :
         type === 'get_birthday_card' ? asString(params.key, 120) : null;
@@ -1064,6 +1087,23 @@ async function handler(req, res) {
       const errorMessage = data[column] || data.ja || data.message || 'エラー詳細が見つかりません。';
       const historySaved = await recordSupportSearch(supabase, authUserId, code, params.lang, true, errorMessage);
       return json(res, 200, { success: true, code: data.code, errorMessage, historySaved });
+    }
+
+    if (type === 'get_download_size') {
+      if (!authUserId) return fail(res, 401, 'Unauthorized');
+      const target = asString(params.target, 200);
+      if (!/^__MASKED_URL__:\d+$/.test(target)) return fail(res, 400, 'Invalid download target.');
+      const actionUrl = await getActionUrlForOwnedCode(authUserId, params.code, target);
+      if (!actionUrl) return fail(res, 403, 'Forbidden');
+      // Query the size only after the same entitlement checks used by the real download.
+      // HEAD never transfers the file itself, and the original URL remains server-side.
+      try {
+        const bytes = isDedicatedVideoUrl(actionUrl) || getYoutubeEmbedUrl(actionUrl)
+          ? null : await getDownloadSize(actionUrl);
+        return json(res, 200, { success:true, sizeBytes:bytes });
+      } catch {
+        return json(res, 200, { success:true, sizeBytes:null });
+      }
     }
 
     if (type === 'download') {
