@@ -19,7 +19,7 @@ html:root[data-site-surfaces][data-theme] {
 }
 
 html:root[data-site-surfaces][data-theme] :is(body, .rgl-main, .rgl-sidebar,
-  .account-page-view, .schedule-app, .upgrade8-support-modal-panel),
+  .account-page-view, .schedule-app),
 html:root[data-site-surfaces][data-theme] .rgl-main:has(#contactTriggerBtn) {
   background: var(--page-background) !important;
 }
@@ -27,7 +27,6 @@ html:root[data-site-surfaces][data-theme] .rgl-main:has(#contactTriggerBtn) {
 html:root[data-site-surfaces][data-theme] :is(.mobile-store-card, .account-card,
   .bento-card, .support-profile, .support-workspace, .support-row, .support-dialog,
   .support-message, .error-directory-row, .error-detail-card, .modal-sheet,
-  .upgrade8-help-section, .upgrade8-help-card, .upgrade8-link-card,
   .schedule-month, .schedule-day, .schedule-live, .schedule-live-item, .schedule-item) {
   background: var(--page-panel) !important;
 }
