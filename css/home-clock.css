@@ -8,15 +8,8 @@
 .home-time-capsule.is-revealed .home-clock-trigger{opacity:0;transform:translateY(-4px);pointer-events:none}
 .home-clock-trigger:focus-visible,.home-time-capsule a:focus-visible{outline:2px solid var(--primary,#83c5ff);outline-offset:2px}
 .home-time-capsule:focus-within{outline:2px solid var(--primary,#83c5ff);outline-offset:3px}
-.upgrade8-page .rgl-header .home-time-capsule{display:flex!important;flex-shrink:0;width:180px;height:46px;min-height:46px;margin:0;padding:4px!important;border:1px solid rgba(146,189,255,.24)!important;background:rgba(16,31,53,.58);color:var(--modal-text-main);border-radius:999px}
-.upgrade8-page .home-capsule-header>.upgrade8-support-tab{display:none!important}
-.upgrade8-page .home-time-capsule .rgl-tab{display:flex;align-items:center;justify-content:center;padding:6px 4px;color:var(--modal-text-main);font-size:12px;line-height:1.3}
-.upgrade8-page .home-clock{color:var(--modal-text-main);font-size:17px}
-.upgrade8-page[data-theme="light"] .home-time-capsule{background:rgba(255,255,255,.55)}
 @media(max-width:768px),(hover:none){
   .home-clock,.home-clock-trigger{display:none!important}
   .home-time-capsule.is-clock-ready .home-capsule-links{opacity:1;transform:none;pointer-events:auto}
-  .upgrade8-page .rgl-header .home-time-capsule{width:136px;height:42px;min-height:42px}
-  .upgrade8-page .home-time-capsule .rgl-tab{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.home-time-capsule .home-capsule-links,.home-clock-trigger{transition:none!important;transform:none!important}}
