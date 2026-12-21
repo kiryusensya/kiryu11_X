@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { createAddonHarness } = require('./helpers/addon-harness.cjs');
+const { createBundleHarness } = require('./helpers/bundle-harness.cjs');
 const root = path.join(__dirname, '..');
 
 async function apiTests() {
@@ -48,6 +49,28 @@ async function apiTests() {
     assert.equal(result.body.item, undefined);
   }
   assert.equal((await details(code, null)).status, 401);
+  const manager = (value, user = 'alice') => h.request({ type:'get_download_items', code:value, lang:'en', historyOnly:true }, user);
+  const mainOnly = await manager(code, 'bob');
+  assert.equal(mainOnly.status, 200);
+  assert.equal(mainOnly.body.items.some(item => item.isAddon), false, 'Unowned add-ons must not appear in history management');
+  const mainAndAddon = await manager(code);
+  assert.equal(mainAndAddon.status, 200);
+  assert.ok(mainAndAddon.body.items.some(item => !item.isAddon && item.isOwned));
+  assert.ok(mainAndAddon.body.items.some(item => item.isAddon && item.isOwned && item.url));
+  const fromAddon = await manager('STORE-BUY-a12b-345c');
+  assert.equal(fromAddon.status, 200, 'An add-on redemption opens its parent content management');
+  assert.ok(fromAddon.body.items.some(item => !item.isAddon));
+  assert.equal((await manager('EDTN-EDTN-EDTN')).status, 403, 'The history code must belong to this user');
+  assert.equal((await manager(1)).status, 403, 'A content ID alone does not establish history ownership');
+  assert.equal((await manager(code, null)).status, 401);
+
+  const bundled = await createBundleHarness();
+  bundled.tables.histories.length = 0;
+  bundled.own('deluxe');
+  const deluxe = await bundled.request({ type:'get_download_items', code:'DLUX-DLUX-DLUX', lang:'en', historyOnly:true });
+  assert.equal(deluxe.status, 200);
+  assert.ok(deluxe.body.items.some(item => item.isAddon && item.contentId === 5 && item.isOwned && item.url), 'Deluxe entitlement includes the bundled add-on');
+
   h.tables.users.find(u => u.id === h.ids.alice).banned_until = '2099-01-01T00:00:00Z';
   result = await details(code);
   assert.equal(result.status, 403);
@@ -56,13 +79,13 @@ async function apiTests() {
 
 function routeTests() {
   const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
-  assert.ok(config.rewrites.some(rule => rule.source === '/order/history/:code' && rule.destination === '/order-history'));
+  assert.ok(config.rewrites.some(rule => rule.source === '/order/history/:code' && rule.destination === '/index'));
   assert.ok(config.headers.some(rule => rule.source === '/order/history/:code' && rule.headers.some(header => header.key === 'Referrer-Policy' && header.value === 'no-referrer')));
   const middleware = fs.readFileSync(path.join(root, 'middleware.js'), 'utf8')
     .replace('export const config', 'const config').replace('export default function middleware', 'function middleware');
   const context = vm.createContext({ URL, Response });
   vm.runInContext(middleware, context);
-  for (const route of ['/order/history/MAIN-MAIN-MAIN', '/order-history', '/order-history.html']) {
+  for (const route of ['/order/history/MAIN-MAIN-MAIN-MAIN', '/index', '/index.html']) {
     const request = { url:'https://example.test' + route, cookies:{ has:() => false } };
     const response = context.middleware(request);
     assert.equal(response.status, 307);
@@ -76,23 +99,31 @@ function routeTests() {
   assert.match(home, /id="accountHistory"/);
   assert.match(home, /js\/order-history\.js/);
   assert.doesNotMatch(home, /upgrade8|accountLayoutToggle|ui-release/);
-  const detail = fs.readFileSync(path.join(root, 'order-history.html'), 'utf8');
-  assert.match(detail, /href="\/index\.html#account"/);
-  assert.match(detail, /name="referrer" content="no-referrer"/);
+  assert.match(home, /<dialog class="order-history-dialog" id="orderHistoryDialog"/);
+  assert.match(home, /name="referrer" content="no-referrer"/);
+  assert.match(home, /<base href="\/"\s*>/);
+  assert.doesNotMatch(home, /data-home-loading|id="homeStartup"|id="mainContainer" inert/);
+  assert.match(home, /id="sidebarAvailableList" aria-busy="true"><p class="home-data-loading"/);
+  assert.match(home, /id="accountHistoryEmpty" role="status"/);
+  const css = fs.readFileSync(path.join(root, 'css/order-history.css'), 'utf8');
+  assert.match(css, /\.order-history-code-box code\s*\{[^}]*font-family: 'HarmonyOS Sans'/);
 }
 
-function cardTests() {
-  class Element {
+class Element {
     constructor(tag) { this.tag = tag; this.children = []; this.value = ''; this.dataset = {}; this.handlers = {}; }
+    showModal() { this.open = true; }
+    close() { this.open = false; }
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children = children; }
     setAttribute() {}
     addEventListener(name, fn) { this.handlers[name] = fn; }
     querySelectorAll() { return []; }
   }
+
+function cardTests() {
   const elements = new Map(['accountHistory','accountHistoryEmpty','accountHistoryFilters','historySearch','historyFrom','historyTo','historySort','historyCount'].map(id => [id, new Element('div')]));
   const document = { createElement:tag => new Element(tag), getElementById:id => elements.get(id) };
-  const context = vm.createContext({ window:{}, document, location:{ origin:'https://example.test' }, URL });
+  const context = vm.createContext({ window:{}, document, location:{ origin:'https://example.test', pathname:'/index.html' }, URL });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/order-history.js'), 'utf8'), context);
   const data = [
     { title:'Main content', code:'MAIN-MAIN-MAIN', imageUrl:'https://example.test/main.jpg', date:'2026-06-01T01:00:00Z' },
@@ -125,9 +156,88 @@ function cardTests() {
   assert.equal(cards.children.length, 0);
 }
 
+async function popupTests() {
+  const ids = ['accountHistory','accountHistoryEmpty','accountHistoryFilters','historySearch','historyFrom','historyTo','historySort','historyCount',
+    'orderHistoryDialog','orderHistoryStatus','orderHistoryRetry','orderHistoryDetail','orderHistoryClose','orderHistoryManagementRetry',
+    'orderHistoryCopy','orderHistoryCopyStatus','orderHistoryCover','orderHistoryTitle','orderHistoryKind','orderHistoryCode','orderHistoryRecords',
+    'orderHistoryManagementStatus','orderHistoryDownloads'];
+  const elements = new Map(ids.map(id => [id, new Element('div')]));
+  const document = { readyState:'complete', documentElement:{lang:'ja'}, createElement:tag => new Element(tag), getElementById:id => elements.get(id) };
+  const events = {};
+  const location = { origin:'https://example.test', pathname:'/index.html', hash:'#account' };
+  const navigate = value => {
+    const url = new URL(value, location.origin);
+    location.pathname = url.pathname;
+    location.hash = url.hash;
+  };
+  const history = {
+    state:null, backCalls:0,
+    pushState(state, title, url) { this.state = state; navigate(url); },
+    replaceState(state, title, url) { this.state = state; navigate(url); },
+    back() { this.backCalls++; this.state = null; navigate('/index.html#account'); events.popstate(); }
+  };
+  const requests = [];
+  const fetch = (url, options) => new Promise(resolve => {
+    requests.push({body:JSON.parse(options.body),signal:options.signal,resolve:data => resolve({status:200,ok:true,json:async()=>data})});
+  });
+  const window = { addEventListener:(name, callback) => { events[name]=callback; } };
+  const context = vm.createContext({ window, document, location, history, URL, URLSearchParams, AbortController, fetch });
+  vm.runInContext(fs.readFileSync(path.join(root, 'js/order-history.js'), 'utf8'), context);
+  const code='AAAA-BBBB-CCCC-DDDD', item={title:'Main', code, date:'2026-06-01T01:00:00Z'};
+  window.KiryuOrderHistory.renderList([item], 'ja', n => n+'件');
+  const card=elements.get('accountHistory').children[0];
+  let prevented=false;
+  card.handlers.click({button:0,preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);
+  assert.equal(location.pathname,'/order/history/'+code);
+  assert.equal(elements.get('orderHistoryDialog').open,true);
+  assert.equal(elements.get('orderHistoryStatus').textContent,'読み込み中...');
+  assert.equal(requests[0].body.type,'get_order_history');
+  const details={success:true,item,history:[{date:item.date}]};
+  requests[0].resolve(details);
+  await new Promise(setImmediate);
+  assert.equal(elements.get('orderHistoryDetail').hidden,false);
+  assert.equal(elements.get('orderHistoryCode').textContent,code);
+  assert.equal(elements.get('orderHistoryManagementStatus').textContent,'読み込み中...');
+  assert.equal(requests[1].body.historyOnly,true);
+  elements.get('orderHistoryClose').handlers.click();
+  assert.equal(history.backCalls,1);
+  assert.equal(location.hash,'#account');
+  assert.equal(elements.get('orderHistoryDialog').open,false);
+  assert.equal(requests[1].signal.aborted,true);
+  requests[1].resolve({success:true,items:[]});
+  await new Promise(setImmediate);
+  assert.equal(elements.get('orderHistoryDownloads').children.length,0);
+
+  // A bookmarked route opens the same dialog and closes back to the account without leaving the site.
+  navigate('/order/history/'+code);
+  events.popstate();
+  assert.equal(elements.get('orderHistoryDialog').open,true);
+  requests[2].resolve(details);
+  await new Promise(setImmediate);
+  requests[3].resolve({success:true,items:[
+    {title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0'},
+    {title:'Owned add-on',downloadCode:5,isOwned:true,isAddon:true,url:'__MASKED_URL__:1'},
+    {title:'Unowned',downloadCode:6,isOwned:false,isAddon:true,url:'__MASKED_URL__:0'}
+  ]});
+  await new Promise(setImmediate);
+  const groups=elements.get('orderHistoryDownloads').children;
+  assert.equal(groups.length,2);
+  assert.equal(groups[0].children[0].textContent,'メインコンテンツ');
+  assert.equal(groups[0].children[1].children[1].href,'/api/proxy?code=1&target=__MASKED_URL__%3A0&type=download');
+  assert.equal(groups[1].children[0].textContent,'追加コンテンツ');
+  assert.equal(groups[1].children.length,2);
+  elements.get('orderHistoryClose').handlers.click();
+  assert.equal(history.backCalls,1);
+  assert.equal(location.pathname,'/index.html');
+  assert.equal(location.hash,'#account');
+  assert.equal(elements.get('orderHistoryDialog').open,false);
+}
+
 (async () => {
   await apiTests();
   routeTests();
   cardTests();
-  console.log('PASS: account history cards, code routes, and session-scoped redemption history.');
+  await popupTests();
+  console.log('PASS: history popup navigation, independent loading, and owned-only downloads.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
