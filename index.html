@@ -1,14 +1,9 @@
 <!DOCTYPE html>
-<html data-theme="dark" lang="ja" data-ui-home data-home-loading data-site-surfaces><head>
+<html data-theme="dark" lang="ja" data-ui-home data-site-surfaces><head>
+<base href="/">
+<meta name="referrer" content="no-referrer">
 <script>
   (() => {
-    const root = document.documentElement;
-    // A reload always waits for the startup sequence again.
-    const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
-    let startupSeen = false;
-    try { startupSeen = sessionStorage.getItem('kiryu11_home_startup_seen') === '1'; } catch {}
-    if (startupSeen && !isReload) root.removeAttribute('data-home-loading');
-
     let theme;
     try { theme = localStorage.getItem('user_theme'); } catch {}
     document.documentElement.dataset.theme = theme === 'dark' || theme === 'light'
@@ -27,8 +22,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
 <link href="./_.k__yu.10__Developers_files/all.min.css" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest" async></script>
-<link rel="stylesheet" href="css/style.css?v=20261221">
-<link rel="stylesheet" href="/css/order-history.css?v=20261221">
+<link rel="stylesheet" href="css/style.css?v=20261221-local-data">
+<link rel="stylesheet" href="/css/order-history.css?v=20261221-popup">
 <link rel="stylesheet" href="css/edition-store.css?v=20261021-edition-store-2">
 <link rel="stylesheet" href="css/site-header.css">
 <link rel="stylesheet" href="css/home-clock.css?v=20261221">
@@ -37,18 +32,7 @@
 <link rel="stylesheet" href="/css/page-surfaces.css?v=20261221">
 <link rel="stylesheet" href="css/sidebar-preferences.css?v=20261221">
 </head>
-<body>
-<div class="home-startup" id="homeStartup" role="status" tabindex="-1">
-  <div class="home-startup-curtain" aria-hidden="true"></div>
-  <div class="home-startup-progress" id="homeStartupProgress" role="progressbar" aria-labelledby="homeStartupLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
-      <circle class="home-startup-progress-track" cx="50" cy="50" r="44"/>
-      <circle class="home-startup-progress-arc" cx="50" cy="50" r="44" pathLength="100" stroke-linecap="round"/>
-    </svg>
-    <span class="home-startup-progress-value" aria-hidden="true">0%</span>
-  </div>
-  <span class="auth-loading-label" id="homeStartupLabel" data-translate="home_loading">読み込み中</span>
-</div>
+<body class="session-pending">
 <canvas height="605" id="particleCanvas" width="1125"></canvas>
 <div class="modal-overlay active" id="langSelectionOverlay" style="opacity: 1; background: var(--bg-color); z-index: 10000; display: none;">
 <div class="theme-pill intro-theme-btn" id="introThemeToggle"><svg aria-hidden="true" class="lucide lucide-moon lucide-sun" data-lucide="moon" fill="none" height="24" id="introThemeIcon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg></div>
@@ -93,7 +77,7 @@
 </ul></div></div>
 </div>
 </div>
-<div class="rgl-wrapper" id="mainContainer" inert aria-busy="true" style="opacity: 1;">
+<div class="rgl-wrapper" id="mainContainer" style="opacity: 1;">
 <aside class="rgl-sidebar">
 <div class="rgl-brand-area">
 <button class="mobile-menu-trigger" id="mobileMenuBtn">
@@ -131,21 +115,21 @@
 </div>
 <div class="content-refresh-status" data-content-refresh-status role="status"></div>
 <div class="home-language-stack home-pc-code-stack" data-home-language-region>
-  <button data-home-language-content class="pc-sidebar-code-auth" id="pcSidebarCodeAuth" type="button" onclick="if (checkBan()) return; openAuthModal();"><i data-lucide="tickets" aria-hidden="true"></i><span data-translate="btn_redeem_code">コード認証</span></button>
+  <button data-home-language-content class="pc-sidebar-code-auth" id="pcSidebarCodeAuth" data-session-action disabled type="button" onclick="if (checkBan()) return; openAuthModal();"><i data-lucide="tickets" aria-hidden="true"></i><span data-translate="btn_redeem_code">コード認証</span></button>
   <div class="home-language-skeleton home-skeleton-control" aria-hidden="true"></div>
 </div>
 <div class="home-language-stack" data-home-language-region>
-<div class="rgl-sidebar-list" data-home-language-content id="sidebarAvailableList" aria-busy="true"></div>
+<div class="rgl-sidebar-list" data-home-language-content id="sidebarAvailableList" aria-busy="true"><p class="home-data-loading" role="status" data-translate="home_loading">読み込み中...</p></div>
 <div class="home-language-skeleton home-skeleton-list" aria-hidden="true"><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div></div>
 </div>
 </div>
-<div class="rgl-menu-section" id="secLibrary" style="display:none;">
+<div class="rgl-menu-section" id="secLibrary" style="display:block;">
 <div class="home-language-stack home-library-label" data-home-language-region>
   <div class="rgl-menu-title" data-home-language-content data-translate="label_library">ライブラリ</div>
   <div class="home-language-skeleton home-skeleton-heading" aria-hidden="true"><span class="home-skeleton-bar"></span></div>
 </div>
 <div class="home-language-stack" data-home-language-region>
-<div class="rgl-sidebar-list" data-home-language-content id="sidebarLibraryList" aria-busy="true"></div>
+<div class="rgl-sidebar-list" data-home-language-content id="sidebarLibraryList" aria-busy="true"><p class="home-data-loading" role="status" data-translate="home_loading">読み込み中...</p></div>
 <div class="home-language-skeleton home-skeleton-list" aria-hidden="true"><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-row"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span></div></div>
 </div>
 </div>
@@ -192,21 +176,21 @@
 <div class="account-dropdown" id="accountDropdown">
 <div id="loggedInView" style="display: block;">
 <div class="account-mini-header">
-<span class="mini-user-id" id="displayUserEmail" style="font-size:16px; font-weight:800; word-break: break-all;">122</span>
+<span class="mini-user-id" id="displayUserEmail" style="font-size:16px; font-weight:800; word-break: break-all;">…</span>
 <span id="displayUserPoints">
 <svg class="lucide lucide-coins" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path><path d="m16.71 13.88.7.71-2.82 2.82"></path></svg>
-<span id="ptValue">0</span> pt
+<span id="ptValue">…</span> pt
                         </span>
 </div>
 <div class="menu-list">
-<button class="menu-btn" id="btnMenuRedeem">
+<button class="menu-btn" id="btnMenuRedeem" data-session-action disabled>
 <span data-translate="btn_redeem_code">コード引き換え</span> <svg aria-hidden="true" class="lucide lucide-key-round" data-lucide="key-round" fill="none" height="24" size="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" fill="currentColor" r=".5"></circle></svg>
 </button>
-<button class="menu-btn" id="btnMenuHistory">
+<button class="menu-btn" id="btnMenuHistory" data-session-action disabled>
 <span data-translate="btn_history">利用履歴</span>
 <svg class="lucide lucide-history" fill="none" height="24" size="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
 </button>
-<button class="menu-btn" id="btnMenuPassword">
+<button class="menu-btn" id="btnMenuPassword" data-session-action disabled>
 <span data-translate="modal_acc_change_pass">パスワード変更</span>
 <svg class="lucide lucide-lock" fill="none" height="24" size="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><rect height="11" rx="2" ry="2" width="18" x="3" y="11"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
 </button>
@@ -218,14 +202,14 @@
 </div>
 </div>
 </nav>
-<section class="account-page-view" id="accountPageView"><div class="home-language-stack" data-home-language-region>
+<section class="account-page-view" id="accountPageView" data-account-loading><div class="home-language-stack" data-home-language-region>
 <div class="account-shell" data-home-language-content><header class="account-head"><div><h1 class="account-title" data-ai="title">アカウント詳細</h1></div>
-</header><div class="account-error" id="accountError"></div><div class="account-grid"><article class="account-card account-identity"><div class="account-avatar" id="accountAvatar">U</div><div><h2 class="account-email" id="accountEmail">-</h2><div class="account-muted" id="accountUserId">-</div><div class="account-badges"><span class="account-badge" id="accountTier">-</span><span class="account-badge ok" id="accountStatus">-</span></div></div></article><article class="account-card"><span class="account-muted" data-ai="points">保有ポイント</span><div class="account-points"><span id="accountPoints">0</span> <small>pt</small></div></article></div><div class="account-content"><article class="account-card"><div class="account-section-head"><h2 data-ai="basic">基本情報</h2><i data-lucide="id-card"></i></div><div class="account-row"><span class="account-muted" data-ai="identifier">個人識別子</span><b id="infoEmail">-</b></div><div class="account-row"><span class="account-muted" data-ai="userId">ユーザーID</span><b id="infoId">-</b></div><div class="account-row"><span class="account-muted" data-ai="tier">アカウント種別</span><b id="infoTier">-</b></div><div class="account-row"><span class="account-muted" data-ai="access">アクセス状態</span><b id="infoStatus">-</b></div></article><article class="account-card"><div class="account-section-head"><h2 data-ai="security">セキュリティ</h2><i data-lucide="shield-check"></i></div><p class="account-sub" data-ai="securityDesc">パスワードと現在のセッションを管理します。</p><div class="account-actions"><button class="account-btn primary" id="accountPassword"><i data-lucide="key-round"></i><span data-ai="password">パスワード変更</span></button><button class="account-btn danger" id="accountLogout"><i data-lucide="log-out"></i><span data-ai="logout">ログアウト</span></button></div></article><article class="account-card account-history"><div class="account-section-head"><h2 data-ai="history">最近の利用履歴</h2><span class="account-muted" id="historyCount">0</span></div><div class="order-history-filters" id="accountHistoryFilters" hidden>
+</header><div class="account-error" id="accountError" role="alert"></div><div class="account-grid"><article class="account-card account-identity"><div class="account-avatar" id="accountAvatar">U</div><div><h2 class="account-email" id="accountEmail">読み込み中...</h2><div class="account-muted" id="accountUserId">-</div><div class="account-badges"><span class="account-badge" id="accountTier">-</span><span class="account-badge ok" id="accountStatus">-</span></div></div></article><article class="account-card"><span class="account-muted" data-ai="points">保有ポイント</span><p class="account-muted" id="accountPointsLoading" data-history-label="loading">読み込み中...</p><div class="account-points"><span id="accountPoints">…</span> <small>pt</small></div></article></div><div class="account-content"><article class="account-card"><div class="account-section-head"><h2 data-ai="basic">基本情報</h2><i data-lucide="id-card"></i></div><p class="account-muted" id="accountBasicLoading" data-history-label="loading">読み込み中...</p><div class="account-row"><span class="account-muted" data-ai="identifier">個人識別子</span><b id="infoEmail">-</b></div><div class="account-row"><span class="account-muted" data-ai="userId">ユーザーID</span><b id="infoId">-</b></div><div class="account-row"><span class="account-muted" data-ai="tier">アカウント種別</span><b id="infoTier">-</b></div><div class="account-row"><span class="account-muted" data-ai="access">アクセス状態</span><b id="infoStatus">-</b></div></article><article class="account-card"><div class="account-section-head"><h2 data-ai="security">セキュリティ</h2><i data-lucide="shield-check"></i></div><p class="account-sub" data-ai="securityDesc">パスワードと現在のセッションを管理します。</p><div class="account-actions"><button class="account-btn primary" id="accountPassword" data-session-action disabled><i data-lucide="key-round"></i><span data-ai="password">パスワード変更</span></button><button class="account-btn danger" id="accountLogout"><i data-lucide="log-out"></i><span data-ai="logout">ログアウト</span></button></div></article><article class="account-card account-history"><div class="account-section-head"><h2 data-ai="history">最近の利用履歴</h2><span class="account-muted" id="historyCount">…</span></div><div class="order-history-filters" id="accountHistoryFilters" hidden>
   <label class="order-history-search"><span data-history-label="search">コンテンツ名</span><input type="search" id="historySearch" placeholder="コンテンツ名"></label>
   <label><span data-history-label="from">開始日</span><input type="date" id="historyFrom"></label>
   <label><span data-history-label="to">終了日</span><input type="date" id="historyTo"></label>
   <label><span data-history-label="sort">並び順</span><select id="historySort"><option value="latest" data-history-label="latest">新しい順</option><option value="oldest" data-history-label="oldest">古い順</option></select></label>
-</div><div class="account-history-list" id="accountHistory"></div><p class="account-muted" id="accountHistoryEmpty" hidden></p></article></div></div>
+</div><div class="account-history-list" id="accountHistory"></div><p class="account-muted" id="accountHistoryEmpty" role="status" data-history-label="loading">読み込み中...</p></article></div></div>
 <div class="home-language-skeleton home-skeleton-account" aria-hidden="true"><div class="home-skeleton-card"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-card"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-card"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-card"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></div></div>
 </div></section><div class="rgl-hero">
 <div class="account-ban-warning" id="accountBanWarning" role="alert" aria-live="assertive">
@@ -238,9 +222,10 @@
 <div class="home-language-stack" data-home-language-region>
 <div data-home-language-content>
 <h1 class="rgl-logo-text" data-translate="hero_title" id="heroTitle">個人認証センター</h1>
+<p class="home-data-loading" id="homeHeroLoading" role="status" data-translate="home_loading">読み込み中...</p>
 <p class="rgl-desc" data-translate="hero_sub" id="heroDesc" style="display:none !important;">アクセス権限とリソースの管理。プロダクトコードを入力してコンテンツを解除してください。</p>
 <div class="rgl-action-bar">
-<button class="rgl-cta-btn" id="heroActionBtn">
+<button class="rgl-cta-btn" id="heroActionBtn" data-session-action disabled>
 <span data-translate="btn_redeem_code">コード引き換え</span>
 </button>
 <button class="rgl-buy-btn" id="heroBuyBtn" style="display:none;">
@@ -263,13 +248,13 @@
   <button type="button" class="content-refresh" data-content-refresh aria-controls="mobileStoreGrid" aria-label="更新"></button>
 </div>
 <div class="home-language-stack home-mobile-code-stack" data-home-language-region>
-  <button type="button" class="mobile-store-redeem-btn" onclick="openAuthModal()" data-home-language-content><span data-translate="btn_have_code">アクティベーションコードをお持ちですか?</span></button>
+  <button type="button" class="mobile-store-redeem-btn" data-session-action disabled onclick="openAuthModal()" data-home-language-content><span data-translate="btn_have_code">アクティベーションコードをお持ちですか?</span></button>
   <div class="home-language-skeleton home-skeleton-control" aria-hidden="true"></div>
 </div>
 </div>
 <div class="content-refresh-status" data-content-refresh-status role="status"></div>
 <div class="home-language-stack" data-home-language-region>
-<div class="mobile-store-grid" data-home-language-content id="mobileStoreGrid" aria-busy="true"></div>
+<div class="mobile-store-grid" data-home-language-content id="mobileStoreGrid" aria-busy="true"><p class="home-data-loading" role="status" data-translate="home_loading">読み込み中...</p></div>
 <div class="home-language-skeleton mobile-store-grid home-skeleton-store" aria-hidden="true"><div class="home-skeleton-card"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-card"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-card"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></div><div class="home-skeleton-card"><span class="home-skeleton-thumb"></span><span class="home-skeleton-bar"></span><span class="home-skeleton-bar"></span></div></div>
 </div>
 </div>
@@ -509,11 +494,49 @@
 </div>
 </div>
 
+<dialog class="order-history-dialog" id="orderHistoryDialog" aria-labelledby="orderHistoryHeading">
+  <header class="order-history-dialog-header">
+    <h2 id="orderHistoryHeading" data-history-label="detail">利用履歴の詳細</h2>
+    <button class="order-history-close" id="orderHistoryClose" type="button" data-history-label="close">閉じる</button>
+  </header>
+  <div class="order-history-dialog-body">
+    <p class="order-history-status" id="orderHistoryStatus" role="status" data-history-label="loading">読み込み中...</p>
+    <button id="orderHistoryRetry" class="order-history-button" type="button" data-history-label="retry" hidden>再読み込み</button>
+    <article class="order-history-detail" id="orderHistoryDetail" hidden>
+      <div class="order-history-product">
+        <div id="orderHistoryCover"></div>
+        <div>
+          <p class="order-history-meta" id="orderHistoryKind"></p>
+          <h3 id="orderHistoryTitle"></h3>
+        </div>
+      </div>
+      <section class="order-history-key">
+        <h3 data-history-label="code">アクティベーションコード</h3>
+        <div class="order-history-code-box">
+          <code id="orderHistoryCode"></code>
+          <button class="order-history-button" id="orderHistoryCopy" type="button" data-history-label="copy">コピー</button>
+        </div>
+        <p id="orderHistoryCopyStatus" class="order-history-meta" role="status"></p>
+      </section>
+      <section class="order-history-management" aria-labelledby="orderHistoryManagementHeading">
+        <h3 id="orderHistoryManagementHeading" data-history-label="management">コンテンツ管理</h3>
+        <p class="order-history-meta" id="orderHistoryManagementStatus" role="status"></p>
+        <button id="orderHistoryManagementRetry" class="order-history-button" type="button" data-history-label="retry" hidden>再読み込み</button>
+        <div id="orderHistoryDownloads"></div>
+      </section>
+      <section class="order-history-events">
+        <h3 data-history-label="records">引き換え履歴</h3>
+        <ol id="orderHistoryRecords"></ol>
+      </section>
+    </article>
+  </div>
+</dialog>
+
 <script src="js/error-messages.js?v=20261112-error-1014"></script>
 <script src="/js/content-refresh.js?v=20261115"></script>
-<script src="js/main.js?v=20261210-refresh-content-lists"></script>
+<script src="js/main.js?v=20261221-local-data"></script>
 <script src="js/edition-store.js?v=20261210-english-actions"></script>
-<script src="/js/order-history.js?v=20261221"></script>
-<script src="js/account-page.js?v=20261221"></script><script src="js/sidebar-preferences.js?v=20261221" defer></script>
+<script src="/js/order-history.js?v=20261221-popup"></script>
+<script src="js/account-page.js?v=20261221-popup"></script><script src="js/sidebar-preferences.js?v=20261221" defer></script>
 </body>
 </html>
