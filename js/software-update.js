@@ -1,4 +1,4 @@
-/* Old update links now lead to the layout selector in account details. */
+/* Old update links now lead to account details. */
 (() => {
   'use strict';
   const home = new URL('./index.html', location.href);
