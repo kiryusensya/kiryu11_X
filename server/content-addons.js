@@ -94,15 +94,32 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
    ({c,rows}=await resolve(userId,input));
   }
   if(parentId(c))throw error('Open the main content download manager',{status:403});
-  const kids=await children([c.id]),items=[];
+  const kids=await children([c.id]),items=[],offers=[];
   const addEntries=(item,raw,isAddon)=>{
    const entries=actionUrlEntries(raw),maskedEntries=JSON.parse(maskActionUrl(raw)||'[]');
-   if(!entries.length){items.push({contentId:item.id,downloadCode:item.id,isAddon,isOwned:true,title:text(item,'タイトル',lang),type:text(item,'メッセージ',lang),url:null,unavailable:true});return;}
-   entries.forEach((entry,i)=>{const meta=entry.metadata,isLocked=locked(item)||locked({'解禁時間':meta.releaseDateIso}),isExpired=expired(item)||expired({'有効時間':meta.expireDateIso});items.push({contentId:item.id,downloadCode:item.id,isAddon,isOwned:true,title:localized(meta.title,lang,text(item,'タイトル',lang)),type:localized(meta.type,lang,text(item,'メッセージ',lang)),buttonLabel:localized(meta.buttonLabel,lang,text(item,'ダウンロード',lang)||text(item,'ボタン',lang)),url:isLocked||isExpired?null:(isExternal(entry.url)?'__MASKED_URL__:'+entry.index:maskedEntries[i]?.url),mediaType:isExternal(entry.url)?'external':maskedEntries[i]?.mediaType||null,releaseDateIso:locked(item)?item['解禁時間']:meta.releaseDateIso||item['解禁時間']||null,expireDateIso:expired(item)?item['有効時間']:meta.expireDateIso||item['有効時間']||null,price:Number(item['価格'])||0});});
+   if(!entries.length){items.push({contentId:item.id,downloadCode:item.id,isAddon,isOwned:true,title:text(item,'タイトル',lang),type:text(item,'メッセージ',lang),imageUrl:item.Imag_Url||null,url:null,unavailable:true});return;}
+   entries.forEach((entry,i)=>{
+    const meta=entry.metadata,isLocked=locked(item)||locked({'解禁時間':meta.releaseDateIso}),isExpired=expired(item)||expired({'有効時間':meta.expireDateIso});
+    const rawSize=meta.downloadSizeBytes??meta.sizeBytes;
+    const size=typeof rawSize==='number'||(typeof rawSize==='string'&&/^\d+$/.test(rawSize))?Number(rawSize):null;
+    items.push({contentId:item.id,downloadCode:item.id,isAddon,isOwned:true,title:localized(meta.title,lang,text(item,'タイトル',lang)),type:localized(meta.type,lang,text(item,'メッセージ',lang)),buttonLabel:localized(meta.buttonLabel,lang,text(item,'ダウンロード',lang)||text(item,'ボタン',lang)),imageUrl:item.Imag_Url||null,downloadSizeBytes:Number.isSafeInteger(size)&&size>=0?size:null,url:isLocked||isExpired?null:(isExternal(entry.url)?'__MASKED_URL__:'+entry.index:maskedEntries[i]?.url),mediaType:isExternal(entry.url)?'external':maskedEntries[i]?.mediaType||null,releaseDateIso:locked(item)?item['解禁時間']:meta.releaseDateIso||item['解禁時間']||null,expireDateIso:expired(item)?item['有効時間']:meta.expireDateIso||item['有効時間']||null,price:Number(item['価格'])||0});
+   });
   };
   addEntries(c,baseAction(c,kids),false);
-  for(const child of kids){const own=owns(rows,child),visible=String(child['show/ hide']||'').toLowerCase()==='show';if((historyOnly||!visible||expired(child))&&!own)continue;if(own){const inheritedRelease=entitlementRelease(rows,child);const effective=inheritedRelease&&(!child['解禁時間']||new Date(inheritedRelease)>new Date(child['解禁時間']))?{...child,'解禁時間':inheritedRelease}:child;addEntries(effective,child.Action_url,true);}else items.push({contentId:child.id,downloadCode:child.id,parentContentId:c.id,isAddon:true,isOwned:false,title:text(child,'タイトル',lang),type:text(child,'メッセージ',lang),extraInfo:text(child,'詳細',lang),imageUrl:child.Imag_Url||null,buttonLabel:text(child,'ボタン',lang),price:Number(child['価格'])||0,releaseDateIso:child['解禁時間']||null,expireDateIso:child['有効時間']||null,url:null});}
-  return {success:true,parentContentId:c.id,items};
+  for(const child of kids){
+   const own=owns(rows,child),visible=String(child['show/ hide']||'').toLowerCase()==='show';
+   if((!visible||expired(child))&&!own)continue;
+   if(own){
+    const inheritedRelease=entitlementRelease(rows,child);
+    const effective=inheritedRelease&&(!child['解禁時間']||new Date(inheritedRelease)>new Date(child['解禁時間']))?{...child,'解禁時間':inheritedRelease}:child;
+    addEntries(effective,child.Action_url,true);
+   }else{
+    // Keep purchase offers separate from owned history downloads.
+    const offer={contentId:child.id,downloadCode:child.id,parentContentId:c.id,isAddon:true,isOwned:false,title:text(child,'タイトル',lang),type:text(child,'メッセージ',lang),extraInfo:text(child,'詳細',lang),imageUrl:child.Imag_Url||null,buttonLabel:text(child,'ボタン',lang),price:Number(child['価格'])||0,releaseDateIso:child['解禁時間']||null,expireDateIso:child['有効時間']||null,url:null};
+    (historyOnly?offers:items).push(offer);
+   }
+  }
+  return {success:true,parentContentId:c.id,items,...(historyOnly?{offers}:{})};
  }
  async function transact(name,params,contentId=params.p_content_id){const {data,error:e}=await db.rpc(name,params);if(String(e?.message||'').includes('PARENT_CONTENT_REQUIRED')||(!e&&data?.reason==='parent_required')){const c=contentId?await content(contentId):null;throw error('Parent content required',await parentRequirement(c||{parent_content_id:data?.parentContentId}));}if(e){if(String(e.message).includes('ADDON_ALREADY_OWNED'))return {success:false,message:'Already owned',isAlreadyOwned:true};throw error('Content transaction unavailable',{status:503});}if(data?.success)return data;const reason=data?.reason;return {success:false,message:({already_owned:'Already owned',points_required:'Not enough points',used:'This code has already been used.',invalid:'Invalid code',unavailable:'Item not available'})[reason]||'Item not available',...(reason==='already_owned'?{isAlreadyOwned:true}:{})};}
  return {parentId,isBundle,includedIds,bundleInfo,redemptionInfo,related,expired,locked,ownership,content,children,owns,ownsEditionGroup,requireParent,parentRequirement,baseAction,masked,authorizeDownload,downloadItems,
