@@ -133,6 +133,10 @@ function routeTests() {
   assert.match(home, /js\/order-history\.js/);
   assert.doesNotMatch(home, /upgrade8|accountLayoutToggle|ui-release/);
   assert.match(home, /<dialog class="order-history-dialog" id="orderHistoryDialog"/);
+  assert.match(home, /id="orderHistoryClose" type="button" aria-label="閉じる" title="閉じる">×<\/button>/);
+  assert.match(home, /id="orderHistoryManagementHeading" data-history-label="management">ダウンロードコンテンツ管理/);
+  assert.match(home, /class="order-history-copy-check" aria-hidden="true"/);
+  assert.match(home, /id="orderHistoryCopyLabel" data-history-label="copy" aria-live="polite"/);
   assert.ok(home.indexOf('id="orderHistoryRecords"') < home.indexOf('id="download"'));
   assert.doesNotMatch(home, /id="manageModal"|id="manageContentList"/);
   const main = fs.readFileSync(path.join(root,'js/main.js'),'utf8');
@@ -148,13 +152,13 @@ function routeTests() {
 }
 
 class Element {
-    constructor(tag) { this.tag = tag; this.children = []; this.value = ''; this.dataset = {}; this.handlers = {}; }
+    constructor(tag) { this.tag = tag; this.children = []; this.value = ''; this.dataset = {}; this.handlers = {}; this.attributes = {}; }
     showModal() { this.open = true; }
     close() { this.open = false; }
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children = children; }
-    setAttribute() {}
-    removeAttribute() {}
+    setAttribute(name,value) { this.attributes[name]=value; }
+    removeAttribute(name) { delete this.attributes[name]; }
     scrollIntoView() { this.scrolls = (this.scrolls || 0) + 1; }
     addEventListener(name, fn) { this.handlers[name] = fn; }
     querySelectorAll() { return []; }
@@ -199,7 +203,7 @@ function cardTests() {
 async function popupTests() {
   const ids = ['accountHistory','accountHistoryEmpty','accountHistoryFilters','historySearch','historyFrom','historyTo','historySort','historyCount',
     'orderHistoryDialog','orderHistoryStatus','orderHistoryRetry','orderHistoryDetail','orderHistoryClose','orderHistoryManagementRetry',
-    'orderHistoryCopy','orderHistoryCopyStatus','orderHistoryCover','orderHistoryTitle','orderHistoryKind','orderHistoryCode','orderHistoryRecords',
+    'orderHistoryCopy','orderHistoryCopyLabel','orderHistoryCopyStatus','orderHistoryCover','orderHistoryTitle','orderHistoryKind','orderHistoryCode','orderHistoryRecords',
     'orderHistoryManagementStatus','orderHistoryDownloads','download','orderHistoryOffers','orderHistoryOfferList'];
   const elements = new Map(ids.map(id => [id, new Element('div')]));
   const document = { readyState:'complete', documentElement:{lang:'ja'}, body:{classList:{contains:()=>false}}, createElement:tag => new Element(tag), getElementById:id => elements.get(id) };
@@ -222,7 +226,13 @@ async function popupTests() {
   });
   let purchasedOffer;
   const window = { SiteTime:testTime, addEventListener:(name, callback) => { events[name]=callback; }, openHistoryAddonPurchase:item => { purchasedOffer=item; } };
-  const context = vm.createContext({ window, document, location, history, URL, URLSearchParams, AbortController, fetch });
+  const copied = [];
+  const navigator = { clipboard:{writeText:async code => { copied.push(code); }} };
+  let timerId = 0;
+  const timers = new Map();
+  const setTimeout = fn => { timers.set(++timerId,fn); return timerId; };
+  const clearTimeout = id => timers.delete(id);
+  const context = vm.createContext({ window, document, location, history, URL, URLSearchParams, AbortController, fetch, navigator, setTimeout, clearTimeout });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/order-history.js'), 'utf8'), context);
   const code='AAAA-BBBB-CCCC-DDDD', item={title:'Main', code, date:'2025-12-31T15:00:00Z'};
   window.KiryuOrderHistory.renderList([item], 'ja', n => n+'件');
@@ -242,10 +252,28 @@ async function popupTests() {
   assert.equal(elements.get('orderHistoryRecords').children[0].children[1].textContent,'2026年01月01日 00:00:00 GMT+09:00:00');
   assert.equal(elements.get('orderHistoryManagementStatus').textContent,'読み込み中...');
   assert.equal(requests[1].body.historyOnly,true);
+  assert.equal(elements.get('orderHistoryClose').attributes['aria-label'],'閉じる');
+  const copyButton=elements.get('orderHistoryCopy');
+  const copyLabel=elements.get('orderHistoryCopyLabel');
+  await copyButton.handlers.click();
+  assert.equal(copied.at(-1),code);
+  assert.equal(copyLabel.textContent,'コピーしました');
+  assert.equal(copyButton.attributes['data-copied'],'true');
+  assert.equal(elements.get('orderHistoryCopyStatus').textContent,'');
+  assert.equal(timers.size,1);
+  [...timers.values()][0]();
+  assert.equal(copyLabel.textContent,'コピー');
+  assert.equal(copyButton.attributes['data-copied'],undefined);
+  assert.equal(timers.size,0);
+  await copyButton.handlers.click();
+  assert.equal(copyLabel.textContent,'コピーしました');
   elements.get('orderHistoryClose').handlers.click();
   assert.equal(history.backCalls,1);
   assert.equal(location.hash,'#account');
   assert.equal(elements.get('orderHistoryDialog').open,false);
+  assert.equal(copyLabel.textContent,'コピー');
+  assert.equal(copyButton.attributes['data-copied'],undefined);
+  assert.equal(timers.size,0);
   assert.equal(requests[1].signal.aborted,true);
   requests[1].resolve({success:true,items:[]});
   await new Promise(setImmediate);
@@ -263,16 +291,14 @@ async function popupTests() {
     {title:'Unowned',downloadCode:6,isOwned:false,isAddon:true,url:'__MASKED_URL__:0'}
   ]});
   await new Promise(setImmediate);
-  const groups=elements.get('orderHistoryDownloads').children;
-  assert.equal(groups.length,2);
-  assert.equal(groups[0].children[0].textContent,'メインコンテンツ');
-  const mainRow = groups[0].children[1];
+  const rows=elements.get('orderHistoryDownloads').children;
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(row=>row.className==='order-history-download-row'));
+  const mainRow = rows[0];
   assert.equal(mainRow.children[2].href,'/api/proxy?code=1&target=__MASKED_URL__%3A0&type=download');
   assert.equal(mainRow.children[1].children[1].textContent,'基本ファイル | ダウンロード容量: ');
   assert.equal(mainRow.children[1].children[1].children[0].textContent,'1.5 MB');
-  assert.equal(groups[1].children[0].textContent,'追加コンテンツ');
-  assert.equal(groups[1].children.length,2);
-  const addonRow = groups[1].children[1];
+  const addonRow = rows[1];
   assert.equal(addonRow.children[1].children[1].textContent,'追加コンテンツ | ダウンロードする必要はありません');
   assert.equal(addonRow.children[2].textContent,'開く');
   assert.ok(elements.get('download').scrolls>0);
@@ -284,6 +310,7 @@ async function popupTests() {
 
   // The hero download button opens the same popup with a #download history route.
   navigate('/index.html');
+  document.documentElement.lang='en';
   assert.equal(window.KiryuOrderHistory.openDownload(code),true);
   assert.equal(location.pathname,'/order/history/'+code);
   assert.equal(location.hash,'#download');
@@ -292,8 +319,12 @@ async function popupTests() {
   await new Promise(setImmediate);
   requests[5].resolve({success:true,items:[{title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0'}],offers:[{contentId:6,title:'Optional add-on',type:'Add-on',price:100,isAddon:true,isOwned:false}]});
   await new Promise(setImmediate);
-  const sizeLabel = elements.get('orderHistoryDownloads').children[0].children[1].children[1].children[1].children[0];
-  assert.equal(sizeLabel.textContent,'確認中...');
+  const sizeLabel = elements.get('orderHistoryDownloads').children[0].children[1].children[1].children[0];
+  assert.equal(sizeLabel.textContent,'Checking...');
+  assert.equal(elements.get('orderHistoryClose').attributes['aria-label'],'Close');
+  await copyButton.handlers.click();
+  assert.equal(copyLabel.textContent,'copyed');
+  assert.equal(copyButton.attributes['data-copied'],'true');
   assert.equal(requests[6].body.type,'get_download_size');
   assert.equal(requests[6].body.target,'__MASKED_URL__:0');
   requests[6].resolve({success:true,sizeBytes:2000000000});
@@ -304,6 +335,9 @@ async function popupTests() {
   buy.handlers.click();
   assert.equal(elements.get('orderHistoryDialog').open,false);
   assert.equal(purchasedOffer.code,6,'The existing additional-content purchase entry remains accessible');
+  assert.equal(copyLabel.textContent,'Copy');
+  assert.equal(copyButton.attributes['data-copied'],undefined);
+  assert.equal(timers.size,0);
 }
 
 (async () => {
