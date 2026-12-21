@@ -40,14 +40,27 @@ window.updateAccountDetailLanguage = data => {
   $('accountError').style.display='none';
  }else if(cache){
   render(cache);
+ }else{
+  setAccountLoading();
  }
 };
-function render(d){cache=d;const t=T(),e=d.email||'-',id=d.userId||'-',b=!!d.isBanned,h=Array.isArray(d.history)?d.history:[];const permanent=b&&(d.isPermanent||(!isNaN(new Date(d.bannedUntil))&&new Date(d.bannedUntil).getUTCFullYear()>=2099));const status=b?(permanent?t.permanent:(d.bannedUntil?t.until(date(d.bannedUntil)):t.restricted)):t.normal;document.body.classList.toggle('account-is-banned',b);const banTitle=$('accountBanTitle'),banPeriod=$('accountBanPeriod'),banLogoutText=$('accountBanLogoutText');if(banTitle)banTitle.textContent=t.banHero;if(banPeriod)banPeriod.textContent=`${t.periodLabel}: ${permanent?t.permanent:(d.bannedUntil?date(d.bannedUntil):t.restricted)}`;if(banLogoutText)banLogoutText.textContent=siteLogout();$('accountEmail').textContent=e;$('accountUserId').textContent=`ID: ${id}`;$('accountAvatar').textContent=(e[0]||'U').toUpperCase();$('accountPoints').textContent=Number(d.points||0).toLocaleString();$('accountTier').textContent=(d.tier||'standard').toUpperCase();$('accountStatus').textContent=status;$('accountStatus').className=`account-badge ${b?'danger':'ok'}`;$('infoEmail').textContent=e;$('infoId').textContent=id;$('infoTier').textContent=d.tier||'standard';$('infoStatus').textContent=status;window.KiryuOrderHistory.renderList(h,lang(),t.count);window.lucide?.createIcons?.()}
+function setAccountLoading(){
+ const text=window.KiryuOrderHistory.loadingText(lang());
+ $('accountPageView').setAttribute('data-account-loading','');
+ $('accountEmail').textContent=text;
+ $('accountBasicLoading').textContent=text;
+ $('accountPointsLoading').textContent=text;
+ $('accountHistoryEmpty').textContent=text;
+ $('accountHistoryEmpty').hidden=false;
+ $('accountHistory').setAttribute('aria-busy','true');
+}
+function render(d){cache=d;$('accountPageView').removeAttribute('data-account-loading');$('accountHistory').removeAttribute('aria-busy');const t=T(),e=d.email||'-',id=d.userId||'-',b=!!d.isBanned,h=Array.isArray(d.history)?d.history:[];const permanent=b&&(d.isPermanent||(!isNaN(new Date(d.bannedUntil))&&new Date(d.bannedUntil).getUTCFullYear()>=2099));const status=b?(permanent?t.permanent:(d.bannedUntil?t.until(date(d.bannedUntil)):t.restricted)):t.normal;document.body.classList.toggle('account-is-banned',b);const banTitle=$('accountBanTitle'),banPeriod=$('accountBanPeriod'),banLogoutText=$('accountBanLogoutText');if(banTitle)banTitle.textContent=t.banHero;if(banPeriod)banPeriod.textContent=`${t.periodLabel}: ${permanent?t.permanent:(d.bannedUntil?date(d.bannedUntil):t.restricted)}`;if(banLogoutText)banLogoutText.textContent=siteLogout();$('accountEmail').textContent=e;$('accountUserId').textContent=`ID: ${id}`;$('accountAvatar').textContent=(e[0]||'U').toUpperCase();$('accountPoints').textContent=Number(d.points||0).toLocaleString();$('accountTier').textContent=(d.tier||'standard').toUpperCase();$('accountStatus').textContent=status;$('accountStatus').className=`account-badge ${b?'danger':'ok'}`;$('infoEmail').textContent=e;$('infoId').textContent=id;$('infoTier').textContent=d.tier||'standard';$('infoStatus').textContent=status;window.KiryuOrderHistory.renderList(h,lang(),t.count);window.lucide?.createIcons?.()}
 function load(realtime=false){
  const language=lang();
  if(realtime && document.documentElement.hasAttribute('data-home-language-loading'))return;
  if(request?.language===language)return request.promise;
  const pending={language};
+ if(!cache)setAccountLoading();
  request=pending;
  pending.promise=loadDetails(pending,realtime).finally(()=>{if(request===pending)request=null;});
  return pending.promise;
@@ -56,16 +69,30 @@ async function loadDetails(pending,realtime){
  const version=accountDataVersion;
  const isCurrent=()=>request===pending&&version===accountDataVersion&&lang()===pending.language;
  try{
-  const r=await fetch('api/proxy',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'get_account_details',lang:pending.language})});
-  const d=await r.json();
+  const initial=window.KiryuInitialAccount;
+  let d;
+  if(initial?.language===pending.language){
+   d=await initial.promise;
+  }else{
+   const r=await fetch('/api/proxy',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'get_account_details',lang:pending.language}),signal:AbortSignal.timeout?.(20000)});
+   d=await r.json();
+   if(!r.ok)throw Error(d.message||'Request failed');
+  }
   if(!isCurrent())return false;
-  if(!r.ok||!d.success)throw Error(d.message||'Request failed');
+  if(!d.success)throw Error(d.message||'Request failed');
   render(d);
   if(window.appState?.user)window.appState.user.points=d.points||0;
   const pv=$('ptValue');if(pv)pv.textContent=Number(d.points||0).toLocaleString();
   $('accountError').style.display='none';
   return true;
  }catch(e){
+  if(isCurrent()&&!cache){
+   $('accountPageView').removeAttribute('data-account-loading');
+   $('accountHistory').removeAttribute('aria-busy');
+   $('accountEmail').textContent='–';
+   $('accountPoints').textContent='–';
+   $('accountHistoryEmpty').textContent=T().error;
+  }
   if(!realtime&&isCurrent()){$('accountError').textContent=`${T().error}: ${e.message}`;$('accountError').style.display='block';}
   return false;
  }
@@ -96,7 +123,37 @@ document.addEventListener('click',event=>{
  );
  if(item)show(false);
 },true);
-function show(on){document.body.classList.toggle('account-page-active',on);document.querySelector('.sidebar-main-nav a[href="index.html"]')?.classList.toggle('active',!on);history.pushState({},'',on?'#account':location.pathname);document.title=on?T().page:'kiryu11 X';if(on)load()}
+const accountRoute=()=>location.hash==='#account'||window.KiryuOrderHistory.isHistoryRoute();
+function applyAccountView(on){
+ const wasActive=document.body.classList.contains('account-page-active');
+ document.body.classList.toggle('account-page-active',on);
+ document.querySelector('.sidebar-main-nav a[href="index.html"]')?.classList.toggle('active',!on);
+ document.title=on?T().page:'kiryu11 X';
+ if(on&&(!wasActive||!cache))load();
+}
+function show(on){
+ const path=window.KiryuOrderHistory.isHistoryRoute()?'/index.html':location.pathname;
+ history.pushState({},'',path+(on?'#account':''));
+ applyAccountView(on);
+}
 
-document.addEventListener('DOMContentLoaded',()=>{const host=$('brandHeaderActions'),theme=$('themeToggle'),icon=$('btnOpenAccount'),wrap=icon?.parentElement;if(host&&theme&&!theme.closest('.sidebar-preferences'))host.appendChild(theme);if(host&&wrap)host.appendChild(wrap);document.body.classList.add('controls-in-sidebar');updateAccountDetailLanguage();icon?.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();show(!document.body.classList.contains('account-page-active'))},true);$('accountPassword')?.addEventListener('click',()=>$('btnMenuPassword')?.click());$('accountLogout')?.addEventListener('click',()=>$('btnLogout')?.click());$('accountBanLogout')?.addEventListener('click',()=>$('btnLogout')?.click());window.addEventListener('popstate',()=>{const on=location.hash==='#account';document.body.classList.toggle('account-page-active',on);if(on)load()});if(location.hash==='#account'){document.body.classList.add('account-page-active');load()}setInterval(()=>{if(!document.hidden&&document.body.classList.contains('account-page-active'))load(true)},5000);window.lucide?.createIcons?.()})})();
-
+document.addEventListener('DOMContentLoaded',()=>{
+ const host=$('brandHeaderActions'),theme=$('themeToggle'),icon=$('btnOpenAccount'),wrap=icon?.parentElement;
+ if(host&&theme&&!theme.closest('.sidebar-preferences'))host.appendChild(theme);
+ if(host&&wrap)host.appendChild(wrap);
+ document.body.classList.add('controls-in-sidebar');
+ updateAccountDetailLanguage();
+ icon?.addEventListener('click',e=>{
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  show(!document.body.classList.contains('account-page-active'));
+ },true);
+ $('accountPassword')?.addEventListener('click',()=>$('btnMenuPassword')?.click());
+ $('accountLogout')?.addEventListener('click',()=>$('btnLogout')?.click());
+ $('accountBanLogout')?.addEventListener('click',()=>$('btnLogout')?.click());
+ window.addEventListener('popstate',()=>applyAccountView(accountRoute()));
+ applyAccountView(accountRoute());
+ setInterval(()=>{if(!document.hidden&&document.body.classList.contains('account-page-active'))load(true)},5000);
+ window.lucide?.createIcons?.();
+});
+})();
