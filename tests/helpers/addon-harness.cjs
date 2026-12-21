@@ -1,6 +1,6 @@
 const crypto=require('node:crypto'),{createHarness,ids}=require('./support-harness.cjs');
-async function createAddonHarness(){
- const h=await createHarness();h.tables.histories=[];h.tables.users.find(u=>u.id===ids.alice).points=1000;
+async function createAddonHarness(options){
+ const h=await createHarness(options);h.tables.histories=[];h.tables.users.find(u=>u.id===ids.alice).points=1000;
  const youtube='https://www.youtube.com/watch?v=ADDON12345';
  h.tables.contents=[
   {id:1,parent_content_id:null,'show/ hide':'show','価格':100,'タイトル(jp)':'メイン資料','タイトル(en)':'Main content','重複':'MAIN',Action_url:JSON.stringify([{title:{ja:'プレゼンテーション',en:'Presentation'},url:'https://files.example.com/main.zip'},{title:{ja:'旧追加リンク'},content_id:5,url:youtube}])},

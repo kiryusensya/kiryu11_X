@@ -6,10 +6,26 @@ const vm = require('node:vm');
 const { createAddonHarness } = require('./helpers/addon-harness.cjs');
 const { createBundleHarness } = require('./helpers/bundle-harness.cjs');
 const root = path.join(__dirname, '..');
+let siteTime;
+const testTime = { date:(date, lang) => siteTime.date(date, lang, 'Asia/Tokyo') };
 
 async function apiTests() {
-  const h = await createAddonHarness();
+  const upstream = [];
+  let privateRedirect = false;
+  const h = await createAddonHarness({
+    lookupImpl: async () => [{address:'8.8.8.8',family:4}],
+    fetchImpl: async (url, options) => {
+      upstream.push(String(url));
+      assert.equal(options.method, 'HEAD');
+      assert.equal(options.redirect, 'manual');
+      if (String(url).endsWith('/main.zip')) return new Response(null,{status:302,headers:{Location:privateRedirect?'https://127.0.0.1/private':'/actual.zip'}});
+      return new Response(null,{status:200,headers:{'Content-Length':'12345678'}});
+    }
+  });
   h.tables.contents[0].Imag_Url = 'https://example.test/main.jpg';
+  const mainFiles = JSON.parse(h.tables.contents[0].Action_url);
+  mainFiles[0].sizeBytes = 12345678;
+  h.tables.contents[0].Action_url = JSON.stringify(mainFiles);
   h.tables.histories.length = 0;
   const code = 'MAIN-MAIN-MAIN';
   const ownDate = '2026-06-01T01:00:00Z';
@@ -55,8 +71,25 @@ async function apiTests() {
   assert.equal(mainOnly.body.items.some(item => item.isAddon), false, 'Unowned add-ons must not appear in history management');
   const mainAndAddon = await manager(code);
   assert.equal(mainAndAddon.status, 200);
-  assert.ok(mainAndAddon.body.items.some(item => !item.isAddon && item.isOwned));
+  const mainDownload = mainAndAddon.body.items.find(item => !item.isAddon && item.isOwned);
+  assert.equal(mainDownload.imageUrl, 'https://example.test/main.jpg');
+  assert.equal(mainDownload.downloadSizeBytes, 12345678);
   assert.ok(mainAndAddon.body.items.some(item => item.isAddon && item.isOwned && item.url));
+  assert.ok(mainOnly.body.offers.some(offer => offer.isAddon && !offer.isOwned), 'Unowned paid add-ons remain separate purchase offers');
+  const sizeRequest = (contentId, user='alice', target='__MASKED_URL__:0') => h.request({type:'get_download_size',code:contentId,target},user);
+  assert.equal((await sizeRequest(6)).status, 403);
+  assert.equal((await sizeRequest(1,null)).status, 401);
+  assert.equal((await sizeRequest(1,'alice','https://example.test/file')).status, 400);
+  assert.equal(upstream.length,0,'Unauthorized or malformed size requests never fetch upstream');
+  const size = await sizeRequest(1);
+  assert.equal(size.status,200);
+  assert.equal(size.body.sizeBytes,12345678);
+  assert.deepEqual(upstream,['https://files.example.com/main.zip','https://files.example.com/actual.zip']);
+  assert.doesNotMatch(JSON.stringify(size.body),/files\.example\.com/);
+  privateRedirect = true;
+  const rejected = await sizeRequest(1);
+  assert.equal(rejected.body.sizeBytes,null);
+  assert.equal(upstream.length,3,'Private redirects are rejected before another HEAD request');
   const fromAddon = await manager('STORE-BUY-a12b-345c');
   assert.equal(fromAddon.status, 200, 'An add-on redemption opens its parent content management');
   assert.ok(fromAddon.body.items.some(item => !item.isAddon));
@@ -100,6 +133,11 @@ function routeTests() {
   assert.match(home, /js\/order-history\.js/);
   assert.doesNotMatch(home, /upgrade8|accountLayoutToggle|ui-release/);
   assert.match(home, /<dialog class="order-history-dialog" id="orderHistoryDialog"/);
+  assert.ok(home.indexOf('id="orderHistoryRecords"') < home.indexOf('id="download"'));
+  assert.doesNotMatch(home, /id="manageModal"|id="manageContentList"/);
+  const main = fs.readFileSync(path.join(root,'js/main.js'),'utf8');
+  assert.doesNotMatch(main, /openManageModal|renderManageModal|els\.manageModal/);
+  assert.match(main, /KiryuOrderHistory\?\.openDownload\(code\)/);
   assert.match(home, /name="referrer" content="no-referrer"/);
   assert.match(home, /<base href="\/"\s*>/);
   assert.doesNotMatch(home, /data-home-loading|id="homeStartup"|id="mainContainer" inert/);
@@ -116,6 +154,8 @@ class Element {
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children = children; }
     setAttribute() {}
+    removeAttribute() {}
+    scrollIntoView() { this.scrolls = (this.scrolls || 0) + 1; }
     addEventListener(name, fn) { this.handlers[name] = fn; }
     querySelectorAll() { return []; }
   }
@@ -123,7 +163,7 @@ class Element {
 function cardTests() {
   const elements = new Map(['accountHistory','accountHistoryEmpty','accountHistoryFilters','historySearch','historyFrom','historyTo','historySort','historyCount'].map(id => [id, new Element('div')]));
   const document = { createElement:tag => new Element(tag), getElementById:id => elements.get(id) };
-  const context = vm.createContext({ window:{}, document, location:{ origin:'https://example.test', pathname:'/index.html' }, URL });
+  const context = vm.createContext({ window:{SiteTime:testTime}, document, location:{ origin:'https://example.test', pathname:'/index.html' }, URL });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/order-history.js'), 'utf8'), context);
   const data = [
     { title:'Main content', code:'MAIN-MAIN-MAIN', imageUrl:'https://example.test/main.jpg', date:'2026-06-01T01:00:00Z' },
@@ -160,9 +200,9 @@ async function popupTests() {
   const ids = ['accountHistory','accountHistoryEmpty','accountHistoryFilters','historySearch','historyFrom','historyTo','historySort','historyCount',
     'orderHistoryDialog','orderHistoryStatus','orderHistoryRetry','orderHistoryDetail','orderHistoryClose','orderHistoryManagementRetry',
     'orderHistoryCopy','orderHistoryCopyStatus','orderHistoryCover','orderHistoryTitle','orderHistoryKind','orderHistoryCode','orderHistoryRecords',
-    'orderHistoryManagementStatus','orderHistoryDownloads'];
+    'orderHistoryManagementStatus','orderHistoryDownloads','download','orderHistoryOffers','orderHistoryOfferList'];
   const elements = new Map(ids.map(id => [id, new Element('div')]));
-  const document = { readyState:'complete', documentElement:{lang:'ja'}, createElement:tag => new Element(tag), getElementById:id => elements.get(id) };
+  const document = { readyState:'complete', documentElement:{lang:'ja'}, body:{classList:{contains:()=>false}}, createElement:tag => new Element(tag), getElementById:id => elements.get(id) };
   const events = {};
   const location = { origin:'https://example.test', pathname:'/index.html', hash:'#account' };
   const navigate = value => {
@@ -180,10 +220,11 @@ async function popupTests() {
   const fetch = (url, options) => new Promise(resolve => {
     requests.push({body:JSON.parse(options.body),signal:options.signal,resolve:data => resolve({status:200,ok:true,json:async()=>data})});
   });
-  const window = { addEventListener:(name, callback) => { events[name]=callback; } };
+  let purchasedOffer;
+  const window = { SiteTime:testTime, addEventListener:(name, callback) => { events[name]=callback; }, openHistoryAddonPurchase:item => { purchasedOffer=item; } };
   const context = vm.createContext({ window, document, location, history, URL, URLSearchParams, AbortController, fetch });
   vm.runInContext(fs.readFileSync(path.join(root, 'js/order-history.js'), 'utf8'), context);
-  const code='AAAA-BBBB-CCCC-DDDD', item={title:'Main', code, date:'2026-06-01T01:00:00Z'};
+  const code='AAAA-BBBB-CCCC-DDDD', item={title:'Main', code, date:'2025-12-31T15:00:00Z'};
   window.KiryuOrderHistory.renderList([item], 'ja', n => n+'件');
   const card=elements.get('accountHistory').children[0];
   let prevented=false;
@@ -198,6 +239,7 @@ async function popupTests() {
   await new Promise(setImmediate);
   assert.equal(elements.get('orderHistoryDetail').hidden,false);
   assert.equal(elements.get('orderHistoryCode').textContent,code);
+  assert.equal(elements.get('orderHistoryRecords').children[0].children[1].textContent,'2026年01月01日 00:00:00 GMT+09:00:00');
   assert.equal(elements.get('orderHistoryManagementStatus').textContent,'読み込み中...');
   assert.equal(requests[1].body.historyOnly,true);
   elements.get('orderHistoryClose').handlers.click();
@@ -210,31 +252,65 @@ async function popupTests() {
   assert.equal(elements.get('orderHistoryDownloads').children.length,0);
 
   // A bookmarked route opens the same dialog and closes back to the account without leaving the site.
-  navigate('/order/history/'+code);
+  navigate('/order/history/'+code+'#download');
   events.popstate();
   assert.equal(elements.get('orderHistoryDialog').open,true);
   requests[2].resolve(details);
   await new Promise(setImmediate);
   requests[3].resolve({success:true,items:[
-    {title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0'},
-    {title:'Owned add-on',downloadCode:5,isOwned:true,isAddon:true,url:'__MASKED_URL__:1'},
+    {title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0',downloadSizeBytes:1500000},
+    {title:'Owned add-on',downloadCode:5,isOwned:true,isAddon:true,url:'__MASKED_URL__:1',mediaType:'external'},
     {title:'Unowned',downloadCode:6,isOwned:false,isAddon:true,url:'__MASKED_URL__:0'}
   ]});
   await new Promise(setImmediate);
   const groups=elements.get('orderHistoryDownloads').children;
   assert.equal(groups.length,2);
   assert.equal(groups[0].children[0].textContent,'メインコンテンツ');
-  assert.equal(groups[0].children[1].children[1].href,'/api/proxy?code=1&target=__MASKED_URL__%3A0&type=download');
+  const mainRow = groups[0].children[1];
+  assert.equal(mainRow.children[2].href,'/api/proxy?code=1&target=__MASKED_URL__%3A0&type=download');
+  assert.equal(mainRow.children[1].children[1].textContent,'基本ファイル | ダウンロード容量: ');
+  assert.equal(mainRow.children[1].children[1].children[0].textContent,'1.5 MB');
   assert.equal(groups[1].children[0].textContent,'追加コンテンツ');
   assert.equal(groups[1].children.length,2);
+  const addonRow = groups[1].children[1];
+  assert.equal(addonRow.children[1].children[1].textContent,'追加コンテンツ | ダウンロードする必要はありません');
+  assert.equal(addonRow.children[2].textContent,'開く');
+  assert.ok(elements.get('download').scrolls>0);
   elements.get('orderHistoryClose').handlers.click();
   assert.equal(history.backCalls,1);
   assert.equal(location.pathname,'/index.html');
   assert.equal(location.hash,'#account');
   assert.equal(elements.get('orderHistoryDialog').open,false);
+
+  // The hero download button opens the same popup with a #download history route.
+  navigate('/index.html');
+  assert.equal(window.KiryuOrderHistory.openDownload(code),true);
+  assert.equal(location.pathname,'/order/history/'+code);
+  assert.equal(location.hash,'#download');
+  assert.equal(history.state.accountView,false);
+  requests[4].resolve(details);
+  await new Promise(setImmediate);
+  requests[5].resolve({success:true,items:[{title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0'}],offers:[{contentId:6,title:'Optional add-on',type:'Add-on',price:100,isAddon:true,isOwned:false}]});
+  await new Promise(setImmediate);
+  const sizeLabel = elements.get('orderHistoryDownloads').children[0].children[1].children[1].children[1].children[0];
+  assert.equal(sizeLabel.textContent,'確認中...');
+  assert.equal(requests[6].body.type,'get_download_size');
+  assert.equal(requests[6].body.target,'__MASKED_URL__:0');
+  requests[6].resolve({success:true,sizeBytes:2000000000});
+  await new Promise(setImmediate);
+  assert.equal(sizeLabel.textContent,'2 GB');
+  assert.equal(elements.get('orderHistoryOffers').open,false,'Offers are separate from the owned downloads and collapsed');
+  const buy=elements.get('orderHistoryOfferList').children[0].children[2];
+  buy.handlers.click();
+  assert.equal(elements.get('orderHistoryDialog').open,false);
+  assert.equal(purchasedOffer.code,6,'The existing additional-content purchase entry remains accessible');
 }
 
 (async () => {
+  // The shared SiteTime browser module is also tested against Asia/Tokyo explicitly.
+  const timingWindow = {};
+  vm.runInNewContext(fs.readFileSync(path.join(root,'js/site-time.js'),'utf8'),{window:timingWindow});
+  siteTime=timingWindow.SiteTime;
   await apiTests();
   routeTests();
   cardTests();

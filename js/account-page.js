@@ -123,7 +123,7 @@ document.addEventListener('click',event=>{
  );
  if(item)show(false);
 },true);
-const accountRoute=()=>location.hash==='#account'||window.KiryuOrderHistory.isHistoryRoute();
+const accountRoute=()=>location.hash==='#account'||(window.KiryuOrderHistory.isHistoryRoute()&&history.state?.accountView!==false);
 function applyAccountView(on){
  const wasActive=document.body.classList.contains('account-page-active');
  document.body.classList.toggle('account-page-active',on);
