@@ -1,0 +1,183 @@
+/* Account history cards, using the current dashboard's colors. */
+.account-history-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
+  gap: 16px;
+}
+.order-history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(128,128,128,.22);
+  border-radius: 14px;
+}
+.order-history-filters[hidden], .order-history-page [hidden], #accountHistoryEmpty[hidden] { display: none; }
+.order-history-filters label {
+  display: grid;
+  flex: 1 1 125px;
+  min-width: 0;
+  gap: 6px;
+  color: var(--text-sub);
+  font-size: 12px;
+}
+.order-history-filters .order-history-search { flex: 2 1 200px; }
+.order-history-filters :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 8px 10px;
+  border: 1px solid rgba(128,128,128,.28);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--modal-text-main);
+  color-scheme: light dark;
+  font: inherit;
+  font-size: 14px;
+}
+html[data-theme="light"] .order-history-filters :is(input, select) { color-scheme: light; }
+html[data-theme="dark"] .order-history-filters :is(input, select) { color-scheme: dark; }
+.order-history-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(128,128,128,.25);
+  border-radius: 16px;
+  background: var(--card-bg);
+  color: var(--modal-text-main);
+  text-decoration: none;
+  transition: border-color .18s, transform .18s, box-shadow .18s;
+}
+a.order-history-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.16);
+}
+html:root[data-theme] a.order-history-card:focus-visible,
+html:root[data-theme] .order-history-filters :is(input, select):focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 3px !important;
+}
+.order-history-cover {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, rgba(0,125,255,.20), rgba(128,128,128,.12));
+}
+.order-history-cover-fallback {
+  color: var(--muted, var(--text-sub));
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+.order-history-cover img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.order-history-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 130px;
+  padding: 14px;
+}
+.order-history-card-title {
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.order-history-meta {
+  color: var(--muted, var(--text-sub));
+  font-size: 13px;
+  line-height: 1.5;
+}
+.order-history-card-date {
+  margin-top: auto;
+  padding-top: 10px;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+#accountHistoryEmpty { padding: 16px 0; }
+
+@media (max-width: 560px) {
+  .account-history-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 145px), 1fr)); gap: 10px; }
+  .order-history-card-body { min-height: 120px; padding: 10px; }
+  .order-history-card-title { font-size: 14px; }
+  .order-history-card-date, .order-history-meta { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .order-history-card { transition: none; }
+  a.order-history-card:hover { transform: none; }
+}
+
+/* Code-specific detail page. */
+.order-history-page {
+  --page: #080808;
+  --card: #191919;
+  --surface: #242424;
+  --ink: #f5f5f5;
+  --muted: #b6b6b6;
+  --line: #383838;
+  --link: #80baff;
+  --primary: #007dff;
+  margin: 0;
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--ink);
+  color-scheme: dark;
+  font: 400 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html[data-theme="light"] .order-history-page {
+  --page: #f5f5f5;
+  --card: #fff;
+  --surface: #f5f5f5;
+  --ink: #161616;
+  --muted: #616161;
+  --line: #ddd;
+  --link: #005fbf;
+  color-scheme: light;
+}
+.order-history-page * { box-sizing: border-box; }
+.order-history-page :is(a, button):focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.order-history-header { padding: 18px clamp(20px, 6vw, 80px); border-bottom: 1px solid var(--line); background: var(--card); }
+.order-history-brand { font-size: 21px; font-weight: 750; text-decoration: none; color: var(--ink); }
+.order-history-shell { width: min(100% - 40px, 900px); margin: 42px auto 70px; }
+.order-history-back { display: inline-flex; gap: 8px; align-items: center; color: var(--link); text-decoration: none; font-weight: 600; }
+.order-history-back:hover { text-decoration: underline; }
+.order-history-shell h1 { margin: 18px 0 24px; font-size: clamp(26px, 4vw, 38px); line-height: 1.25; }
+.order-history-detail { border: 1px solid var(--line); border-radius: 20px; background: var(--card); padding: clamp(20px, 4vw, 38px); }
+.order-history-product { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 24px; align-items: center; }
+.order-history-product .order-history-cover { border-radius: 12px; }
+.order-history-product h2 { margin: 5px 0 0; font-size: clamp(20px, 2.6vw, 30px); line-height: 1.4; overflow-wrap: anywhere; }
+.order-history-product p { margin: 0; }
+.order-history-key { margin-top: 30px; padding: clamp(15px, 3vw, 24px); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.order-history-detail h3 { margin: 0 0 14px; font-size: 17px; }
+.order-history-code-box { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.order-history-code-box code { flex: 1; min-width: 0; font: 650 clamp(14px, 2.3vw, 20px)/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
+.order-history-button { border: none; background: #006bd9; color: #fff; padding: 10px 20px; border-radius: 8px; min-height: 44px; cursor: pointer; font: 600 14px system-ui, sans-serif; }
+.order-history-button:hover { background: #005bbf; }
+#orderHistoryCopyStatus { margin: 10px 0 0; }
+#orderHistoryCopyStatus:empty { display: none; }
+.order-history-events { margin-top: 30px; }
+.order-history-events ol { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.order-history-record { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 15px 0; border-bottom: 1px solid var(--line); font-weight: 600; }
+.order-history-record time { color: var(--muted); font-weight: 400; }
+.order-history-status { margin: 24px 0; color: var(--muted); }
+@media (max-width: 540px) {
+  .order-history-shell { width: calc(100% - 30px); margin: 26px auto 50px; }
+  .order-history-product { grid-template-columns: 1fr; gap: 16px; }
+  .order-history-code-box { align-items: stretch; flex-direction: column; }
+  .order-history-record { flex-direction: column; gap: 2px; }
+}

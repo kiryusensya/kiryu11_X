@@ -4,6 +4,25 @@
     {
       "source": "/redeem",
       "destination": "/index"
+    },
+    {
+      "source": "/order/history/:code",
+      "destination": "/order-history"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/order/history/:code",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
     }
   ]
 }

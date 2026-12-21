@@ -1,6 +1,6 @@
 export const config = {
     // 監視対象のパス
-    matcher: ['/', '/index', '/index.html', '/redeem', '/index-upgrade', '/index-upgrade.html', '/calender', '/calender.html', '/videos.html', '/dashboard.html', '/Enforcement-Administrator.html'],
+    matcher: ['/', '/index', '/index.html', '/redeem', '/order/history/:code', '/order-history', '/order-history.html', '/calender', '/calender.html', '/videos.html', '/dashboard.html', '/Enforcement-Administrator.html'],
 };
 
 export default function middleware(request) {
@@ -25,7 +25,7 @@ export default function middleware(request) {
     }
 
     // --- 2. 一般ユーザー画面のチェック ---
-    if (['/', '/index', '/index.html', '/redeem', '/index-upgrade', '/index-upgrade.html', '/calender', '/calender.html'].includes(url.pathname) || url.pathname.startsWith('/videos.html')) {
+    if (['/', '/index', '/index.html', '/redeem', '/order-history', '/order-history.html', '/calender', '/calender.html'].includes(url.pathname) || url.pathname.startsWith('/order/history/') || url.pathname.startsWith('/videos.html')) {
         const hasUserToken = request.cookies ? request.cookies.has('user_session_token') : /(?:^|;\s*)user_session_token=/.test(request.headers.get('cookie') || '');
 
         if (!hasUserToken) {
