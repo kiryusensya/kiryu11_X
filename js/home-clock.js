@@ -13,7 +13,6 @@
   if(!trigger){trigger=document.createElement('button');trigger.id='homeClockTrigger';trigger.type='button';trigger.className='home-clock-trigger';trigger.hidden=true;capsule.prepend(trigger);}
   if(!clock){clock=document.createElement('time');clock.id='homeClock';clock.className='home-clock';clock.setAttribute('aria-live','off');trigger.append(clock);}
   if(!capsule.id)capsule.id='homeTimeCapsule';capsule.classList.add('home-time-capsule');trigger.setAttribute('aria-controls',links.id);
-  const origin=document.createComment('home capsule position');capsule.before(origin);
   const mobile=matchMedia('(max-width:768px), (hover:none)');
   const copy={ja:['現在時刻','ナビゲーションを表示'],en:['Current time','Show navigation'],zh:['当前时间','显示导航'],'zh-TW':['目前時間','顯示導覽'],ko:['현재 시각','탐색 메뉴 표시'],ru:['Текущее время','Показать навигацию']};
   let revealed=false,suppressFocus=false;
@@ -26,13 +25,8 @@
     if(document.hidden)return;const ms=T.now(),lang=T.language(document.documentElement.lang),labels=copy[lang]||copy.en;
     clock.textContent=T.clock(ms);clock.dateTime=new Date(ms).toISOString();clock.title=T.date(ms,lang);clock.setAttribute('aria-label',`${labels[0]}: ${clock.title}`);trigger.setAttribute('aria-label',`${labels[1]}: ${Array.from(links.querySelectorAll('a')).map(a=>a.textContent.trim()).join(' / ')}`);
   }
-  function place(){
-    const upgraded=document.documentElement.classList.contains('upgrade8-page'),header=document.querySelector('.rgl-header');
-    if(upgraded&&header){if(capsule.parentElement!==header)header.prepend(capsule);header.classList.add('home-capsule-header');}
-    else{header?.classList.remove('home-capsule-header');if(capsule.previousSibling!==origin)origin.after(capsule);}
-  }
   function focusMenu(){reveal(true);links.querySelector('a')?.focus();}
-  trigger.hidden=false;capsule.classList.add('is-clock-ready');reveal(false);place();T.startTicker(tick);T.startSync();
+  trigger.hidden=false;capsule.classList.add('is-clock-ready');reveal(false);T.startTicker(tick);T.startSync();
   trigger.addEventListener('focus',()=>{if(!suppressFocus&&!mobile.matches)reveal(true);});
   trigger.addEventListener('click',focusMenu);
   capsule.addEventListener('focusout',()=>setTimeout(()=>{if(!capsule.contains(document.activeElement))reveal(false);},0));
@@ -44,8 +38,8 @@
   },{passive:true});
   document.addEventListener('pointerdown',event=>{if(!capsule.contains(event.target))reveal(false);},{passive:true});
   document.documentElement.addEventListener('pointerleave',()=>{if(!capsule.contains(document.activeElement))reveal(false);});
-  mobile.addEventListener('change',()=>reveal(false));window.addEventListener('kiryu-ui-upgraded',place);
-  new MutationObserver(()=>{place();tick();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','lang']});
+  mobile.addEventListener('change',()=>reveal(false));
+  new MutationObserver(tick).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   return true;
   }
   if(!initialize()){
