@@ -354,6 +354,7 @@ async function popupTests() {
   assert.equal(addonSection.hidden,true);
   assert.equal(recordsSection.hidden,false);
   assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'引き換え履歴');
+  assert.equal(elements.get('orderHistoryRecords').children[0].children[0].textContent,'アクティベーションコード引き換え');
   assert.ok(panel.children.indexOf(recordsSection)<panel.children.indexOf(managementSection));
   assert.ok(parseFloat(codeElement.style.fontSize)<20,'Mobile codes shrink to available width');
   assert.ok(codeElement.scrollWidth<=codeElement.clientWidth);
@@ -584,25 +585,25 @@ async function popupTests() {
   const activity=elements.get('orderHistoryRecords').children;
   assert.equal(activity.length,6,'The history retains all transactions independently of the code boxes');
   assert.equal(activity[0].children[0].children[0].textContent,redeemedAddon.title);
-  assert.equal(activity[0].children[0].children[1].textContent,'Additional content | Code redeemed');
+  assert.equal(activity[0].children[0].children[1].textContent,'Additional content | Activation code redeemed');
   assert.equal(activity[0].children[0].children.length,2,'Codes are shown in the separate code section only');
   assert.equal(activity[1].children[0].children[1].textContent,'Additional content | Points purchase');
   await addonButton.handlers.click();
   assert.equal(copied.at(-1),redeemedAddon.code);
-  assert.equal(addonLabel.textContent,'copyed');
+  assert.equal(addonLabel.textContent,'Copied');
   assert.equal(addonButton.attributes['data-copied'],'true');
   assert.equal(copyButton.attributes['data-copied'],undefined);
   assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'Redemption history');
   assert.ok(panel.children.indexOf(recordsSection)<panel.children.indexOf(managementSection));
   await copyButton.handlers.click();
   assert.equal(copied.at(-1),code);
-  assert.equal(copyLabel.textContent,'copyed');
+  assert.equal(copyLabel.textContent,'Copied');
   assert.equal(copyButton.attributes['data-copied'],'true');
   assert.equal(timers.size,2);
   [...timers.values()][0]();
   assert.equal(addonLabel.textContent,'Copy');
   assert.equal(addonButton.attributes['data-copied'],undefined);
-  assert.equal(copyLabel.textContent,'copyed');
+  assert.equal(copyLabel.textContent,'Copied');
   // Returning from a purchase launched from an ordinary history restores history mode.
   elements.get('orderHistoryOfferList').children[0].children[2].handlers.click();
   assert.equal(elements.get('orderHistoryDialog').open,false);
@@ -634,7 +635,7 @@ async function popupTests() {
   assert.equal(addonKeyList.children.length,0);
   await copyButton.handlers.click();
   assert.equal(copied.at(-1),redeemedAddon.code);
-  assert.equal(copyLabel.textContent,'copyed');
+  assert.equal(copyLabel.textContent,'Copied');
   elements.get('orderHistoryClose').handlers.click();
   assert.equal(timers.size,0);
   assert.equal(copyLabel.textContent,'Copy');
