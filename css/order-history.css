@@ -278,31 +278,14 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
 .order-history-record-info { display: grid; flex: 1; min-width: 0; gap: 4px; }
 .order-history-record-title { overflow-wrap: anywhere; }
 .order-history-record-meta { color: var(--muted); font-size: 12px; font-weight: 500; }
-.order-history-record-key {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 10px;
-  min-width: 0;
-  padding-top: 2px;
-}
-.order-history-record-key > .order-history-record-meta,
-.order-history-record-copy-status { grid-column: 1 / -1; }
-.order-history-record-copy-status { margin: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
-.order-history-record-copy-status:empty { display: none; }
-.order-history-record-code {
-  display: block;
-  min-width: 0;
-  font-family: 'HarmonyOS Sans', sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: .04em;
-  overflow-wrap: anywhere;
-  user-select: all;
-}
+.order-history-addon-key-list { display: grid; gap: 16px; }
+.order-history-addon-key { min-width: 0; }
+.order-history-addon-key-title { margin: 0 0 8px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.order-history-addon-copy-status { margin: 10px 0 0; }
+.order-history-addon-copy-status:empty { display: none; }
 .order-history-status { margin: 8px 0 20px; color: var(--muted); }
 @media (max-width: 768px) {
-  .order-history-code-box code, .order-history-record-code {
+  .order-history-code-box code {
     display: block;
     white-space: nowrap;
     overflow-wrap: normal;
@@ -315,8 +298,6 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
   .order-history-code-box { align-items: stretch; flex-direction: column; border-radius: var(--history-panel-radius); padding: 16px; }
   .order-history-record { flex-direction: column; gap: 6px; }
   .order-history-record-info { width: 100%; }
-  .order-history-record-key { grid-template-columns: 1fr; }
-  .order-history-record-key .order-history-copy-button { justify-self: start; }
   .order-history-download-row { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 10px; padding: 8px; }
   .order-history-download-title { font-size: 14px; }
   .order-history-download-meta { font-size: 12px; }

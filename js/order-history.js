@@ -2,12 +2,12 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const words = {
-    ja: { search:'コンテンツ名', from:'開始日', to:'終了日', sort:'並び順', latest:'新しい順', oldest:'古い順', empty:'利用履歴はありません。', noMatch:'条件に一致する履歴がありません。', content:'コンテンツ', date:'利用日時', detail:'利用履歴の詳細', downloadDetail:'ダウンロード管理', back:'利用履歴へ戻る', code:'アクティベーションコード', copy:'コピー', copied:'コピーしました', copyFailed:'コードを選択してコピーしてください。', records:'引き換え履歴', purchaseRecords:'購入履歴', redeemed:'コード引き換え', purchased:'ポイント購入', loading:'読み込み中...', missing:'利用履歴が見つかりません。', error:'利用履歴を読み込めませんでした。', restricted:'現在このアカウントは利用できません。', retry:'再読み込み', close:"閉じる", management:"ダウンロードコンテンツ管理", main:"メインコンテンツ", addon:"追加コンテンツ", download:"ダウンロード", open:"開く", unavailable:"利用できません。", baseFile:"基本ファイル", capacity:"ダウンロード容量", sizeLoading:"確認中...", sizeUnknown:"不明", noInstall:"ダウンロードする必要はありません", purchaseAddons:"追加コンテンツを購入", locked:"解禁待ち", expired:"配信終了" },
-    en: { search:'Content name', from:'From', to:'To', sort:'Sort by', latest:'Newest first', oldest:'Oldest first', empty:'No activity yet.', noMatch:'No matching history.', content:'Content', date:'Date used', detail:'Order history', downloadDetail:'Download management', back:'Back to history', code:'Activation code', copy:'Copy', copied:'copyed', copyFailed:'Select the code and copy it.', records:'Redemption history', purchaseRecords:'Purchase history', redeemed:'Code redeemed', purchased:'Points purchase', loading:'Loading...', missing:'History could not be found.', error:'Unable to load history.', restricted:'This account is currently unavailable.', retry:'Try again', close:"Close", management:"Download content management", main:"Main content", addon:"Additional content", download:"Download", open:"Open", unavailable:"Currently unavailable.", baseFile:"Base file", capacity:"Download size", sizeLoading:"Checking...", sizeUnknown:"Unknown", noInstall:"Doesn't need to be downloaded", purchaseAddons:"Purchase add-ons", locked:"Not released yet", expired:"No longer available" },
-    zh: { search:'内容名称', from:'开始日期', to:'结束日期', sort:'排序', latest:'最新优先', oldest:'最早优先', empty:'暂无使用记录。', noMatch:'没有符合条件的记录。', content:'内容', date:'使用时间', detail:'使用记录详情', downloadDetail:'下载管理', back:'返回使用记录', code:'激活码', copy:'复制', copied:'已复制', copyFailed:'请选择并复制激活码。', records:'兑换记录', purchaseRecords:'购买记录', redeemed:'兑换激活码', purchased:'积分购买', loading:'正在加载...', missing:'未找到使用记录。', error:'无法加载使用记录。', restricted:'当前账户无法使用。', retry:'重试', close:"关闭", management:"下载内容管理", main:"主要内容", addon:"附加内容", download:"下载", open:"打开", unavailable:"暂不可用。", baseFile:"基础文件", capacity:"下载大小", sizeLoading:"正在检查...", sizeUnknown:"未知", noInstall:"无需下载", purchaseAddons:"购买附加内容", locked:"尚未解禁", expired:"停止提供" },
-    'zh-TW': { search:'內容名稱', from:'開始日期', to:'結束日期', sort:'排序', latest:'最新優先', oldest:'最早優先', empty:'尚無使用記錄。', noMatch:'沒有符合條件的記錄。', content:'內容', date:'使用時間', detail:'使用記錄詳情', downloadDetail:'下載管理', back:'返回使用記錄', code:'啟用碼', copy:'複製', copied:'已複製', copyFailed:'請選取並複製啟用碼。', records:'兌換記錄', purchaseRecords:'購買記錄', redeemed:'兌換啟用碼', purchased:'積分購買', loading:'正在載入...', missing:'找不到使用記錄。', error:'無法載入使用記錄。', restricted:'目前帳戶無法使用。', retry:'重試', close:"關閉", management:"下載內容管理", main:"主要內容", addon:"附加內容", download:"下載", open:"開啟", unavailable:"暫不可用。", baseFile:"基本檔案", capacity:"下載大小", sizeLoading:"正在檢查...", sizeUnknown:"未知", noInstall:"無需下載", purchaseAddons:"購買附加內容", locked:"尚未解禁", expired:"結束配信" },
-    ko: { search:'콘텐츠 이름', from:'시작일', to:'종료일', sort:'정렬', latest:'최신순', oldest:'오래된순', empty:'이용 내역이 없습니다.', noMatch:'일치하는 내역이 없습니다.', content:'콘텐츠', date:'이용 일시', detail:'이용 내역 상세', downloadDetail:'다운로드 관리', back:'이용 내역으로 돌아가기', code:'활성화 코드', copy:'복사', copied:'복사되었습니다', copyFailed:'코드를 선택하여 복사하세요.', records:'교환 내역', purchaseRecords:'구매 내역', redeemed:'코드 교환', purchased:'포인트 구매', loading:'로드 중...', missing:'이용 내역을 찾을 수 없습니다.', error:'이용 내역을 불러올 수 없습니다.', restricted:'현재 계정을 사용할 수 없습니다.', retry:'다시 시도', close:"닫기", management:"다운로드 콘텐츠 관리", main:"메인 콘텐츠", addon:"추가 콘텐츠", download:"다운로드", open:"열기", unavailable:"이용할 수 없습니다.", baseFile:"기본 파일", capacity:"다운로드 용량", sizeLoading:"확인 중...", sizeUnknown:"알 수 없음", noInstall:"다운로드할 필요가 없습니다", purchaseAddons:"추가 콘텐츠 구매", locked:"공개 대기", expired:"제공 종료" },
-    ru: { search:'Название контента', from:'От', to:'До', sort:'Сортировка', latest:'Сначала новые', oldest:'Сначала старые', empty:'История отсутствует.', noMatch:'Подходящих записей нет.', content:'Контент', date:'Дата использования', detail:'Детали истории', downloadDetail:'Управление загрузками', back:'Назад к истории', code:'Код активации', copy:'Копировать', copied:'Скопировано', copyFailed:'Выделите и скопируйте код.', records:'История активаций', purchaseRecords:'История покупок', redeemed:'Активация кода', purchased:'Покупка за баллы', loading:'Загрузка...', missing:'История не найдена.', error:'Не удалось загрузить историю.', restricted:'Аккаунт временно недоступен.', retry:'Повторить', close:"Закрыть", management:"Управление загружаемым контентом", main:"Основной контент", addon:"Дополнения", download:"Скачать", open:"Открыть", unavailable:"Недоступно.", baseFile:"Основной файл", capacity:"Размер загрузки", sizeLoading:"Проверка...", sizeUnknown:"Неизвестно", noInstall:"Загрузка не требуется", purchaseAddons:"Купить дополнения", locked:"Ожидание выпуска", expired:"Раздача окончена" }
+    ja: { search:'コンテンツ名', from:'開始日', to:'終了日', sort:'並び順', latest:'新しい順', oldest:'古い順', empty:'利用履歴はありません。', noMatch:'条件に一致する履歴がありません。', content:'コンテンツ', date:'利用日時', detail:'利用履歴の詳細', downloadDetail:'ダウンロード管理', back:'利用履歴へ戻る', code:'アクティベーションコード', addonCodes:'追加コンテンツのアクティベーションコード', copy:'コピー', copied:'コピーしました', copyFailed:'コードを選択してコピーしてください。', records:'引き換え履歴', purchaseRecords:'購入履歴', redeemed:'コード引き換え', purchased:'ポイント購入', loading:'読み込み中...', missing:'利用履歴が見つかりません。', error:'利用履歴を読み込めませんでした。', restricted:'現在このアカウントは利用できません。', retry:'再読み込み', close:"閉じる", management:"ダウンロードコンテンツ管理", main:"メインコンテンツ", addon:"追加コンテンツ", download:"ダウンロード", open:"開く", unavailable:"利用できません。", baseFile:"基本ファイル", capacity:"ダウンロード容量", sizeLoading:"確認中...", sizeUnknown:"不明", noInstall:"ダウンロードする必要はありません", purchaseAddons:"追加コンテンツを購入", locked:"解禁待ち", expired:"配信終了" },
+    en: { search:'Content name', from:'From', to:'To', sort:'Sort by', latest:'Newest first', oldest:'Oldest first', empty:'No activity yet.', noMatch:'No matching history.', content:'Content', date:'Date used', detail:'Order history', downloadDetail:'Download management', back:'Back to history', code:'Activation code', addonCodes:'Add-on activation codes', copy:'Copy', copied:'copyed', copyFailed:'Select the code and copy it.', records:'Redemption history', purchaseRecords:'Purchase history', redeemed:'Code redeemed', purchased:'Points purchase', loading:'Loading...', missing:'History could not be found.', error:'Unable to load history.', restricted:'This account is currently unavailable.', retry:'Try again', close:"Close", management:"Download content management", main:"Main content", addon:"Additional content", download:"Download", open:"Open", unavailable:"Currently unavailable.", baseFile:"Base file", capacity:"Download size", sizeLoading:"Checking...", sizeUnknown:"Unknown", noInstall:"Doesn't need to be downloaded", purchaseAddons:"Purchase add-ons", locked:"Not released yet", expired:"No longer available" },
+    zh: { search:'内容名称', from:'开始日期', to:'结束日期', sort:'排序', latest:'最新优先', oldest:'最早优先', empty:'暂无使用记录。', noMatch:'没有符合条件的记录。', content:'内容', date:'使用时间', detail:'使用记录详情', downloadDetail:'下载管理', back:'返回使用记录', code:'激活码', addonCodes:'附加内容激活码', copy:'复制', copied:'已复制', copyFailed:'请选择并复制激活码。', records:'兑换记录', purchaseRecords:'购买记录', redeemed:'兑换激活码', purchased:'积分购买', loading:'正在加载...', missing:'未找到使用记录。', error:'无法加载使用记录。', restricted:'当前账户无法使用。', retry:'重试', close:"关闭", management:"下载内容管理", main:"主要内容", addon:"附加内容", download:"下载", open:"打开", unavailable:"暂不可用。", baseFile:"基础文件", capacity:"下载大小", sizeLoading:"正在检查...", sizeUnknown:"未知", noInstall:"无需下载", purchaseAddons:"购买附加内容", locked:"尚未解禁", expired:"停止提供" },
+    'zh-TW': { search:'內容名稱', from:'開始日期', to:'結束日期', sort:'排序', latest:'最新優先', oldest:'最早優先', empty:'尚無使用記錄。', noMatch:'沒有符合條件的記錄。', content:'內容', date:'使用時間', detail:'使用記錄詳情', downloadDetail:'下載管理', back:'返回使用記錄', code:'啟用碼', addonCodes:'附加內容啟用碼', copy:'複製', copied:'已複製', copyFailed:'請選取並複製啟用碼。', records:'兌換記錄', purchaseRecords:'購買記錄', redeemed:'兌換啟用碼', purchased:'積分購買', loading:'正在載入...', missing:'找不到使用記錄。', error:'無法載入使用記錄。', restricted:'目前帳戶無法使用。', retry:'重試', close:"關閉", management:"下載內容管理", main:"主要內容", addon:"附加內容", download:"下載", open:"開啟", unavailable:"暫不可用。", baseFile:"基本檔案", capacity:"下載大小", sizeLoading:"正在檢查...", sizeUnknown:"未知", noInstall:"無需下載", purchaseAddons:"購買附加內容", locked:"尚未解禁", expired:"結束配信" },
+    ko: { search:'콘텐츠 이름', from:'시작일', to:'종료일', sort:'정렬', latest:'최신순', oldest:'오래된순', empty:'이용 내역이 없습니다.', noMatch:'일치하는 내역이 없습니다.', content:'콘텐츠', date:'이용 일시', detail:'이용 내역 상세', downloadDetail:'다운로드 관리', back:'이용 내역으로 돌아가기', code:'활성화 코드', addonCodes:'추가 콘텐츠 활성화 코드', copy:'복사', copied:'복사되었습니다', copyFailed:'코드를 선택하여 복사하세요.', records:'교환 내역', purchaseRecords:'구매 내역', redeemed:'코드 교환', purchased:'포인트 구매', loading:'로드 중...', missing:'이용 내역을 찾을 수 없습니다.', error:'이용 내역을 불러올 수 없습니다.', restricted:'현재 계정을 사용할 수 없습니다.', retry:'다시 시도', close:"닫기", management:"다운로드 콘텐츠 관리", main:"메인 콘텐츠", addon:"추가 콘텐츠", download:"다운로드", open:"열기", unavailable:"이용할 수 없습니다.", baseFile:"기본 파일", capacity:"다운로드 용량", sizeLoading:"확인 중...", sizeUnknown:"알 수 없음", noInstall:"다운로드할 필요가 없습니다", purchaseAddons:"추가 콘텐츠 구매", locked:"공개 대기", expired:"제공 종료" },
+    ru: { search:'Название контента', from:'От', to:'До', sort:'Сортировка', latest:'Сначала новые', oldest:'Сначала старые', empty:'История отсутствует.', noMatch:'Подходящих записей нет.', content:'Контент', date:'Дата использования', detail:'Детали истории', downloadDetail:'Управление загрузками', back:'Назад к истории', code:'Код активации', addonCodes:'Коды активации дополнений', copy:'Копировать', copied:'Скопировано', copyFailed:'Выделите и скопируйте код.', records:'История активаций', purchaseRecords:'История покупок', redeemed:'Активация кода', purchased:'Покупка за баллы', loading:'Загрузка...', missing:'История не найдена.', error:'Не удалось загрузить историю.', restricted:'Аккаунт временно недоступен.', retry:'Повторить', close:"Закрыть", management:"Управление загружаемым контентом", main:"Основной контент", addon:"Дополнения", download:"Скачать", open:"Открыть", unavailable:"Недоступно.", baseFile:"Основной файл", capacity:"Размер загрузки", sizeLoading:"Проверка...", sizeUnknown:"Неизвестно", noInstall:"Загрузка не требуется", purchaseAddons:"Купить дополнения", locked:"Ожидание выпуска", expired:"Раздача окончена" }
   };
   const language = value => Object.hasOwn(words, value) ? value : 'ja';
   const isCode = value => typeof value === 'string' && /^[A-Za-z0-9-]{1,120}$/.test(value);
@@ -318,6 +318,7 @@
     const management = $('download');
 
     keySection.hidden = purchase || downloadMode;
+    events.hidden = downloadMode;
     $('orderHistoryCode').textContent = keySection.hidden ? '' : code;
     $('orderHistoryRecordsHeading').textContent = purchase ? text.purchaseRecords : text.records;
     // Keep both visual and keyboard-reading order consistent with the entry point.
@@ -326,7 +327,7 @@
   }
 
   function fitActivationCode() {
-    const codes = [...$('orderHistoryRecords').querySelectorAll('.order-history-record-code')];
+    const codes = [...$('orderHistoryAddonKeyList').querySelectorAll('.order-history-addon-code')];
     const primary = $('orderHistoryCode');
     if (!$('orderHistoryKey').hidden && primary.textContent) codes.unshift(primary);
     const mobile = window.matchMedia?.('(max-width: 768px)')?.matches;
@@ -348,6 +349,37 @@
     }
   }
 
+  function renderAddonKeys(data, text) {
+    const list = $('orderHistoryAddonKeyList');
+    const section = $('orderHistoryAddonKeys');
+    const records = location.hash !== '#download' && Array.isArray(data.addonHistory) ? data.addonHistory : [];
+    const seen = new Set([data.item.code]);
+    const entries = [];
+    for (const record of records) {
+      if (record.action === 'purchase' || !record.code || isPurchaseCode(record.code) || seen.has(record.code)) continue;
+      seen.add(record.code);
+      const entry = node('div', 'order-history-addon-key');
+      const title = node('h4', 'order-history-addon-key-title', record.title || text.addon);
+      const box = node('div', 'order-history-code-box');
+      const code = node('code', 'order-history-addon-code', record.code);
+      const button = node('button', 'order-history-button order-history-copy-button');
+      button.type = 'button';
+      const check = node('span', 'order-history-copy-check');
+      check.setAttribute('aria-hidden', 'true');
+      const label = node('span', '', text.copy);
+      label.setAttribute('aria-live', 'polite');
+      button.append(check, label);
+      const feedback = node('p', 'order-history-meta order-history-addon-copy-status');
+      feedback.setAttribute('role', 'status');
+      box.append(code, button);
+      entry.append(title, box, feedback);
+      bindCopyButton(button, code, label, feedback);
+      entries.push(entry);
+    }
+    list.replaceChildren(...entries);
+    section.hidden = !entries.length;
+  }
+
   function renderRecords(data, text, lang) {
     const addonHistory = Array.isArray(data.addonHistory) ? data.addonHistory : [];
     const selected = data.selectedIsAddon && addonHistory.length ? [] : data.history;
@@ -365,22 +397,6 @@
           node('span', 'order-history-record-title', record.title || text.addon),
           node('span', 'order-history-record-meta', text.addon + ' | ' + action)
         );
-        if (record.action !== 'purchase' && record.code && !isPurchaseCode(record.code)) {
-          const key = node('div', 'order-history-record-key');
-          const code = node('code', 'order-history-record-code', record.code);
-          const button = node('button', 'order-history-button order-history-copy-button');
-          button.type = 'button';
-          const check = node('span', 'order-history-copy-check');
-          check.setAttribute('aria-hidden', 'true');
-          const label = node('span', '', text.copy);
-          label.setAttribute('aria-live', 'polite');
-          button.append(check, label);
-          const feedback = node('p', 'order-history-record-copy-status');
-          feedback.setAttribute('role', 'status');
-          key.append(node('span', 'order-history-record-meta', text.code), code, button, feedback);
-          bindCopyButton(button, code, label, feedback);
-          info.append(key);
-        }
         row.append(info);
       } else {
         row.append(node('span', '', eventLabel(data.item.code, text)));
@@ -487,7 +503,9 @@
       $('orderHistoryTitle').textContent = title;
       $('orderHistoryKind').textContent = eventLabel(item.code, text);
       setDetailLayout(item.code, text);
-      renderRecords(data, text, lang);
+      renderAddonKeys(data, text);
+      if ($('orderHistoryEvents').hidden) $('orderHistoryRecords').replaceChildren();
+      else renderRecords(data, text, lang);
       status.hidden = true;
       panel.hidden = false;
       fitActivationCode();
@@ -570,7 +588,7 @@
         if (changed) fitActivationCode();
       });
       observer.observe(code);
-      observer.observe($('orderHistoryRecords'));
+      observer.observe($('orderHistoryAddonKeyList'));
     }
     window.addEventListener('resize', fitActivationCode);
     document.fonts?.addEventListener?.('loadingdone', fitActivationCode);
