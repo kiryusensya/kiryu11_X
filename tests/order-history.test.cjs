@@ -137,6 +137,8 @@ function routeTests() {
   assert.match(home, /id="orderHistoryManagementHeading" data-history-label="management">ダウンロードコンテンツ管理/);
   assert.match(home, /class="order-history-copy-check" aria-hidden="true"/);
   assert.match(home, /id="orderHistoryCopyLabel" data-history-label="copy" aria-live="polite"/);
+  assert.match(home, /class="order-history-key" id="orderHistoryKey"/);
+  assert.match(home, /class="order-history-events" id="orderHistoryEvents"/);
   assert.ok(home.indexOf('id="orderHistoryRecords"') < home.indexOf('id="download"'));
   assert.doesNotMatch(home, /id="manageModal"|id="manageContentList"/);
   const main = fs.readFileSync(path.join(root,'js/main.js'),'utf8');
@@ -149,13 +151,21 @@ function routeTests() {
   assert.match(home, /id="accountHistoryEmpty" role="status"/);
   const css = fs.readFileSync(path.join(root, 'css/order-history.css'), 'utf8');
   assert.match(css, /\.order-history-code-box code\s*\{[^}]*font-family: 'HarmonyOS Sans'/);
+  assert.match(css, /@media \(max-width: 768px\)\s*\{\s*\.order-history-code-box code\s*\{[^}]*white-space: nowrap/);
 }
 
 class Element {
-    constructor(tag) { this.tag = tag; this.children = []; this.value = ''; this.dataset = {}; this.handlers = {}; this.attributes = {}; }
+    constructor(tag) { this.tag = tag; this.children = []; this.value = ''; this.dataset = {}; this.handlers = {}; this.attributes = {}; this.style = {}; }
     showModal() { this.open = true; }
     close() { this.open = false; }
     append(...children) { this.children.push(...children); }
+    insertBefore(child, reference) {
+      const old=this.children.indexOf(child);
+      if(old !== -1) this.children.splice(old,1);
+      const index=this.children.indexOf(reference);
+      assert.ok(index >= 0);
+      this.children.splice(index,0,child);
+    }
     replaceChildren(...children) { this.children = children; }
     setAttribute(name,value) { this.attributes[name]=value; }
     removeAttribute(name) { delete this.attributes[name]; }
@@ -204,8 +214,19 @@ async function popupTests() {
   const ids = ['accountHistory','accountHistoryEmpty','accountHistoryFilters','historySearch','historyFrom','historyTo','historySort','historyCount',
     'orderHistoryDialog','orderHistoryStatus','orderHistoryRetry','orderHistoryDetail','orderHistoryClose','orderHistoryManagementRetry',
     'orderHistoryCopy','orderHistoryCopyLabel','orderHistoryCopyStatus','orderHistoryCover','orderHistoryTitle','orderHistoryKind','orderHistoryCode','orderHistoryRecords',
+    'orderHistoryKey','orderHistoryEvents','orderHistoryRecordsHeading',
     'orderHistoryManagementStatus','orderHistoryDownloads','download','orderHistoryOffers','orderHistoryOfferList'];
   const elements = new Map(ids.map(id => [id, new Element('div')]));
+  const panel=elements.get('orderHistoryDetail');
+  const keySection=elements.get('orderHistoryKey');
+  const recordsSection=elements.get('orderHistoryEvents');
+  const managementSection=elements.get('download');
+  panel.append(keySection,recordsSection,managementSection,elements.get('orderHistoryOffers'));
+  const codeElement=elements.get('orderHistoryCode');
+  codeElement.clientWidth=125;
+  Object.defineProperty(codeElement,'scrollWidth',{get(){
+    return Math.max(codeElement.clientWidth,Math.ceil((codeElement.textContent||'').length*(parseFloat(codeElement.style.fontSize)||20)*.62));
+  }});
   const document = { readyState:'complete', documentElement:{lang:'ja'}, body:{classList:{contains:()=>false}}, createElement:tag => new Element(tag), getElementById:id => elements.get(id) };
   const events = {};
   const location = { origin:'https://example.test', pathname:'/index.html', hash:'#account' };
@@ -225,7 +246,14 @@ async function popupTests() {
     requests.push({body:JSON.parse(options.body),signal:options.signal,resolve:data => resolve({status:200,ok:true,json:async()=>data})});
   });
   let purchasedOffer;
-  const window = { SiteTime:testTime, addEventListener:(name, callback) => { events[name]=callback; }, openHistoryAddonPurchase:item => { purchasedOffer=item; } };
+  let mobile=true;
+  const window = {
+    SiteTime:testTime,
+    matchMedia:()=>({matches:mobile}),
+    getComputedStyle:()=>({fontSize:'20px'}),
+    addEventListener:(name, callback) => { events[name]=callback; },
+    openHistoryAddonPurchase:item => { purchasedOffer=item; }
+  };
   const copied = [];
   const navigator = { clipboard:{writeText:async code => { copied.push(code); }} };
   let timerId = 0;
@@ -248,7 +276,20 @@ async function popupTests() {
   requests[0].resolve(details);
   await new Promise(setImmediate);
   assert.equal(elements.get('orderHistoryDetail').hidden,false);
-  assert.equal(elements.get('orderHistoryCode').textContent,code);
+  assert.equal(codeElement.textContent,code);
+  assert.equal(keySection.hidden,false);
+  assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'引き換え履歴');
+  assert.ok(panel.children.indexOf(recordsSection)<panel.children.indexOf(managementSection));
+  assert.ok(parseFloat(codeElement.style.fontSize)<20,'Mobile codes shrink to available width');
+  assert.ok(codeElement.scrollWidth<=codeElement.clientWidth);
+  codeElement.clientWidth=100;
+  events.resize();
+  assert.ok(codeElement.scrollWidth<=codeElement.clientWidth,'Changing the mobile width refits the code');
+  mobile=false;
+  events.resize();
+  assert.equal(codeElement.style.fontSize,'','Desktop returns to CSS font size');
+  mobile=true;
+  events.resize();
   assert.equal(elements.get('orderHistoryRecords').children[0].children[1].textContent,'2026年01月01日 00:00:00 GMT+09:00:00');
   assert.equal(elements.get('orderHistoryManagementStatus').textContent,'読み込み中...');
   assert.equal(requests[1].body.historyOnly,true);
@@ -285,6 +326,10 @@ async function popupTests() {
   assert.equal(elements.get('orderHistoryDialog').open,true);
   requests[2].resolve(details);
   await new Promise(setImmediate);
+  assert.equal(keySection.hidden,true);
+  assert.equal(codeElement.textContent,'');
+  assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'引き換え履歴');
+  assert.ok(panel.children.indexOf(managementSection)<panel.children.indexOf(recordsSection));
   requests[3].resolve({success:true,items:[
     {title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0',downloadSizeBytes:1500000},
     {title:'Owned add-on',downloadCode:5,isOwned:true,isAddon:true,url:'__MASKED_URL__:1',mediaType:'external'},
@@ -322,9 +367,14 @@ async function popupTests() {
   const sizeLabel = elements.get('orderHistoryDownloads').children[0].children[1].children[1].children[0];
   assert.equal(sizeLabel.textContent,'Checking...');
   assert.equal(elements.get('orderHistoryClose').attributes['aria-label'],'Close');
+  assert.equal(keySection.hidden,true);
+  assert.equal(codeElement.textContent,'');
+  assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'Redemption history');
+  assert.ok(panel.children.indexOf(managementSection)<panel.children.indexOf(recordsSection));
+  const priorCopyCount=copied.length;
   await copyButton.handlers.click();
-  assert.equal(copyLabel.textContent,'copyed');
-  assert.equal(copyButton.attributes['data-copied'],'true');
+  assert.equal(copied.length,priorCopyCount);
+  assert.equal(copyButton.attributes['data-copied'],undefined);
   assert.equal(requests[6].body.type,'get_download_size');
   assert.equal(requests[6].body.target,'__MASKED_URL__:0');
   requests[6].resolve({success:true,sizeBytes:2000000000});
@@ -337,6 +387,51 @@ async function popupTests() {
   assert.equal(purchasedOffer.code,6,'The existing additional-content purchase entry remains accessible');
   assert.equal(copyLabel.textContent,'Copy');
   assert.equal(copyButton.attributes['data-copied'],undefined);
+  assert.equal(timers.size,0);
+
+  // A purchase history never exposes its internal receipt as an activation code.
+  const receipt='STORE-BUY-abcd-1234';
+  const purchaseDetails={success:true,item:{...item,code:receipt},history:details.history};
+  const settleDetail=async (data) => {
+    const request=requests.at(-1);
+    assert.equal(request.body.type,'get_order_history');
+    request.resolve(data);
+    await new Promise(setImmediate);
+    const manager=requests.at(-1);
+    assert.equal(manager.body.type,'get_download_items');
+    manager.resolve({success:true,items:[]});
+    await new Promise(setImmediate);
+  };
+  document.documentElement.lang='ja';
+  navigate('/order/history/'+receipt);
+  events.popstate();
+  await settleDetail(purchaseDetails);
+  assert.equal(keySection.hidden,true);
+  assert.equal(codeElement.textContent,'');
+  assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'購入履歴');
+  assert.equal(elements.get('orderHistoryRecords').children[0].children[0].textContent,'ポイント購入');
+  assert.ok(panel.children.indexOf(recordsSection)<panel.children.indexOf(managementSection));
+  elements.get('orderHistoryClose').handlers.click();
+  assert.equal(window.KiryuOrderHistory.openDownload(receipt),true);
+  await settleDetail(purchaseDetails);
+  assert.equal(keySection.hidden,true);
+  assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'購入履歴');
+  assert.ok(panel.children.indexOf(managementSection)<panel.children.indexOf(recordsSection));
+  elements.get('orderHistoryClose').handlers.click();
+
+  document.documentElement.lang='en';
+  navigate('/order/history/'+code);
+  events.popstate();
+  await settleDetail(details);
+  assert.equal(keySection.hidden,false);
+  assert.equal(codeElement.textContent,code);
+  assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'Redemption history');
+  assert.ok(panel.children.indexOf(recordsSection)<panel.children.indexOf(managementSection));
+  await copyButton.handlers.click();
+  assert.equal(copyLabel.textContent,'copyed');
+  assert.equal(copyButton.attributes['data-copied'],'true');
+  elements.get('orderHistoryClose').handlers.click();
+  assert.equal(copyLabel.textContent,'Copy');
   assert.equal(timers.size,0);
 }
 
