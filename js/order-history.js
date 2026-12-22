@@ -135,8 +135,7 @@
   let detailController;
   let closing = false;
   let afterClose = null;
-  let copyTimer;
-  let copyRequest = 0;
+  const copyControls = new Map();
   let managementTimer;
   const serverNow = () => window.SiteTime.now?.() ?? Date.now();
   function clearManagementTimer() {
@@ -368,10 +367,18 @@
         );
         if (record.action !== 'purchase' && record.code && !isPurchaseCode(record.code)) {
           const key = node('div', 'order-history-record-key');
-          key.append(
-            node('span', 'order-history-record-meta', text.code),
-            node('code', 'order-history-record-code', record.code)
-          );
+          const code = node('code', 'order-history-record-code', record.code);
+          const button = node('button', 'order-history-button order-history-copy-button');
+          button.type = 'button';
+          const check = node('span', 'order-history-copy-check');
+          check.setAttribute('aria-hidden', 'true');
+          const label = node('span', '', text.copy);
+          label.setAttribute('aria-live', 'polite');
+          button.append(check, label);
+          const feedback = node('p', 'order-history-record-copy-status');
+          feedback.setAttribute('role', 'status');
+          key.append(node('span', 'order-history-record-meta', text.code), code, button, feedback);
+          bindCopyButton(button, code, label, feedback);
           info.append(key);
         }
         row.append(info);
@@ -383,13 +390,53 @@
     }));
   }
 
+  function bindCopyButton(button, code, label, feedback) {
+    let timer;
+    let request = 0;
+    function reset(text) {
+      request++;
+      if (timer) clearTimeout(timer);
+      timer = null;
+      button.removeAttribute('data-copied');
+      label.textContent = text.copy;
+      feedback.textContent = '';
+    }
+    copyControls.set(button, reset);
+    button.addEventListener('click', async () => {
+      const controller = detailController;
+      if (!controller || !isCurrent(controller) || !code.textContent) return;
+      const text = words[language(document.documentElement.lang)];
+      reset(text);
+      fitActivationCode();
+      const currentRequest = request;
+      const isLatest = () => isCurrent(controller) && currentRequest === request;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        if (!isLatest()) return;
+        label.textContent = text.copied;
+        button.setAttribute('data-copied', 'true');
+        fitActivationCode();
+        timer = setTimeout(() => {
+          reset(text);
+          fitActivationCode();
+        }, 2400);
+      } catch {
+        if (!isLatest()) return;
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        feedback.textContent = text.copyFailed;
+      }
+    });
+  }
+
   function resetCopy(text) {
-    copyRequest++;
-    if (copyTimer) clearTimeout(copyTimer);
-    copyTimer = null;
-    $('orderHistoryCopy').removeAttribute('data-copied');
-    $('orderHistoryCopyLabel').textContent = text.copy;
-    $('orderHistoryCopyStatus').textContent = '';
+    const primary = $('orderHistoryCopy');
+    for (const [button, reset] of copyControls) {
+      reset(text);
+      if (button !== primary) copyControls.delete(button);
+    }
   }
   async function loadDetail(lang) {
     clearManagementTimer();
@@ -508,30 +555,7 @@
     $('orderHistoryManagementRetry').addEventListener('click', () => {
       if (detailController && selectedCode()) loadManagement(selectedCode(), language(document.documentElement.lang), detailController);
     });
-    $('orderHistoryCopy').addEventListener('click', async () => {
-      const controller = detailController;
-      const code = $('orderHistoryCode');
-      if (!controller || !isCurrent(controller) || !code.textContent) return;
-      const text = words[language(document.documentElement.lang)];
-      resetCopy(text);
-      const request = copyRequest;
-      const button = $('orderHistoryCopy');
-      const isLatest = () => isCurrent(controller) && request === copyRequest;
-      try {
-        await navigator.clipboard.writeText(code.textContent);
-        if (!isLatest()) return;
-        $('orderHistoryCopyLabel').textContent = text.copied;
-        button.setAttribute('data-copied', 'true');
-        copyTimer = setTimeout(() => resetCopy(text), 2400);
-      } catch {
-        if (!isLatest()) return;
-        const range = document.createRange();
-        range.selectNodeContents(code);
-        window.getSelection().removeAllRanges();
-        window.getSelection().addRange(range);
-        $('orderHistoryCopyStatus').textContent = text.copyFailed;
-      }
-    });
+    bindCopyButton($('orderHistoryCopy'), $('orderHistoryCode'), $('orderHistoryCopyLabel'), $('orderHistoryCopyStatus'));
     const code = $('orderHistoryCode');
     if (typeof window.ResizeObserver === 'function') {
       const widths = new WeakMap();

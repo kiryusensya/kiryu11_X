@@ -216,7 +216,7 @@ html:root[data-theme] .order-history-filters :is(input, select):focus-visible {
 }
 .order-history-button:hover { background: #005bbf; }
 .order-history-button:disabled { background: var(--history-surface); color: var(--muted); cursor: default; }
-#orderHistoryCopy[data-copied] { background: #18753a; }
+.order-history-copy-button[data-copied] { background: #18753a; }
 .order-history-copy-check {
   display: none;
   width: 15px;
@@ -234,8 +234,8 @@ html:root[data-theme] .order-history-filters :is(input, select):focus-visible {
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
 }
-#orderHistoryCopy[data-copied] .order-history-copy-check { display: inline-flex; }
-#orderHistoryCopy[data-copied] .order-history-copy-check::before {
+.order-history-copy-button[data-copied] .order-history-copy-check { display: inline-flex; }
+.order-history-copy-button[data-copied] .order-history-copy-check::before {
   animation: order-history-copy-check .32s ease-out both;
 }
 @keyframes order-history-copy-check {
@@ -278,7 +278,18 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
 .order-history-record-info { display: grid; flex: 1; min-width: 0; gap: 4px; }
 .order-history-record-title { overflow-wrap: anywhere; }
 .order-history-record-meta { color: var(--muted); font-size: 12px; font-weight: 500; }
-.order-history-record-key { display: grid; gap: 2px; min-width: 0; padding-top: 2px; }
+.order-history-record-key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.order-history-record-key > .order-history-record-meta,
+.order-history-record-copy-status { grid-column: 1 / -1; }
+.order-history-record-copy-status { margin: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+.order-history-record-copy-status:empty { display: none; }
 .order-history-record-code {
   display: block;
   min-width: 0;
@@ -304,6 +315,8 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
   .order-history-code-box { align-items: stretch; flex-direction: column; border-radius: var(--history-panel-radius); padding: 16px; }
   .order-history-record { flex-direction: column; gap: 6px; }
   .order-history-record-info { width: 100%; }
+  .order-history-record-key { grid-template-columns: 1fr; }
+  .order-history-record-key .order-history-copy-button { justify-self: start; }
   .order-history-download-row { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 10px; padding: 8px; }
   .order-history-download-title { font-size: 14px; }
   .order-history-download-meta { font-size: 12px; }
@@ -317,5 +330,5 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
 }
 @media (prefers-reduced-motion: reduce) {
   .order-history-download-row { transition: none; }
-  #orderHistoryCopy[data-copied] .order-history-copy-check::before { animation: none; }
+  .order-history-copy-button[data-copied] .order-history-copy-check::before { animation: none; }
 }

@@ -181,6 +181,7 @@ function routeTests() {
   assert.match(home, /id="orderHistoryClose" type="button" aria-label="閉じる" title="閉じる">×<\/button>/);
   assert.match(home, /id="orderHistoryManagementHeading" data-history-label="management">ダウンロードコンテンツ管理/);
   assert.match(home, /class="order-history-copy-check" aria-hidden="true"/);
+  assert.match(home, /class="order-history-button order-history-copy-button" id="orderHistoryCopy"/);
   assert.match(home, /id="orderHistoryCopyLabel" data-history-label="copy" aria-live="polite"/);
   assert.match(home, /class="order-history-key" id="orderHistoryKey"/);
   assert.match(home, /class="order-history-events" id="orderHistoryEvents"/);
@@ -396,6 +397,23 @@ async function popupTests() {
   const addonCodeElement=redeemInfo.children[2].children[1];
   assert.equal(addonCodeElement.textContent,'ADON-REDE-0001');
   assert.ok(addonCodeElement.scrollWidth<=addonCodeElement.clientWidth);
+  const addonButton=redeemInfo.children[2].children[2];
+  const addonLabel=addonButton.children[1];
+  assert.equal(addonButton.className,'order-history-button order-history-copy-button');
+  assert.equal(addonButton.children[0].className,'order-history-copy-check');
+  assert.equal(addonLabel.textContent,'コピー');
+  await addonButton.handlers.click();
+  assert.equal(copied.at(-1),redeemedAddon.code);
+  assert.equal(addonLabel.textContent,'コピーしました');
+  assert.equal(addonButton.attributes['data-copied'],'true');
+  assert.equal(copyButton.attributes['data-copied'],undefined);
+  assert.equal(timers.size,1);
+  [...timers.values()][0]();
+  assert.equal(addonLabel.textContent,'コピー');
+  assert.equal(addonButton.attributes['data-copied'],undefined);
+  assert.equal(timers.size,0);
+  await addonButton.handlers.click();
+  assert.equal(addonButton.attributes['data-copied'],'true');
   assert.equal(activity[0].children[1].textContent,'2026年01月03日 00:00:00 GMT+09:00:00');
   assert.equal(purchaseInfo.children[0].textContent,'追加動画');
   assert.equal(purchaseInfo.children[1].textContent,'追加コンテンツ | ポイント購入');
@@ -423,6 +441,9 @@ async function popupTests() {
   assert.equal(addonRow.children[2].textContent,'開く');
   assert.ok(elements.get('download').scrolls>0);
   elements.get('orderHistoryClose').handlers.click();
+  assert.equal(addonLabel.textContent,'コピー');
+  assert.equal(addonButton.attributes['data-copied'],undefined);
+  assert.equal(timers.size,0);
   assert.equal(history.backCalls,1);
   assert.equal(location.pathname,'/index.html');
   assert.equal(location.hash,'#account');
@@ -513,7 +534,7 @@ async function popupTests() {
   assert.equal(copyLabel.textContent,'Copy');
   assert.equal(timers.size,0);
 
-  document.documentElement.lang='ja';
+  document.documentElement.lang='en';
   navigate('/order/history/'+redeemedAddon.code);
   events.popstate();
   await settleDetail({
@@ -522,8 +543,26 @@ async function popupTests() {
   });
   const directAddonRows=elements.get('orderHistoryRecords').children;
   assert.equal(directAddonRows.length,1,'The selected add-on must not duplicate its own event');
-  assert.equal(directAddonRows[0].children[0].children[2].children[1].textContent,redeemedAddon.code);
+  const directKey=directAddonRows[0].children[0].children[2];
+  assert.equal(directKey.children[1].textContent,redeemedAddon.code);
+  const directCopy=directKey.children[2];
+  const directLabel=directCopy.children[1];
+  assert.equal(directLabel.textContent,'Copy');
+  await directCopy.handlers.click();
+  assert.equal(copied.at(-1),redeemedAddon.code);
+  assert.equal(directLabel.textContent,'copyed');
+  assert.equal(directCopy.attributes['data-copied'],'true');
+  await copyButton.handlers.click();
+  assert.equal(copyLabel.textContent,'copyed');
+  assert.equal(timers.size,2,'Primary and add-on copy feedback operate independently');
+  [...timers.values()][0]();
+  assert.equal(directLabel.textContent,'Copy');
+  assert.equal(directCopy.attributes['data-copied'],undefined);
+  assert.equal(copyLabel.textContent,'copyed');
+  assert.equal(copyButton.attributes['data-copied'],'true');
   elements.get('orderHistoryClose').handlers.click();
+  assert.equal(timers.size,0);
+  assert.equal(copyLabel.textContent,'Copy');
 }
 
 (async () => {
