@@ -279,9 +279,9 @@ html:root[data-theme] .order-history-dialog :is(a, button):focus-visible { outli
 .order-history-record-title { overflow-wrap: anywhere; }
 .order-history-record-meta { color: var(--muted); font-size: 12px; font-weight: 500; }
 .order-history-addon-key-list { display: grid; gap: 16px; }
-.order-history-addon-key { min-width: 0; }
-.order-history-addon-key-title { margin: 0 0 8px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.order-history-addon-copy-status { margin: 10px 0 0; }
+.order-history-addon-key { display: grid; min-width: 0; gap: 8px; }
+.order-history-addon-key-title { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.order-history-addon-copy-status { margin: 0; }
 .order-history-addon-copy-status:empty { display: none; }
 .order-history-status { margin: 8px 0 20px; color: var(--muted); }
 @media (max-width: 768px) {

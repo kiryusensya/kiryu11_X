@@ -110,6 +110,7 @@ function addOnHistoryEntry(row, suffix) {
   const entry = accountHistoryEntry(row, suffix);
   const purchased = /^STORE-BUY-/i.test(entry.code);
   return {
+    contentId: row.codes?.contents?.id ?? null,
     title: entry.title,
     action: purchased ? 'purchase' : 'redeem',
     code: purchased ? null : entry.code,

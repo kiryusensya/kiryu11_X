@@ -55,7 +55,7 @@ async function apiTests() {
   assert.deepEqual(result.body.history, [{ date:ownDate }]);
   assert.equal(result.body.selectedIsAddon,false);
   const receiptDate = h.tables.histories.find(row=>row.code_id==='receipt').created_at;
-  const purchaseRecord = { title:'YouTube add-on', action:'purchase', code:null, date:receiptDate };
+  const purchaseRecord = { contentId:5, title:'YouTube add-on', action:'purchase', code:null, date:receiptDate };
   assert.deepEqual(result.body.addonHistory, [purchaseRecord]);
   assert.doesNotMatch(JSON.stringify(result.body), /Action_url|private|secret|other-user|STORE-BUY-/);
   result = await details(code, 'bob');
@@ -122,7 +122,7 @@ async function apiTests() {
   const redeemedDate = h.tables.histories.find(row=>row.code_id==='related-addon').created_at;
   h.own('bob-addon',h.ids.bob);
   h.own('unrelated-addon',h.ids.alice);
-  const redemptionRecord = { title:'Additional files', action:'redeem', code:addonCode, date:redeemedDate };
+  const redemptionRecord = { contentId:7, title:'Additional files', action:'redeem', code:addonCode, date:redeemedDate };
   result = await details(code);
   assert.equal(result.status,200);
   assert.equal(result.body.addonHistory.length,2);
@@ -307,14 +307,14 @@ async function popupTests() {
   const fetch = (url, options) => new Promise(resolve => {
     requests.push({body:JSON.parse(options.body),signal:options.signal,resolve:data => resolve({status:200,ok:true,json:async()=>data})});
   });
-  let purchasedOffer;
+  let purchasedOffer, returnFromPurchase, purchaseIsActive;
   let mobile=true;
   const window = {
     SiteTime:testTime,
     matchMedia:()=>({matches:mobile}),
     getComputedStyle:()=>({fontSize:'20px'}),
     addEventListener:(name, callback) => { events[name]=callback; },
-    openHistoryAddonPurchase:item => { purchasedOffer=item; }
+    openHistoryAddonPurchase:(item, resume, isActive) => { purchasedOffer=item; returnFromPurchase=resume; purchaseIsActive=isActive; }
   };
   const copied = [];
   const navigator = { clipboard:{writeText:async code => { copied.push(code); }} };
@@ -336,6 +336,16 @@ async function popupTests() {
   assert.equal(elements.get('orderHistoryStatus').textContent,'読み込み中...');
   assert.equal(requests[0].body.type,'get_order_history');
   const details={success:true,item,history:[{date:item.date}]};
+  const settleDetail=async (data, downloads={success:true,items:[]}) => {
+    const request=requests.at(-1);
+    assert.equal(request.body.type,'get_order_history');
+    request.resolve(data);
+    await new Promise(setImmediate);
+    const manager=requests.at(-1);
+    assert.equal(manager.body.type,'get_download_items');
+    manager.resolve(downloads);
+    await new Promise(setImmediate);
+  };
   requests[0].resolve(details);
   await new Promise(setImmediate);
   assert.equal(elements.get('orderHistoryDetail').hidden,false);
@@ -390,8 +400,8 @@ async function popupTests() {
   events.popstate();
   assert.equal(elements.get('orderHistoryHeading').textContent,'ダウンロード管理');
   assert.equal(elements.get('orderHistoryDialog').open,true);
-  const redeemedAddon={title:'追加資料',action:'redeem',code:'ADON-REDE-0001',date:'2026-01-02T15:00:00Z'};
-  const purchasedAddon={title:'追加動画',action:'purchase',code:null,date:'2026-01-01T15:00:00Z'};
+  const redeemedAddon={contentId:7,title:'追加資料',action:'redeem',code:'ADON-REDE-0001',date:'2026-01-02T15:00:00Z'};
+  const purchasedAddon={contentId:5,title:'追加動画',action:'purchase',code:null,date:'2026-01-01T15:00:00Z'};
   requests[2].resolve({...details,addonHistory:[purchasedAddon,redeemedAddon]});
   await new Promise(setImmediate);
   assert.equal(elements.get('orderHistoryRecords').children.length,0);
@@ -459,26 +469,47 @@ async function popupTests() {
   assert.equal(sizeLabel.textContent,'2 GB');
   assert.equal(elements.get('orderHistoryOffers').open,false,'Offers are separate from the owned downloads and collapsed');
   const buy=elements.get('orderHistoryOfferList').children[0].children[2];
+  const backCount=history.backCalls;
   buy.handlers.click();
   assert.equal(elements.get('orderHistoryDialog').open,false);
   assert.equal(purchasedOffer.code,6,'The existing additional-content purchase entry remains accessible');
+  assert.equal(location.pathname,'/order/history/'+code);
+  assert.equal(location.hash,'#download');
+  assert.equal(history.backCalls,backCount,'Suspending the popup does not navigate away');
+  assert.equal(purchaseIsActive(),true);
+  const requestsBeforeResume=requests.length;
+  events.pageshow({persisted:true});
+  assert.equal(requests.length,requestsBeforeResume,'A tab restoration does not cover the purchase confirmation');
   assert.equal(copyLabel.textContent,'Copy');
   assert.equal(copyButton.attributes['data-copied'],undefined);
   assert.equal(timers.size,0);
 
+  const mainItem={title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0',downloadSizeBytes:2000000000};
+  const offer={contentId:6,title:'Optional add-on',type:'Add-on',price:100,isAddon:true,isOwned:false};
+  // Returning from the purchase confirmation keeps the download view and its URL.
+  returnFromPurchase();
+  assert.equal(elements.get('orderHistoryDialog').open,true);
+  assert.equal(elements.get('orderHistoryHeading').textContent,'Download management');
+  await settleDetail(details,{success:true,items:[mainItem],offers:[offer]});
+  assert.equal(location.hash,'#download');
+  assert.equal(recordsSection.hidden,true);
+  elements.get('orderHistoryOfferList').children[0].children[2].handlers.click();
+  assert.equal(elements.get('orderHistoryDialog').open,false);
+  // Completion invokes the same resume callback, reloading the acquired content.
+  returnFromPurchase();
+  await settleDetail({...details,addonHistory:[purchasedAddon]},{
+    success:true,items:[mainItem,{title:'Optional add-on',downloadCode:6,isOwned:true,isAddon:true,mediaType:'external',url:'__MASKED_URL__:0'}],offers:[]
+  });
+  assert.equal(elements.get('orderHistoryDialog').open,true);
+  assert.equal(location.hash,'#download');
+  assert.equal(elements.get('orderHistoryDownloads').children.length,2);
+  assert.equal(elements.get('orderHistoryOffers').hidden,true);
+  elements.get('orderHistoryClose').handlers.click();
+  assert.equal(location.hash,'#account');
+
   // A purchase history never exposes its internal receipt as an activation code.
   const receipt='STORE-BUY-abcd-1234';
   const purchaseDetails={success:true,item:{...item,code:receipt},history:details.history,addonHistory:[redeemedAddon,purchasedAddon]};
-  const settleDetail=async (data) => {
-    const request=requests.at(-1);
-    assert.equal(request.body.type,'get_order_history');
-    request.resolve(data);
-    await new Promise(setImmediate);
-    const manager=requests.at(-1);
-    assert.equal(manager.body.type,'get_download_items');
-    manager.resolve({success:true,items:[]});
-    await new Promise(setImmediate);
-  };
   document.documentElement.lang='ja';
   navigate('/order/history/'+receipt);
   events.popstate();
@@ -521,16 +552,23 @@ async function popupTests() {
   navigate('/order/history/'+code);
   events.popstate();
   assert.equal(elements.get('orderHistoryHeading').textContent,'Order history');
-  await settleDetail({...details,addonHistory:[
-    redeemedAddon,purchasedAddon,{...redeemedAddon,date:'2026-01-01T14:00:00Z'}
-  ]});
+  const secondAddon={contentId:8,title:'別の追加資料',action:'redeem',code:'ADON-REDE-0002',date:'2025-12-30T15:00:00Z'};
+  const secondCode={...redeemedAddon,code:'ADON-REDE-0003',date:'2025-12-31T14:00:00Z'};
+  const multipleAddons={...details,addonHistory:[
+    redeemedAddon,purchasedAddon,{...redeemedAddon,date:'2026-01-01T14:00:00Z'},secondCode,secondAddon
+  ]};
+  await settleDetail(multipleAddons,{success:true,items:[mainItem],offers:[offer]});
   assert.equal(keySection.hidden,false);
   assert.equal(codeElement.textContent,code);
   assert.equal(recordsSection.hidden,false);
   assert.equal(addonSection.hidden,false);
   assert.ok(panel.children.indexOf(keySection)<panel.children.indexOf(addonSection));
   assert.ok(panel.children.indexOf(addonSection)<panel.children.indexOf(recordsSection));
-  assert.equal(addonKeyList.children.length,1,'Only distinct redeemed add-on codes are displayed');
+  assert.equal(addonKeyList.children.length,2,'Different add-on contents have their own code groups');
+  assert.equal(addonKeyList.children[0].children.length,5,'Two different codes share a single content-name heading');
+  assert.equal(addonKeyList.children[0].children[3].children[0].textContent,secondCode.code);
+  assert.equal(addonKeyList.children[1].children[0].textContent,secondAddon.title);
+  assert.equal(addonKeyList.children[1].children[1].children[0].textContent,secondAddon.code);
   const addonEntry=addonKeyList.children[0];
   const addonBox=addonEntry.children[1];
   const addonCodeElement=addonBox.children[0];
@@ -544,7 +582,7 @@ async function popupTests() {
   assert.equal(addonButton.children[0].className,'order-history-copy-check');
   assert.equal(addonLabel.textContent,'Copy');
   const activity=elements.get('orderHistoryRecords').children;
-  assert.equal(activity.length,4,'The history retains all transactions independently of the code boxes');
+  assert.equal(activity.length,6,'The history retains all transactions independently of the code boxes');
   assert.equal(activity[0].children[0].children[0].textContent,redeemedAddon.title);
   assert.equal(activity[0].children[0].children[1].textContent,'Additional content | Code redeemed');
   assert.equal(activity[0].children[0].children.length,2,'Codes are shown in the separate code section only');
@@ -565,9 +603,20 @@ async function popupTests() {
   assert.equal(addonLabel.textContent,'Copy');
   assert.equal(addonButton.attributes['data-copied'],undefined);
   assert.equal(copyLabel.textContent,'copyed');
-  elements.get('orderHistoryClose').handlers.click();
+  // Returning from a purchase launched from an ordinary history restores history mode.
+  elements.get('orderHistoryOfferList').children[0].children[2].handlers.click();
+  assert.equal(elements.get('orderHistoryDialog').open,false);
+  assert.equal(location.hash,'');
+  returnFromPurchase();
+  await settleDetail(multipleAddons,{success:true,items:[mainItem],offers:[offer]});
+  assert.equal(elements.get('orderHistoryDialog').open,true);
+  assert.equal(elements.get('orderHistoryHeading').textContent,'Order history');
+  assert.equal(location.hash,'');
+  assert.equal(recordsSection.hidden,false);
+  assert.equal(addonSection.hidden,false);
   assert.equal(copyLabel.textContent,'Copy');
   assert.equal(timers.size,0);
+  elements.get('orderHistoryClose').handlers.click();
 
   document.documentElement.lang='en';
   navigate('/order/history/'+redeemedAddon.code);
@@ -591,6 +640,110 @@ async function popupTests() {
   assert.equal(copyLabel.textContent,'Copy');
 }
 
+async function purchasePreviewTests() {
+  const main=fs.readFileSync(path.join(root,'js/main.js'),'utf8');
+  const part=(start,end)=>main.slice(main.indexOf(start),main.indexOf(end,main.indexOf(start)));
+  assert.match(main,/const ACTIVATION_RECHECK_MS = 16_000/);
+  assert.match(main,/document\.addEventListener\('visibilitychange', refreshPurchasePreviewBalance\)/);
+  assert.match(part('function showPurchasePreview(', 'async function buyItemWithPoints('), /startPurchaseBalanceChecks\(\{ requestId, userId, price:itemPrice, button:newBtn \}\)/);
+  assert.match(part('async function buyItemWithPoints(', 'function toggleDropdown('),/stopPurchaseBalanceChecks\(\);\s*pointPurchasePending = true/);
+  assert.match(part('function showPurchasePreview(', 'async function buyItemWithPoints('),/purchaseBackHistory = options\.backHistory \|\| null/);
+  assert.match(main,/setListener\(els\.btnSuccessClose, 'click', closeAuthModal\)/);
+
+  const connection={}, balance={dataset:{}}, button={disabled:true};
+  const document={hidden:false};
+  let active=true;
+  const els={
+    authModal:{classList:{contains:()=>active,remove:()=>{active=false;}}},
+    phasePreview:{classList:{contains:name=>name==='is-point-purchase-preview'},style:{display:'flex'}},
+    previewCode:{textContent:''},
+    modalCon:{classList:{remove(){}}},
+    phaseInput:{inert:false}
+  };
+  const requests=[],intervals=new Map(),timeouts=new Map();
+  let id=0,returned=0,opened;
+  const ctx=vm.createContext({
+    document,els,CURRENT_LANG:'ja',currentAuthRequestId:7,currentUser:{userId:'alice'},
+    pointPurchasePending:false,codeAuthPending:false,purchaseBalancePreview:null,purchaseBackProduct:null,purchaseBackHistory:null,
+    ACTIVATION_RECHECK_MS:16000,TRANSLATIONS:{ja:{error_points_title:'ポイント不足'}},
+    POINT_PURCHASE_TEXT:{ja:{balanceError:'残高確認エラー'}},
+    AbortController,AbortSignal,
+    gId:name=>name==='purchasePreviewConnection'?connection:balance,
+    setActivationStatus:(element,state)=>{element.status=state;},
+    safeFetch:(body,signal)=>new Promise(resolve=>requests.push({body,signal,resolve})),
+    setTimeout:(fn,ms)=>{timeouts.set(++id,{fn,ms});return id;},
+    clearTimeout:key=>timeouts.delete(key),
+    setInterval:(fn,ms)=>{intervals.set(++id,{fn,ms});return id;},
+    clearInterval:key=>intervals.delete(key),
+    stopCodePreviewChecks(){},resetActivationInput(){},
+    window:{},initialSessionReady:null,checkBan:()=>false,
+    showPurchasePreview:(item,price,options)=>{opened={item,price,options};}
+  });
+  vm.runInContext(part('async function fetchPurchaseBalance(', 'function showPurchasePreview('),ctx);
+  vm.runInContext(part('function hideAuthModal() {','function resetActivationInput()'),ctx);
+  vm.runInContext(part('window.openHistoryAddonPurchase =','function showMobileItemDetail('),ctx);
+  const flush=()=>new Promise(setImmediate);
+  const resolveBalance=async points=>{requests.at(-1).resolve({success:true,userId:'alice',points});await flush();};
+
+  ctx.startPurchaseBalanceChecks({requestId:7,userId:'alice',price:300,button});
+  assert.equal(requests.length,1,'The confirmation fetches its initial balance immediately');
+  assert.equal(requests[0].body.type,'get_account_details');
+  const interval=[...intervals.values()][0];
+  assert.equal(interval.ms,16000);
+  interval.fn();
+  assert.equal(requests.length,1,'An in-flight check is not duplicated');
+  await resolveBalance(600);
+  assert.equal(balance.textContent,'600 pt');
+  assert.equal(button.disabled,false);
+
+  interval.fn();
+  assert.equal(requests.length,2);
+  await resolveBalance(100);
+  assert.equal(balance.dataset.state,'insufficient');
+  assert.equal(balance.textContent,'ポイント不足(200pt)');
+  assert.equal(button.disabled,true);
+  document.hidden=true;
+  interval.fn();
+  assert.equal(requests.length,2,'Hidden tabs do not poll');
+  document.hidden=false;
+  ctx.refreshPurchasePreviewBalance();
+  assert.equal(requests.length,3,'Returning to the visible tab refreshes immediately');
+  await resolveBalance(400);
+  assert.equal(balance.textContent,'400 pt');
+  assert.equal(button.disabled,false);
+
+  interval.fn();
+  requests.at(-1).resolve({success:false});
+  await flush();
+  assert.equal(connection.status,'unavailable');
+  assert.equal(balance.textContent,'残高確認エラー');
+  assert.equal(button.disabled,true);
+  interval.fn();
+  await resolveBalance(900);
+  assert.equal(button.disabled,false,'A later successful check restores the purchase button');
+
+  interval.fn();
+  const stale=requests.at(-1);
+  ctx.purchaseBackHistory=()=>{returned++;};
+  ctx.hideAuthModal();
+  assert.equal(returned,1,'Closing the purchase modal resumes the original history or download popup');
+  assert.equal(stale.signal.aborted,true);
+  assert.equal(intervals.size,0);
+  stale.resolve({success:true,userId:'alice',points:1});
+  await flush();
+  assert.equal(balance.textContent,'900 pt','A cancelled check does not overwrite the preview after closing');
+  ctx.hideAuthModal();
+  assert.equal(returned,1,'The return callback is used once');
+
+  const back=()=>{returned++;};
+  await ctx.window.openHistoryAddonPurchase({code:6,price:100},back,()=>true);
+  assert.equal(opened.options.backHistory,back);
+  assert.equal(opened.price,100);
+  opened=null;
+  await ctx.window.openHistoryAddonPurchase({code:6,price:100},back,()=>false);
+  assert.equal(opened,null,'A purchase cannot open after navigating away from its origin');
+}
+
 (async () => {
   // The shared SiteTime browser module is also tested against Asia/Tokyo explicitly.
   const timingWindow = {};
@@ -600,5 +753,6 @@ async function popupTests() {
   routeTests();
   cardTests();
   await popupTests();
+  await purchasePreviewTests();
   console.log('PASS: history popup navigation, independent loading, and owned-only downloads.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
