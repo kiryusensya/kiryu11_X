@@ -134,7 +134,7 @@
 
   let detailController;
   let closing = false;
-  let afterClose = null;
+  let suspendedPurchase = null;
   const copyControls = new Map();
   let managementTimer;
   const serverNow = () => window.SiteTime.now?.() ?? Date.now();
@@ -242,6 +242,24 @@
       await Promise.all(pending.slice(start,start+3).map(resolve));
     }
   }
+  function purchaseAddonFromHistory(item) {
+    if (suspendedPurchase || typeof window.openHistoryAddonPurchase !== 'function') return;
+    const context = { route:location.pathname + location.hash };
+    suspendedPurchase = context;
+    clearManagementTimer();
+    detailController?.abort();
+    detailController = null;
+    resetCopy(words[language(document.documentElement.lang)]);
+    $('orderHistoryDialog').close();
+    const isActive = () => suspendedPurchase === context && location.pathname + location.hash === context.route;
+    const resume = () => {
+      if (suspendedPurchase !== context) return;
+      suspendedPurchase = null;
+      if (location.pathname + location.hash === context.route) syncRoute();
+    };
+    void window.openHistoryAddonPurchase(item, resume, isActive);
+  }
+
   function renderOffers(offers, lang) {
     const text = words[lang];
     const details = $('orderHistoryOffers');
@@ -256,9 +274,9 @@
       info.append(node('span', 'order-history-download-title', title), node('div', 'order-history-download-meta', text.addon));
       const buy = node('button', 'order-history-button', Number(offer.price).toLocaleString(lang) + ' pt');
       buy.type = 'button';
-      buy.addEventListener('click', () => closeHistory(() => window.openHistoryAddonPurchase({
+      buy.addEventListener('click', () => purchaseAddonFromHistory({
         ...offer, code:offer.contentId, message:offer.type, isAddon:true
-      })));
+      }));
       row.append(cover(offer,title), info, buy);
       list.append(row);
     }
@@ -354,12 +372,18 @@
     const section = $('orderHistoryAddonKeys');
     const records = location.hash !== '#download' && Array.isArray(data.addonHistory) ? data.addonHistory : [];
     const seen = new Set([data.item.code]);
-    const entries = [];
+    const groups = new Map();
     for (const record of records) {
       if (record.action === 'purchase' || !record.code || isPurchaseCode(record.code) || seen.has(record.code)) continue;
       seen.add(record.code);
-      const entry = node('div', 'order-history-addon-key');
-      const title = node('h4', 'order-history-addon-key-title', record.title || text.addon);
+      const name = record.title || text.addon;
+      const groupKey = record.contentId == null ? 'title:' + name : 'id:' + record.contentId;
+      let entry = groups.get(groupKey);
+      if (!entry) {
+        entry = node('div', 'order-history-addon-key');
+        entry.append(node('h4', 'order-history-addon-key-title', name));
+        groups.set(groupKey, entry);
+      }
       const box = node('div', 'order-history-code-box');
       const code = node('code', 'order-history-addon-code', record.code);
       const button = node('button', 'order-history-button order-history-copy-button');
@@ -372,12 +396,11 @@
       const feedback = node('p', 'order-history-meta order-history-addon-copy-status');
       feedback.setAttribute('role', 'status');
       box.append(code, button);
-      entry.append(title, box, feedback);
+      entry.append(box, feedback);
       bindCopyButton(button, code, label, feedback);
-      entries.push(entry);
     }
-    list.replaceChildren(...entries);
-    section.hidden = !entries.length;
+    list.replaceChildren(...groups.values());
+    section.hidden = !groups.size;
   }
 
   function renderRecords(data, text, lang) {
@@ -522,15 +545,16 @@
     closing = false;
     const dialog = $('orderHistoryDialog');
     if (!dialog) return;
+    if (suspendedPurchase) {
+      if (location.pathname + location.hash === suspendedPurchase.route) return;
+      suspendedPurchase = null;
+    }
     if (!isHistoryRoute()) {
       clearManagementTimer();
       detailController?.abort();
       detailController = null;
       resetCopy(words[language(document.documentElement.lang)]);
       if (dialog.open) dialog.close();
-      const callback = afterClose;
-      afterClose = null;
-      callback?.();
       return;
     }
     const lang = language(document.documentElement.lang);
@@ -543,10 +567,9 @@
     dialog.scrollTop = 0;
     void loadDetail(lang);
   }
-  function closeHistory(callback) {
+  function closeHistory() {
     if (closing) return;
     closing = true;
-    afterClose = typeof callback === 'function' ? callback : null;
     if (history.state?.orderHistoryPopup) {
       history.back();
     } else {
