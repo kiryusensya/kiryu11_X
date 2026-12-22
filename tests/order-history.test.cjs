@@ -212,7 +212,7 @@ function cardTests() {
 
 async function popupTests() {
   const ids = ['accountHistory','accountHistoryEmpty','accountHistoryFilters','historySearch','historyFrom','historyTo','historySort','historyCount',
-    'orderHistoryDialog','orderHistoryStatus','orderHistoryRetry','orderHistoryDetail','orderHistoryClose','orderHistoryManagementRetry',
+    'orderHistoryDialog','orderHistoryHeading','orderHistoryStatus','orderHistoryRetry','orderHistoryDetail','orderHistoryClose','orderHistoryManagementRetry',
     'orderHistoryCopy','orderHistoryCopyLabel','orderHistoryCopyStatus','orderHistoryCover','orderHistoryTitle','orderHistoryKind','orderHistoryCode','orderHistoryRecords',
     'orderHistoryKey','orderHistoryEvents','orderHistoryRecordsHeading',
     'orderHistoryManagementStatus','orderHistoryDownloads','download','orderHistoryOffers','orderHistoryOfferList'];
@@ -270,6 +270,7 @@ async function popupTests() {
   assert.equal(prevented,true);
   assert.equal(location.pathname,'/order/history/'+code);
   assert.equal(elements.get('orderHistoryDialog').open,true);
+  assert.equal(elements.get('orderHistoryHeading').textContent,'利用履歴の詳細');
   assert.equal(elements.get('orderHistoryStatus').textContent,'読み込み中...');
   assert.equal(requests[0].body.type,'get_order_history');
   const details={success:true,item,history:[{date:item.date}]};
@@ -323,6 +324,7 @@ async function popupTests() {
   // A bookmarked route opens the same dialog and closes back to the account without leaving the site.
   navigate('/order/history/'+code+'#download');
   events.popstate();
+  assert.equal(elements.get('orderHistoryHeading').textContent,'ダウンロード管理');
   assert.equal(elements.get('orderHistoryDialog').open,true);
   requests[2].resolve(details);
   await new Promise(setImmediate);
@@ -360,6 +362,7 @@ async function popupTests() {
   assert.equal(location.pathname,'/order/history/'+code);
   assert.equal(location.hash,'#download');
   assert.equal(history.state.accountView,false);
+  assert.equal(elements.get('orderHistoryHeading').textContent,'Download management');
   requests[4].resolve(details);
   await new Promise(setImmediate);
   requests[5].resolve({success:true,items:[{title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0'}],offers:[{contentId:6,title:'Optional add-on',type:'Add-on',price:100,isAddon:true,isOwned:false}]});
@@ -405,6 +408,7 @@ async function popupTests() {
   document.documentElement.lang='ja';
   navigate('/order/history/'+receipt);
   events.popstate();
+  assert.equal(elements.get('orderHistoryHeading').textContent,'利用履歴の詳細');
   await settleDetail(purchaseDetails);
   assert.equal(keySection.hidden,true);
   assert.equal(codeElement.textContent,'');
@@ -413,6 +417,7 @@ async function popupTests() {
   assert.ok(panel.children.indexOf(recordsSection)<panel.children.indexOf(managementSection));
   elements.get('orderHistoryClose').handlers.click();
   assert.equal(window.KiryuOrderHistory.openDownload(receipt),true);
+  assert.equal(elements.get('orderHistoryHeading').textContent,'ダウンロード管理');
   await settleDetail(purchaseDetails);
   assert.equal(keySection.hidden,true);
   assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'購入履歴');
@@ -422,6 +427,7 @@ async function popupTests() {
   document.documentElement.lang='en';
   navigate('/order/history/'+code);
   events.popstate();
+  assert.equal(elements.get('orderHistoryHeading').textContent,'Order history');
   await settleDetail(details);
   assert.equal(keySection.hidden,false);
   assert.equal(codeElement.textContent,code);
