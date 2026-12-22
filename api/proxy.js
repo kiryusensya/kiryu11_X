@@ -106,6 +106,17 @@ function accountHistoryEntry(row, suffix) {
   };
 }
 
+function addOnHistoryEntry(row, suffix) {
+  const entry = accountHistoryEntry(row, suffix);
+  const purchased = /^STORE-BUY-/i.test(entry.code);
+  return {
+    title: entry.title,
+    action: purchased ? 'purchase' : 'redeem',
+    code: purchased ? null : entry.code,
+    date: entry.date
+  };
+}
+
 function parseCookies(header = '') {
   const result = {};
   for (const part of String(header).split(';')) {
@@ -1052,11 +1063,27 @@ async function handler(req, res) {
         .order('created_at', { ascending: false });
       if (historyError) return fail(res, 500, 'History fetch failed');
       if (!rows?.length) return fail(res, 404, 'History not found');
-      const item = accountHistoryEntry(rows[0], languageSuffix(params.lang));
+      const suffix = languageSuffix(params.lang);
+      const item = accountHistoryEntry(rows[0], suffix);
+      const selectedContent = rows[0].codes?.contents;
+      const selectedIsAddon = selectedContent?.parent_content_id != null;
+      let addonRows = selectedIsAddon ? rows : [];
+      if (!selectedIsAddon && selectedContent?.id != null) {
+        // Use the same parent/edition relationships as the download manager.
+        const children = await addons.children([selectedContent.id]);
+        const relatedIds = new Set(children.filter(child => addons.related(child, selectedContent)).map(child => String(child.id)));
+        if (relatedIds.size) {
+          const ownRows = await addons.ownership(authUserId);
+          addonRows = ownRows.filter(row => relatedIds.has(String(row.codes?.contents?.id)));
+        }
+      }
       return json(res, 200, {
         success: true,
         item,
-        history: rows.map(row => ({ date: row.created_at }))
+        history: rows.map(row => ({ date: row.created_at })),
+        selectedIsAddon,
+        addonHistory: addonRows.map(row => addOnHistoryEntry(row, suffix))
+          .sort((a,b) => Date.parse(b.date) - Date.parse(a.date))
       });
     }
 
