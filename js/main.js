@@ -1318,6 +1318,7 @@ function setupEventListeners() {
       if (!els.confirm.disabled && !checkBan()) void performAuth(els.code.value);
   });
   document.addEventListener('visibilitychange', refreshCodePreview);
+  document.addEventListener('visibilitychange', refreshPurchasePreviewBalance);
   if(els.code) {
       setupActivationKeyboardLayout();
       mobileActivationLayout.addEventListener('change', () => {
@@ -1507,6 +1508,8 @@ function showPurchaseError(userPts, price) {
 }
 
 let purchaseBackProduct = null;
+let purchaseBackHistory = null;
+let purchaseBalancePreview = null;
 function activationModalHeading() {
     const title = TRANSLATIONS[CURRENT_LANG].modal_placeholder;
     return mobileActivationLayout.matches ? title : `kiryu11 ${title}`;
@@ -1534,11 +1537,67 @@ function setSuccessHeading(key) {
     }
 }
 
-async function fetchPurchaseBalance(userId) {
-    const account = await safeFetch({ type: 'get_account_details', lang: CURRENT_LANG, _t: Date.now() }, AbortSignal.timeout?.(8000));
+async function fetchPurchaseBalance(userId, signal = AbortSignal.timeout?.(8000)) {
+    const account = await safeFetch({ type: 'get_account_details', lang: CURRENT_LANG, _t: Date.now() }, signal);
     const points = Number(account?.points);
     return account?.success && String(account.userId) === String(userId) && account.points != null &&
         String(account.points).trim() !== '' && Number.isSafeInteger(points) && points >= 0 ? points : null;
+}
+
+function stopPurchaseBalanceChecks() {
+    const preview = purchaseBalancePreview;
+    purchaseBalancePreview = null;
+    if (!preview) return;
+    clearInterval(preview.timer);
+    preview.controller?.abort();
+}
+
+function purchasePreviewIsCurrent(preview) {
+    return purchaseBalancePreview === preview && currentAuthRequestId === preview.requestId &&
+        currentUser?.userId === preview.userId && !pointPurchasePending && !codeAuthPending &&
+        els.authModal.classList.contains('active') &&
+        els.phasePreview.classList.contains('is-point-purchase-preview') &&
+        els.phasePreview.style.display !== 'none';
+}
+
+async function refreshPurchasePreviewBalance() {
+    const preview = purchaseBalancePreview;
+    if (!preview || document.hidden || preview.controller || !purchasePreviewIsCurrent(preview)) return;
+    const controller = new AbortController();
+    preview.controller = controller;
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const connection = gId('purchasePreviewConnection');
+    const balance = gId('purchasePreviewBalance');
+    setActivationStatus(connection, 'checking');
+    preview.button.disabled = true;
+    try {
+        const points = await fetchPurchaseBalance(preview.userId, controller.signal);
+        if (!purchasePreviewIsCurrent(preview)) return;
+        if (points === null) {
+            setActivationStatus(connection, 'unavailable');
+            delete balance.dataset.state;
+            balance.textContent = (POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja).balanceError;
+            return;
+        }
+        setActivationStatus(connection, 'connected');
+        const shortfall = preview.price - points;
+        balance.dataset.state = shortfall > 0 ? 'insufficient' : 'available';
+        balance.textContent = shortfall > 0
+            ? `${TRANSLATIONS[CURRENT_LANG].error_points_title}(${shortfall.toLocaleString(CURRENT_LANG)}pt)`
+            : `${points.toLocaleString(CURRENT_LANG)} pt`;
+        preview.button.disabled = !(Number.isSafeInteger(preview.price) && preview.price >= 0 && points >= preview.price);
+    } finally {
+        clearTimeout(timeout);
+        if (preview.controller === controller) preview.controller = null;
+    }
+}
+
+function startPurchaseBalanceChecks({requestId, userId, price, button}) {
+    stopPurchaseBalanceChecks();
+    const preview = { requestId, userId, price, button, controller:null };
+    purchaseBalancePreview = preview;
+    preview.timer = setInterval(refreshPurchasePreviewBalance, ACTIVATION_RECHECK_MS);
+    void refreshPurchasePreviewBalance();
 }
 
 function showPurchasePreview(item, price, options = {}) {
@@ -1550,8 +1609,10 @@ function showPurchasePreview(item, price, options = {}) {
     const itemPrice = Number(String(price).replace(/[,\s]/g, ''));
     const processingText = POINT_PURCHASE_TEXT[CURRENT_LANG] || POINT_PURCHASE_TEXT.ja;
     stopCodePreviewChecks();
+    stopPurchaseBalanceChecks();
     currentContentData = { ...item };
     purchaseBackProduct = options.backProduct || null;
+    purchaseBackHistory = options.backHistory || null;
     els.btnPreviewClose.removeAttribute('data-translate');
     els.btnPreviewClose.textContent = window.KiryuEditionStore?.copy().back || '戻る';
     currentAuthTime = getFormattedCurrentTime(CURRENT_LANG);
@@ -1607,25 +1668,12 @@ function showPurchasePreview(item, price, options = {}) {
     els.previewTitle.setAttribute('tabindex','-1');
     els.previewTitle.focus({preventScroll:true});
     setTimeout(() => els.phasePreview.style.opacity = '1', 50);
-    void fetchPurchaseBalance(userId).then(points => {
-        if (currentAuthRequestId !== requestId || currentUser?.userId !== userId || !els.authModal.classList.contains('active')) return;
-        if (points === null) {
-            setActivationStatus(connection, 'unavailable');
-            balance.textContent = processingText.balanceError;
-            return;
-        }
-        setActivationStatus(connection, 'connected');
-        const shortfall = itemPrice - points;
-        balance.dataset.state = shortfall > 0 ? 'insufficient' : 'available';
-        balance.textContent = shortfall > 0
-            ? `${t.error_points_title}(${shortfall.toLocaleString(CURRENT_LANG)}pt)`
-            : `${points.toLocaleString(CURRENT_LANG)} pt`;
-        newBtn.disabled = !(Number.isSafeInteger(itemPrice) && itemPrice >= 0 && points >= itemPrice);
-    });
+    startPurchaseBalanceChecks({ requestId, userId, price:itemPrice, button:newBtn });
 }
   
 async function buyItemWithPoints(contentId, price) {
     if (pointPurchasePending || codeAuthPending || !currentUser) return;
+    stopPurchaseBalanceChecks();
     pointPurchasePending = true;
     els.closeAuth.disabled = true;
     els.btnPreviewClose.disabled = true;
@@ -1746,6 +1794,13 @@ async function buyItemWithPoints(contentId, price) {
                     const parent=currentContentData.parentContentId?currentUser.history.find(row=>String(row.contentId)===String(currentContentData.parentContentId)):null;
                     updateHeroView(parent||currentUser.history[0], true); 
                 }
+            }
+            if (purchaseBackHistory) {
+                if (modalDownloadTimer) clearInterval(modalDownloadTimer);
+                modalDownloadTimer = null;
+                els.btnSuccessDownload.style.display = 'none';
+                els.btnSuccessClose.style.flex = 'none';
+                els.btnSuccessClose.style.width = '100%';
             }
             els.phaseSuccess.classList.add('is-purchase-success');
             refreshContentIcons();
@@ -2097,6 +2152,9 @@ function closeAuthModal() {
 
 function hideAuthModal() {
   stopCodePreviewChecks();
+  stopPurchaseBalanceChecks();
+  const backHistory = purchaseBackHistory;
+  purchaseBackHistory = null;
   purchaseBackProduct = null;
   els.previewCode.textContent = '';
   els.authModal.classList.remove('active');
@@ -2107,6 +2165,7 @@ function hideAuthModal() {
     els.modalCon.classList.remove('is-wide', 'is-input-wide', 'is-auth-loading');
     els.phaseInput.inert = false;
   }, 500);
+  backHistory?.();
 }
 
 function resetActivationInput() {
@@ -2118,8 +2177,10 @@ function resetActivationInput() {
 function resetAuthModal(){
   if (pointPurchasePending || codeAuthPending) return;
   stopCodePreviewChecks();
+  stopPurchaseBalanceChecks();
   currentAuthRequestId++;
   purchaseBackProduct = null;
+  purchaseBackHistory = null;
   els.btnPreviewClose.setAttribute('data-translate','btn_close');
   els.btnPreviewClose.textContent = TRANSLATIONS[CURRENT_LANG].btn_close;
   els.phaseInput.style.display = 'flex'; els.phaseInput.style.opacity = '1';
@@ -2233,10 +2294,14 @@ function openOwnedDownload(item) {
     }
 }
 
-window.openHistoryAddonPurchase = async item => {
+window.openHistoryAddonPurchase = async (item, backHistory, isActive = () => true) => {
     if (initialSessionReady) await initialSessionReady;
-    if (!currentUser || checkBan()) return;
-    showPurchasePreview(item, item.price);
+    if (!isActive()) return;
+    if (!currentUser || checkBan() || pointPurchasePending || codeAuthPending) {
+        backHistory?.();
+        return;
+    }
+    showPurchasePreview(item, item.price, { backHistory });
 };
 
 function showMobileItemDetail(item, isNewRedeem = false, { codeRedeemed = false } = {}) {
@@ -2625,7 +2690,9 @@ async function refreshCodePreview() {
 
 function showCodeContentPreview(data, code) {
     stopCodePreviewChecks();
+    stopPurchaseBalanceChecks();
     purchaseBackProduct = null;
+    purchaseBackHistory = null;
     const t = TRANSLATIONS[CURRENT_LANG];
     els.btnPreviewClose.setAttribute('data-translate','btn_close');
     els.btnPreviewClose.textContent = t.btn_close;
