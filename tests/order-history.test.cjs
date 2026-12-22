@@ -53,12 +53,19 @@ async function apiTests() {
   assert.equal(result.status, 200);
   assert.deepEqual(result.body.item, mainCard);
   assert.deepEqual(result.body.history, [{ date:ownDate }]);
-  assert.doesNotMatch(JSON.stringify(result.body), /Action_url|private|secret|other-user/);
+  assert.equal(result.body.selectedIsAddon,false);
+  const receiptDate = h.tables.histories.find(row=>row.code_id==='receipt').created_at;
+  const purchaseRecord = { title:'YouTube add-on', action:'purchase', code:null, date:receiptDate };
+  assert.deepEqual(result.body.addonHistory, [purchaseRecord]);
+  assert.doesNotMatch(JSON.stringify(result.body), /Action_url|private|secret|other-user|STORE-BUY-/);
   result = await details(code, 'bob');
   assert.deepEqual(result.body.history, [{ date:otherDate }]);
+  assert.deepEqual(result.body.addonHistory, []);
   result = await details('STORE-BUY-a12b-345c');
   assert.equal(result.status, 200);
   assert.equal(result.body.item.title, 'YouTube add-on');
+  assert.equal(result.body.selectedIsAddon,true);
+  assert.deepEqual(result.body.addonHistory,[purchaseRecord]);
   for (const invalid of ['EDTN-EDTN-EDTN', 'UNKNOWN-CODE', 'MAIN/MAIN', 'AAAA-BBBB-CCCC']) {
     result = await details(invalid);
     assert.equal(result.status, 404);
@@ -97,12 +104,50 @@ async function apiTests() {
   assert.equal((await manager(1)).status, 403, 'A content ID alone does not establish history ownership');
   assert.equal((await manager(code, null)).status, 401);
 
+  // A redeemed add-on attached to another edition of the same main content is related.
+  const addonCode='REDE-ADON-0001';
+  h.tables.contents.push(
+    {id:7,parent_content_id:2,'show/ hide':'show','価格':100,'タイトル(jp)':'追加資料','タイトル(en)':'Additional files',Action_url:'https://files.example.com/addon.zip'},
+    {id:8,parent_content_id:1,'show/ hide':'show','タイトル(en)':'Bob private add-on',Action_url:'https://files.example.com/bob.zip'},
+    {id:20,parent_content_id:null,'重複':'UNRELATED','タイトル(en)':'Unrelated root'},
+    {id:21,parent_content_id:20,'タイトル(en)':'Unrelated add-on'}
+  );
+  h.tables.codes.push(
+    {id:'related-addon',content_id:7,'アクティベーションコード':addonCode,'有効/無効':true,'USED?':false,Types:'ONCE'},
+    {id:'bob-addon',content_id:8,'アクティベーションコード':'BOBS-ADON-0001'},
+    {id:'unrelated-addon',content_id:21,'アクティベーションコード':'OTHR-ADON-0001'}
+  );
+  const redeemed = await h.request({type:'redeem',code:addonCode,lang:'en'});
+  assert.equal(redeemed.body.success,true);
+  const redeemedDate = h.tables.histories.find(row=>row.code_id==='related-addon').created_at;
+  h.own('bob-addon',h.ids.bob);
+  h.own('unrelated-addon',h.ids.alice);
+  const redemptionRecord = { title:'Additional files', action:'redeem', code:addonCode, date:redeemedDate };
+  result = await details(code);
+  assert.equal(result.status,200);
+  assert.equal(result.body.addonHistory.length,2);
+  assert.ok(result.body.addonHistory.some(entry=>entry.title===redemptionRecord.title && entry.code===redemptionRecord.code && entry.action==='redeem' && entry.date===redeemedDate));
+  assert.ok(result.body.addonHistory.some(entry=>entry.title===purchaseRecord.title && entry.code===null && entry.action==='purchase'));
+  assert.doesNotMatch(JSON.stringify(result.body),/BOBS-ADON|OTHR-ADON|Bob private|Unrelated add-on/);
+  result = await details(addonCode);
+  assert.equal(result.body.selectedIsAddon,true);
+  assert.deepEqual(result.body.addonHistory,[redemptionRecord]);
+
+  const purchaseHarness = await createAddonHarness();
+  const purchase = await purchaseHarness.request({type:'purchase',contentId:5,lang:'en'});
+  assert.equal(purchase.body.success,true);
+  const purchasedHistory = await purchaseHarness.request({type:'get_order_history',code,lang:'en'});
+  assert.equal(purchasedHistory.body.addonHistory[0].action,'purchase');
+  assert.equal(purchasedHistory.body.addonHistory[0].code,null);
+
   const bundled = await createBundleHarness();
   bundled.tables.histories.length = 0;
   bundled.own('deluxe');
   const deluxe = await bundled.request({ type:'get_download_items', code:'DLUX-DLUX-DLUX', lang:'en', historyOnly:true });
   assert.equal(deluxe.status, 200);
   assert.ok(deluxe.body.items.some(item => item.isAddon && item.contentId === 5 && item.isOwned && item.url), 'Deluxe entitlement includes the bundled add-on');
+  const deluxeHistory = await bundled.request({type:'get_order_history',code:'DLUX-DLUX-DLUX',lang:'en'});
+  assert.deepEqual(deluxeHistory.body.addonHistory,[],'Bundled entitlement does not fabricate an independent redemption');
 
   h.tables.users.find(u => u.id === h.ids.alice).banned_until = '2099-01-01T00:00:00Z';
   result = await details(code);
@@ -151,11 +196,17 @@ function routeTests() {
   assert.match(home, /id="accountHistoryEmpty" role="status"/);
   const css = fs.readFileSync(path.join(root, 'css/order-history.css'), 'utf8');
   assert.match(css, /\.order-history-code-box code\s*\{[^}]*font-family: 'HarmonyOS Sans'/);
-  assert.match(css, /@media \(max-width: 768px\)\s*\{\s*\.order-history-code-box code\s*\{[^}]*white-space: nowrap/);
+  assert.match(css, /@media \(max-width: 768px\)\s*\{\s*\.order-history-code-box code, \.order-history-record-code\s*\{[^}]*white-space: nowrap/);
 }
 
 class Element {
-    constructor(tag) { this.tag = tag; this.children = []; this.value = ''; this.dataset = {}; this.handlers = {}; this.attributes = {}; this.style = {}; }
+    constructor(tag) {
+      this.tag = tag; this.children = []; this.value = ''; this.dataset = {}; this.handlers = {}; this.attributes = {}; this.style = {};
+      if(tag==='code'){
+        this.clientWidth=100;
+        Object.defineProperty(this,'scrollWidth',{get:()=>Math.max(this.clientWidth,Math.ceil((this.textContent||'').length*(parseFloat(this.style.fontSize)||20)*.62))});
+      }
+    }
     showModal() { this.open = true; }
     close() { this.open = false; }
     append(...children) { this.children.push(...children); }
@@ -171,7 +222,13 @@ class Element {
     removeAttribute(name) { delete this.attributes[name]; }
     scrollIntoView() { this.scrolls = (this.scrolls || 0) + 1; }
     addEventListener(name, fn) { this.handlers[name] = fn; }
-    querySelectorAll() { return []; }
+    querySelectorAll(selector) {
+      if(selector!=='.order-history-record-code') return [];
+      return this.children.flatMap(child=>[
+        ...(child.className==='order-history-record-code'?[child]:[]),
+        ...child.querySelectorAll(selector)
+      ]);
+    }
   }
 
 function cardTests() {
@@ -326,8 +383,24 @@ async function popupTests() {
   events.popstate();
   assert.equal(elements.get('orderHistoryHeading').textContent,'ダウンロード管理');
   assert.equal(elements.get('orderHistoryDialog').open,true);
-  requests[2].resolve(details);
+  const redeemedAddon={title:'追加資料',action:'redeem',code:'ADON-REDE-0001',date:'2026-01-02T15:00:00Z'};
+  const purchasedAddon={title:'追加動画',action:'purchase',code:null,date:'2026-01-01T15:00:00Z'};
+  requests[2].resolve({...details,addonHistory:[purchasedAddon,redeemedAddon]});
   await new Promise(setImmediate);
+  const activity=elements.get('orderHistoryRecords').children;
+  assert.equal(activity.length,3);
+  const redeemInfo=activity[0].children[0], purchaseInfo=activity[1].children[0];
+  assert.equal(redeemInfo.children[0].textContent,'追加資料');
+  assert.equal(redeemInfo.children[1].textContent,'追加コンテンツ | コード引き換え');
+  assert.equal(redeemInfo.children[2].children[0].textContent,'アクティベーションコード');
+  const addonCodeElement=redeemInfo.children[2].children[1];
+  assert.equal(addonCodeElement.textContent,'ADON-REDE-0001');
+  assert.ok(addonCodeElement.scrollWidth<=addonCodeElement.clientWidth);
+  assert.equal(activity[0].children[1].textContent,'2026年01月03日 00:00:00 GMT+09:00:00');
+  assert.equal(purchaseInfo.children[0].textContent,'追加動画');
+  assert.equal(purchaseInfo.children[1].textContent,'追加コンテンツ | ポイント購入');
+  assert.equal(purchaseInfo.children.length,2,'Purchased add-ons have no displayed internal receipt code');
+  assert.equal(activity[1].children[1].textContent,'2026年01月02日 00:00:00 GMT+09:00:00');
   assert.equal(keySection.hidden,true);
   assert.equal(codeElement.textContent,'');
   assert.equal(elements.get('orderHistoryRecordsHeading').textContent,'引き換え履歴');
@@ -439,6 +512,18 @@ async function popupTests() {
   elements.get('orderHistoryClose').handlers.click();
   assert.equal(copyLabel.textContent,'Copy');
   assert.equal(timers.size,0);
+
+  document.documentElement.lang='ja';
+  navigate('/order/history/'+redeemedAddon.code);
+  events.popstate();
+  await settleDetail({
+    success:true,item:{...item,code:redeemedAddon.code,title:redeemedAddon.title},
+    history:[{date:redeemedAddon.date}],selectedIsAddon:true,addonHistory:[redeemedAddon]
+  });
+  const directAddonRows=elements.get('orderHistoryRecords').children;
+  assert.equal(directAddonRows.length,1,'The selected add-on must not duplicate its own event');
+  assert.equal(directAddonRows[0].children[0].children[2].children[1].textContent,redeemedAddon.code);
+  elements.get('orderHistoryClose').handlers.click();
 }
 
 (async () => {

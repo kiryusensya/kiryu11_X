@@ -327,22 +327,60 @@
   }
 
   function fitActivationCode() {
-    const code = $('orderHistoryCode');
-    if ($('orderHistoryKey').hidden || !code.textContent) return;
-    code.style.fontSize = '';
-    if (!window.matchMedia?.('(max-width: 768px)')?.matches) return;
+    const codes = [...$('orderHistoryRecords').querySelectorAll('.order-history-record-code')];
+    const primary = $('orderHistoryCode');
+    if (!$('orderHistoryKey').hidden && primary.textContent) codes.unshift(primary);
+    const mobile = window.matchMedia?.('(max-width: 768px)')?.matches;
+    for (const code of codes) {
+      code.style.fontSize = '';
+      if (!mobile) continue;
 
-    const available = code.clientWidth;
-    if (!available || code.scrollWidth <= available) return;
-    const size = parseFloat(window.getComputedStyle(code).fontSize);
-    if (!Number.isFinite(size)) return;
-    // Leave a pixel of room for glyph rounding, including a late-loading font.
-    let fitted = size * Math.max(1, available - 1) / code.scrollWidth;
-    code.style.fontSize = `${fitted}px`;
-    if (code.scrollWidth > available) {
-      fitted *= Math.max(1, available - 1) / code.scrollWidth;
+      const available = code.clientWidth;
+      if (!available || code.scrollWidth <= available) continue;
+      const size = parseFloat(window.getComputedStyle(code).fontSize);
+      if (!Number.isFinite(size)) continue;
+      // Leave a pixel of room for glyph rounding, including a late-loading font.
+      let fitted = size * Math.max(1, available - 1) / code.scrollWidth;
       code.style.fontSize = `${fitted}px`;
+      if (code.scrollWidth > available) {
+        fitted *= Math.max(1, available - 1) / code.scrollWidth;
+        code.style.fontSize = `${fitted}px`;
+      }
     }
+  }
+
+  function renderRecords(data, text, lang) {
+    const addonHistory = Array.isArray(data.addonHistory) ? data.addonHistory : [];
+    const selected = data.selectedIsAddon && addonHistory.length ? [] : data.history;
+    const records = [
+      ...selected.map(record => ({ ...record, isAddon:false })),
+      ...addonHistory.map(record => ({ ...record, isAddon:true }))
+    ].sort((a,b) => (timestamp(b.date) || 0) - (timestamp(a.date) || 0));
+
+    $('orderHistoryRecords').replaceChildren(...records.map(record => {
+      const row = node('li', 'order-history-record');
+      if (record.isAddon) {
+        const info = node('div', 'order-history-record-info');
+        const action = record.action === 'purchase' ? text.purchased : text.redeemed;
+        info.append(
+          node('span', 'order-history-record-title', record.title || text.addon),
+          node('span', 'order-history-record-meta', text.addon + ' | ' + action)
+        );
+        if (record.action !== 'purchase' && record.code && !isPurchaseCode(record.code)) {
+          const key = node('div', 'order-history-record-key');
+          key.append(
+            node('span', 'order-history-record-meta', text.code),
+            node('code', 'order-history-record-code', record.code)
+          );
+          info.append(key);
+        }
+        row.append(info);
+      } else {
+        row.append(node('span', '', eventLabel(data.item.code, text)));
+      }
+      row.append(timeNode(record.date, lang));
+      return row;
+    }));
   }
 
   function resetCopy(text) {
@@ -402,11 +440,7 @@
       $('orderHistoryTitle').textContent = title;
       $('orderHistoryKind').textContent = eventLabel(item.code, text);
       setDetailLayout(item.code, text);
-      $('orderHistoryRecords').replaceChildren(...data.history.map(record => {
-        const row = node('li', 'order-history-record');
-        row.append(node('span', '', eventLabel(item.code, text)), timeNode(record.date, lang));
-        return row;
-      }));
+      renderRecords(data, text, lang);
       status.hidden = true;
       panel.hidden = false;
       fitActivationCode();
@@ -500,14 +534,19 @@
     });
     const code = $('orderHistoryCode');
     if (typeof window.ResizeObserver === 'function') {
-      let previousWidth = 0;
-      const observer = new window.ResizeObserver(() => {
-        if (code.clientWidth !== previousWidth) {
-          previousWidth = code.clientWidth;
-          fitActivationCode();
+      const widths = new WeakMap();
+      const observer = new window.ResizeObserver(entries => {
+        let changed = false;
+        for (const { target } of entries) {
+          if (target.clientWidth !== widths.get(target)) {
+            widths.set(target, target.clientWidth);
+            changed = true;
+          }
         }
+        if (changed) fitActivationCode();
       });
       observer.observe(code);
+      observer.observe($('orderHistoryRecords'));
     }
     window.addEventListener('resize', fitActivationCode);
     document.fonts?.addEventListener?.('loadingdone', fitActivationCode);
