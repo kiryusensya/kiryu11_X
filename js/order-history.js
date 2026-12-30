@@ -203,7 +203,12 @@
       info.append(subtitle);
       row.append(cover(item, title), info);
       if (href) {
-        const link = node('a', 'order-history-button', online ? text.open : text.download);
+        const label = online ? text.open : text.download;
+        const link = node('a', 'order-history-button order-history-file-action');
+        const icon = node('span', online ? 'order-history-open-icon' : 'order-history-download-icon', online ? '↗' : null);
+        icon.setAttribute('aria-hidden', 'true');
+        link.setAttribute('aria-label', label);
+        link.append(node('span', 'order-history-action-label', label), icon);
         link.href = href;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
