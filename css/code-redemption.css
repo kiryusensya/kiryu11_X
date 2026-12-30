@@ -423,7 +423,6 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   flex-direction: column;
   flex: 1;
   min-block-size: 0;
-  background: var(--activation-green);
   border-radius: 22px 22px 16px 16px;
   overflow: hidden;
 }
@@ -436,6 +435,7 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   box-sizing: border-box;
   block-size: var(--activation-code-height);
   padding-inline: 14px;
+  background: var(--activation-green);
   color: #000;
   font-size: 12px;
   line-height: 1.15;
@@ -457,20 +457,55 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   flex: 1;
   min-block-size: 0;
   padding: 12px 14px;
-  border-radius: 16px;
   background: var(--activation-panel-background);
   overflow: hidden;
   overflow-wrap: anywhere;
 }
 
-/* The green code header stays in place as the confirmation panel reveals downward. */
 @media (prefers-reduced-motion: no-preference) {
-  #phase-preview.is-code-preview .preview-details {
-    animation: code-preview-reveal .46s cubic-bezier(.22, .75, .28, 1) .08s both;
+  #phase-preview.is-code-preview .code-preview-code {
+    animation: code-preview-header .18s ease-out backwards;
   }
-  @keyframes code-preview-reveal {
-    from { clip-path: inset(0 0 100% 0 round 16px); opacity: 0; }
-    to { clip-path: inset(0 0 0 0 round 16px); opacity: 1; }
+
+  #phase-preview.is-code-preview .preview-details {
+    animation: code-preview-unfold .28s cubic-bezier(.22, .75, .28, 1) .12s backwards;
+  }
+
+  #phase-preview.is-code-preview #previewImage {
+    animation: code-preview-arrive .32s ease-out .12s backwards;
+  }
+
+  #phase-preview.is-code-preview #previewOwnedBox {
+    animation: code-preview-fade .14s ease-out .40s backwards;
+  }
+
+  #phase-preview.is-code-preview #previewActivationService .activation-help-row {
+    animation: code-preview-fade .14s ease-out .34s backwards;
+  }
+
+  #phase-preview.is-code-preview #previewActivationService .activation-help-row + .activation-help-row {
+    animation-delay: .39s;
+  }
+
+  #phase-preview.is-code-preview .modal-btn-row {
+    animation: code-preview-fade .13s ease-out .45s backwards;
+  }
+
+  @keyframes code-preview-header {
+    from { transform: translateY(6px); }
+  }
+
+  @keyframes code-preview-unfold {
+    from { clip-path: inset(0 0 100%); }
+    to { clip-path: inset(0); }
+  }
+
+  @keyframes code-preview-arrive {
+    from { opacity: 0; transform: translateY(10px); }
+  }
+
+  @keyframes code-preview-fade {
+    from { opacity: 0; }
   }
 }
 

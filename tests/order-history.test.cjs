@@ -200,8 +200,6 @@ function routeTests() {
   const css = fs.readFileSync(path.join(root, 'css/order-history.css'), 'utf8');
   assert.match(css, /#orderHistoryKind \{[^}]*white-space: nowrap/);
   assert.match(css, /@media \(max-width: 768px\)\s*\{\s*\.order-history-desktop-meta \{ display: none; \}/);
-  const redemptionCss = fs.readFileSync(path.join(root, 'css/code-redemption.css'), 'utf8');
-  assert.match(redemptionCss, /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*#phase-preview\.is-code-preview \.preview-details\s*\{\s*animation: code-preview-reveal/);
   assert.match(css, /\.order-history-code-box code\s*\{[^}]*font-family: 'HarmonyOS Sans'/);
   assert.match(css, /@media \(max-width: 768px\)\s*\{\s*\.order-history-desktop-meta[^}]*\}\s*\.order-history-code-box code\s*\{[^}]*white-space: nowrap/);
 }
