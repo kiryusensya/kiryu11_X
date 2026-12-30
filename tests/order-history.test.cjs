@@ -435,6 +435,10 @@ async function popupTests() {
   assert.ok(rows.every(row=>row.className==='order-history-download-row'));
   const mainRow = rows[0];
   assert.equal(mainRow.children[2].href,'/api/proxy?code=1&target=__MASKED_URL__%3A0&type=download');
+  assert.equal(mainRow.children[2].attributes['aria-label'],'ダウンロード');
+  assert.equal(mainRow.children[2].children[0].textContent,'ダウンロード');
+  assert.equal(mainRow.children[2].children[1].className,'order-history-download-icon');
+  assert.equal(mainRow.children[2].children[1].attributes['aria-hidden'],'true');
   const mainMeta=mainRow.children[1].children[1];
   assert.equal(mainMeta.children[0].textContent,'基本ファイル | ダウンロード容量: ');
   assert.equal(mainMeta.children[0].className,'order-history-desktop-meta');
@@ -442,7 +446,10 @@ async function popupTests() {
   const addonRow = rows[1];
   assert.equal(addonRow.children[1].children[1].textContent,'追加コンテンツ | ダウンロードする必要はありません');
   assert.ok(addonRow.children[1].children[1].classList.contains('order-history-desktop-meta'));
-  assert.equal(addonRow.children[2].textContent,'開く');
+  assert.equal(addonRow.children[2].attributes['aria-label'],'開く');
+  assert.equal(addonRow.children[2].children[0].textContent,'開く');
+  assert.equal(addonRow.children[2].children[1].textContent,'↗');
+  assert.equal(addonRow.children[2].children[1].attributes['aria-hidden'],'true');
   assert.ok(elements.get('download').scrolls>0);
   elements.get('orderHistoryClose').handlers.click();
   assert.equal(timers.size,0);
@@ -464,6 +471,7 @@ async function popupTests() {
   requests[5].resolve({success:true,items:[{title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0'}],offers:[{contentId:6,title:'Optional add-on',type:'Add-on',price:100,isAddon:true,isOwned:false}]});
   await new Promise(setImmediate);
   const sizeLabel = elements.get('orderHistoryDownloads').children[0].children[1].children[1].children[1];
+  assert.equal(elements.get('orderHistoryDownloads').children[0].children[2].attributes['aria-label'],'Download');
   assert.equal(sizeLabel.textContent,'Checking...');
   assert.equal(elements.get('orderHistoryClose').attributes['aria-label'],'Close');
   assert.equal(keySection.hidden,true);
