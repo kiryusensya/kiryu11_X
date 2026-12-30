@@ -463,6 +463,17 @@ html[data-theme="dark"] #modalContainer:has(> #phase-preview.is-code-preview[sty
   overflow-wrap: anywhere;
 }
 
+/* The green code header stays in place as the confirmation panel reveals downward. */
+@media (prefers-reduced-motion: no-preference) {
+  #phase-preview.is-code-preview .preview-details {
+    animation: code-preview-reveal .46s cubic-bezier(.22, .75, .28, 1) .08s both;
+  }
+  @keyframes code-preview-reveal {
+    from { clip-path: inset(0 0 100% 0 round 16px); opacity: 0; }
+    to { clip-path: inset(0 0 0 0 round 16px); opacity: 1; }
+  }
+}
+
 html[data-theme="dark"] #phase-preview.is-code-preview .preview-details {
   color-scheme: dark;
 }
