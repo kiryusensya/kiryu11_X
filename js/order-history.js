@@ -187,9 +187,10 @@
       const href = expired || locked ? null : downloadLink(item);
       const kind = item.isAddon ? text.addon : text.baseFile;
       if (online) {
+        subtitle.classList.add('order-history-desktop-meta');
         subtitle.textContent = kind + ' | ' + text.noInstall;
       } else {
-        subtitle.textContent = kind + ' | ' + text.capacity + ': ';
+        subtitle.append(node('span', 'order-history-desktop-meta', kind + ' | ' + text.capacity + ': '));
         const size = node('span', 'order-history-size');
         if (validSize(item.downloadSizeBytes)) size.textContent = formatSize(item.downloadSizeBytes, lang);
         else if (href) {
@@ -345,7 +346,7 @@
   }
 
   function fitActivationCode() {
-    const codes = [...$('orderHistoryAddonKeyList').querySelectorAll('.order-history-addon-code')];
+    const codes = [$('orderHistoryKind'), ...$('orderHistoryAddonKeyList').querySelectorAll('.order-history-addon-code')];
     const primary = $('orderHistoryCode');
     if (!$('orderHistoryKey').hidden && primary.textContent) codes.unshift(primary);
     const mobile = window.matchMedia?.('(max-width: 768px)')?.matches;
@@ -611,6 +612,7 @@
         if (changed) fitActivationCode();
       });
       observer.observe(code);
+      observer.observe($('orderHistoryKind'));
       observer.observe($('orderHistoryAddonKeyList'));
     }
     window.addEventListener('resize', fitActivationCode);
