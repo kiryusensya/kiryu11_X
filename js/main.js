@@ -505,6 +505,7 @@ const TRANSLATIONS={
   activation_usable: "アクティベーションコード使用可能",
   activation_invalid: "アクティベーションコード使用不可(無効)",
   activation_used: "アクティベーションコード使用不可(使用済み)",
+  activation_return_to_input: "入力欄に戻る(%s)",
   activation_owned_partial: "一部のコンテンツが所有済み",
   activation_owned_all: "すべてのコンテンツが所有済み",
   activation_owned_all_short: "所有済み(すべて)",
@@ -594,6 +595,7 @@ const TRANSLATIONS={
   activation_usable: "Activation Code available",
   activation_invalid: "Activation Code unavailable (invalid)",
   activation_used: "Activation Code unavailable (already used)",
+  activation_return_to_input: "Back to code entry (%s)",
   activation_owned_partial: "Some content already owned",
   activation_owned_all: "All content already owned",
   activation_owned_all_short: "Owned (all)",
@@ -683,6 +685,7 @@ const TRANSLATIONS={
   activation_usable: "激活码可用",
   activation_invalid: "激活码不可用（无效）",
   activation_used: "激活码不可用（已使用）",
+  activation_return_to_input: "返回输入框（%s）",
   activation_owned_partial: "已拥有部分内容",
   activation_owned_all: "已拥有全部内容",
   activation_owned_all_short: "已拥有（全部）",
@@ -772,6 +775,7 @@ const TRANSLATIONS={
   activation_usable: "啟用代碼可用",
   activation_invalid: "啟用代碼無法使用（無效）",
   activation_used: "啟用代碼無法使用（已使用）",
+  activation_return_to_input: "返回輸入欄（%s）",
   activation_owned_partial: "已擁有部分內容",
   activation_owned_all: "已擁有所有內容",
   activation_owned_all_short: "已擁有（全部）",
@@ -861,6 +865,7 @@ const TRANSLATIONS={
   activation_usable: "활성화 코드 사용 가능",
   activation_invalid: "활성화 코드 사용 불가(유효하지 않음)",
   activation_used: "활성화 코드 사용 불가(이미 사용됨)",
+  activation_return_to_input: "입력란으로 돌아가기 (%s)",
   activation_owned_partial: "일부 콘텐츠를 이미 보유함",
   activation_owned_all: "모든 콘텐츠를 이미 보유함",
   activation_owned_all_short: "보유 중(전체)",
@@ -950,6 +955,7 @@ const TRANSLATIONS={
   activation_usable: "Код активации доступен",
   activation_invalid: "Код активации недоступен (недействителен)",
   activation_used: "Код активации недоступен (уже использован)",
+  activation_return_to_input: "Вернуться к вводу (%s)",
   activation_owned_partial: "Часть контента уже приобретена",
   activation_owned_all: "Весь контент уже приобретён",
   activation_owned_all_short: "Приобретено (всё)",
@@ -2100,6 +2106,7 @@ function updateLanguage(lang, accountData){
   if (els.phasePreview.classList.contains('is-code-preview')) {
     const status = gId('previewActivationSession').dataset.state;
     if (status) setPreviewSessionStatus(status);
+    updateUsedCodeReturn();
   }
   const langMap = { ja: '日本語', en: 'English', zh: '简体中文', 'zh-TW': '繁體中文', ko: '한국어', ru: 'Русский' };
   if(els.currentLangLabel) els.currentLangLabel.textContent = langMap[lang] || 'Language';
@@ -2630,14 +2637,57 @@ function renderPreviewOwnedContents(alreadyOwned) {
 }
 
 const ACTIVATION_RECHECK_MS = 16_000;
+const USED_CODE_RETURN_MS = 10_000;
 let previewCheckTimer;
 let previewCheck;
+let usedCodeReturnDeadline = 0;
+let usedCodeReturnTimer;
 
 function stopCodePreviewChecks() {
     clearInterval(previewCheckTimer);
     const controller = previewCheck;
     previewCheck = null;
     controller?.abort();
+    if (usedCodeReturnDeadline) {
+        usedCodeReturnDeadline = 0;
+        clearInterval(usedCodeReturnTimer);
+        const button = els.btnPreviewRedeem;
+        button.dataset.translate = 'btn_continue';
+        button.textContent = TRANSLATIONS[CURRENT_LANG].btn_continue;
+        button.disabled = true;
+    }
+}
+
+function returnToCodeInput() {
+    if (!usedCodeReturnDeadline || codeAuthPending) return;
+    currentContentData = {};
+    els.previewCode.textContent = '';
+    els.modalCon.classList.add('is-input-wide');
+    resetAuthModal();
+    els.modalCon.scrollTop = 0;
+    els.code.focus({ preventScroll: true });
+    void checkActivationConnection();
+}
+
+function updateUsedCodeReturn() {
+    if (!usedCodeReturnDeadline) return;
+    const remaining = Math.ceil((usedCodeReturnDeadline - Date.now()) / 1000);
+    if (remaining <= 0) {
+        returnToCodeInput();
+        return;
+    }
+    const time = '00:00:' + String(remaining).padStart(2, '0');
+    els.btnPreviewRedeem.textContent = TRANSLATIONS[CURRENT_LANG].activation_return_to_input.replace('%s', time);
+}
+
+function startUsedCodeReturn() {
+    if (usedCodeReturnDeadline) return;
+    stopCodePreviewChecks();
+    usedCodeReturnDeadline = Date.now() + USED_CODE_RETURN_MS;
+    els.btnPreviewRedeem.removeAttribute('data-translate');
+    els.btnPreviewRedeem.disabled = false;
+    updateUsedCodeReturn();
+    usedCodeReturnTimer = setInterval(updateUsedCodeReturn, 1000);
 }
 
 function renderPreviewActivationState(data, unavailableStatus = 'invalid') {
@@ -2657,7 +2707,12 @@ function renderPreviewActivationState(data, unavailableStatus = 'invalid') {
 }
 
 async function refreshCodePreview() {
-    if (document.hidden || codeAuthPending || previewCheck || !els.authModal.classList.contains('active') ||
+    if (document.hidden) return;
+    if (usedCodeReturnDeadline) {
+        updateUsedCodeReturn();
+        return;
+    }
+    if (codeAuthPending || previewCheck || !els.authModal.classList.contains('active') ||
         !els.phasePreview.classList.contains('is-code-preview') || els.phasePreview.style.display === 'none') return;
 
     const controller = new AbortController();
@@ -2676,6 +2731,7 @@ async function refreshCodePreview() {
         } else if (['1012', '1013', '1014'].includes(errorCode)) {
             setActivationConnection('connected');
             renderPreviewActivationState({ canRedeem: false }, errorCode === '1013' ? 'used' : 'invalid');
+            if (errorCode === '1013') startUsedCodeReturn();
         } else {
             setActivationConnection('unavailable');
             setPreviewSessionStatus('unavailable');
@@ -2730,7 +2786,8 @@ function showCodeContentPreview(data, code) {
     newButton.textContent = t.btn_continue;
     newButton.addEventListener('click', event => {
         event.preventDefault();
-        performAuth(code, 'redeem');
+        if (usedCodeReturnDeadline) returnToCodeInput();
+        else void performAuth(code, 'redeem');
     });
     showCodeAuthPhase(els.phasePreview);
     els.previewWarningBox.scrollTop = 0;
@@ -2848,7 +2905,7 @@ async function performAuth(code, mode = 'check') {
         if (mode === 'redeem' && ['1012', '1013'].includes(errorCode)) {
             setActivationConnection('connected');
             renderPreviewActivationState({ canRedeem: false }, errorCode === '1013' ? 'used' : 'invalid');
-            previewCheckTimer = setInterval(refreshCodePreview, ACTIVATION_RECHECK_MS);
+            if (errorCode !== '1013') previewCheckTimer = setInterval(refreshCodePreview, ACTIVATION_RECHECK_MS);
         } else if (mode === 'check' || errorCode === '1014') {
             const inlineCode = ['1012', '1013', '1014'].includes(errorCode) ? errorCode : null;
             showCodeInputError(inlineCode, safeCode, data);
@@ -2937,6 +2994,7 @@ async function performAuth(code, mode = 'check') {
         if (els.phaseError.style.display !== 'none') els.btnErrorClose.focus();
         else if (els.phaseSuccess.style.display !== 'none') els.btnSuccessClose.focus();
         else if (els.phasePreview.style.display !== 'none') {
+            if (gId('previewActivationSession').dataset.state === 'used') startUsedCodeReturn();
             (els.btnPreviewRedeem.disabled ? els.btnPreviewClose : els.btnPreviewRedeem).focus();
         } else els.code.focus();
     }
