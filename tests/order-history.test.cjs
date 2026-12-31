@@ -663,6 +663,80 @@ async function popupTests() {
   assert.equal(copyLabel.textContent,'Copy');
 }
 
+async function usedCodeReturnTests() {
+  const main = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+  const part = (start,end) => main.slice(main.indexOf(start), main.indexOf(end,main.indexOf(start)));
+  const intervals = new Map();
+  const button = {
+    dataset:{translate:'btn_continue'}, disabled:false, textContent:'認証',
+    removeAttribute(name) { if (name === 'data-translate') delete this.dataset.translate; }
+  };
+  const code = { value:'AAAA-BBBB-CCCC-DDDD', focus() { this.focused = true; } };
+  const previewCode = { textContent:code.value };
+  const document = { hidden:false };
+  const modalCon = { scrollTop:80, classList:{ add(){} } };
+  const els = {
+    code, previewCode, modalCon, btnPreviewRedeem:button, previewLead:{},
+    authModal:{classList:{contains:()=>true}},
+    phasePreview:{style:{display:'flex'},classList:{contains:name=>name==='is-code-preview'}}
+  };
+  let now = 0, resets = 0, timerId = 0, status, requests = 0;
+  let response = { success:false, message:'Invalid code' };
+  const ctx = vm.createContext({
+    els, document, AbortController, CURRENT_LANG:'ja', Date:{now:()=>now},
+    TRANSLATIONS:{ja:{activation_return_to_input:'入力欄に戻る(%s)',btn_continue:'認証'}},
+    currentContentData:{}, codeAuthPending:false,
+    setInterval(fn, ms) { intervals.set(++timerId,{fn,ms}); return timerId; },
+    clearInterval:id=>intervals.delete(id), setTimeout(){}, clearTimeout(){},
+    async safeFetch() { requests++; return response; },
+    gId:()=>({}), setActivationConnection(){}, setPreviewSessionStatus(value){status=value;},
+    renderPreviewDetails(){}, renderPreviewOwnedContents(){},
+    checkActivationConnection(){}, clearCodeInputError(){}, updateActivationInputDetails(){},
+    resetAuthModal() { resets++; ctx.stopCodePreviewChecks(); ctx.resetActivationInput(); }
+  });
+  vm.runInContext(
+    part('function getCodeAuthErrorCode(', 'function showCodeAuthPhase(') +
+    part('function resetActivationInput(', 'function resetAuthModal(') +
+    part('const ACTIVATION_RECHECK_MS', 'function showCodeContentPreview('), ctx
+  );
+
+  await ctx.refreshCodePreview();
+  assert.equal(status,'invalid');
+  assert.equal(intervals.size,0,'Invalid codes stay on the confirmation view');
+  response = { success:false, message:'This code has already been used.' };
+  await ctx.refreshCodePreview();
+  assert.equal(status,'used');
+  assert.equal(button.textContent,'入力欄に戻る(00:00:10)');
+  assert.equal(button.disabled,false);
+  const timer = [...intervals.values()][0];
+  assert.equal(timer.ms,1000);
+  now = 1000;
+  timer.fn();
+  assert.equal(button.textContent,'入力欄に戻る(00:00:09)');
+  await ctx.refreshCodePreview();
+  assert.equal(requests,2,'The countdown takes over from polling');
+  now = 10_000;
+  await ctx.refreshCodePreview();
+  assert.equal(resets,1);
+  assert.equal(intervals.size,0);
+  assert.equal(code.value,'');
+  assert.equal(previewCode.textContent,'');
+  assert.equal(code.focused,true);
+  assert.equal(modalCon.scrollTop,0);
+
+  ctx.startUsedCodeReturn();
+  ctx.returnToCodeInput();
+  assert.equal(resets,2,'The countdown button can return immediately');
+  assert.equal(intervals.size,0);
+  ctx.startUsedCodeReturn();
+  ctx.stopCodePreviewChecks();
+  now += 10_000;
+  ctx.updateUsedCodeReturn();
+  assert.equal(resets,2,'Closing or replacing the preview cancels automatic return');
+  assert.equal(intervals.size,0);
+  assert.equal(button.dataset.translate,'btn_continue');
+}
+
 async function purchasePreviewTests() {
   const main=fs.readFileSync(path.join(root,'js/main.js'),'utf8');
   const part=(start,end)=>main.slice(main.indexOf(start),main.indexOf(end,main.indexOf(start)));
@@ -776,6 +850,7 @@ async function purchasePreviewTests() {
   routeTests();
   cardTests();
   await popupTests();
+  await usedCodeReturnTests();
   await purchasePreviewTests();
   console.log('PASS: history popup navigation, independent loading, and owned-only downloads.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
