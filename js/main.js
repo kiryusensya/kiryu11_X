@@ -464,6 +464,10 @@ function getFormattedCurrentTime(lang) {
     return formatLocalTime(getServerDate(), lang);
 }
 
+function formatCodeCompletionTime(time) {
+    return time.replace(/ GMT[+-]\d{2}:\d{2}$/, '$&:00');
+}
+
 function formatSavedTime(timeStr, lang) {
     if (!timeStr) return "";
     let d = new Date(timeStr);
@@ -2339,7 +2343,7 @@ function showMobileItemDetail(item, isNewRedeem = false, { codeRedeemed = false 
     els.successTitleUnderImg.textContent = item.message || item.title;
     
     if (isNewRedeem) {
-        els.successTime.textContent = currentAuthTime;
+        els.successTime.textContent = codeRedeemed ? formatCodeCompletionTime(currentAuthTime) : currentAuthTime;
     } else {
         let savedTime = item.authTime || item.date || "";
         els.successTime.textContent = formatSavedTime(savedTime, CURRENT_LANG);
@@ -2832,7 +2836,7 @@ function showCodeRedeemSuccess(data, code) {
         els.successMessageText.innerHTML = t.success_msg_box.replace(/\n/g, '<br>');
         if (currentUser?.history?.length) {const parent=data.isAddon?currentUser.history.find(row=>String(row.contentId)===String(data.parentContentId)||(data.parentGroupId&&row.groupId===data.parentGroupId)):null;updateHeroView(parent||currentUser.history[0], true);}
     }
-    els.successTime.textContent = currentAuthTime;
+    els.successTime.textContent = formatCodeCompletionTime(currentAuthTime);
     els.btnSuccessClose.style.flex = 'none';
     els.btnSuccessClose.style.width = '100%';
     els.btnSuccessDownload.style.display = 'none';
