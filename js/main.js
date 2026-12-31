@@ -2110,7 +2110,7 @@ function updateLanguage(lang, accountData){
   if (els.phasePreview.classList.contains('is-code-preview')) {
     const status = gId('previewActivationSession').dataset.state;
     if (status) setPreviewSessionStatus(status);
-    updateUsedCodeReturn();
+    updateCodeReturnCountdown();
   }
   const langMap = { ja: '日本語', en: 'English', zh: '简体中文', 'zh-TW': '繁體中文', ko: '한국어', ru: 'Русский' };
   if(els.currentLangLabel) els.currentLangLabel.textContent = langMap[lang] || 'Language';
@@ -2641,20 +2641,21 @@ function renderPreviewOwnedContents(alreadyOwned) {
 }
 
 const ACTIVATION_RECHECK_MS = 16_000;
-const USED_CODE_RETURN_MS = 10_000;
+const CODE_RETURN_DELAY_MS = 10_000;
+const CODE_RETURN_STATUSES = new Set(['used', 'owned_all', 'owned_partial']);
 let previewCheckTimer;
 let previewCheck;
-let usedCodeReturnDeadline = 0;
-let usedCodeReturnTimer;
+let codeReturnDeadline = 0;
+let codeReturnTimer;
 
 function stopCodePreviewChecks() {
     clearInterval(previewCheckTimer);
     const controller = previewCheck;
     previewCheck = null;
     controller?.abort();
-    if (usedCodeReturnDeadline) {
-        usedCodeReturnDeadline = 0;
-        clearInterval(usedCodeReturnTimer);
+    if (codeReturnDeadline) {
+        codeReturnDeadline = 0;
+        clearInterval(codeReturnTimer);
         const button = els.btnPreviewRedeem;
         button.dataset.translate = 'btn_continue';
         button.textContent = TRANSLATIONS[CURRENT_LANG].btn_continue;
@@ -2663,7 +2664,7 @@ function stopCodePreviewChecks() {
 }
 
 function returnToCodeInput() {
-    if (!usedCodeReturnDeadline || codeAuthPending) return;
+    if (!codeReturnDeadline || codeAuthPending) return;
     currentContentData = {};
     els.previewCode.textContent = '';
     els.modalCon.classList.add('is-input-wide');
@@ -2673,9 +2674,9 @@ function returnToCodeInput() {
     void checkActivationConnection();
 }
 
-function updateUsedCodeReturn() {
-    if (!usedCodeReturnDeadline) return;
-    const remaining = Math.ceil((usedCodeReturnDeadline - Date.now()) / 1000);
+function updateCodeReturnCountdown() {
+    if (!codeReturnDeadline) return;
+    const remaining = Math.ceil((codeReturnDeadline - Date.now()) / 1000);
     if (remaining <= 0) {
         returnToCodeInput();
         return;
@@ -2684,14 +2685,16 @@ function updateUsedCodeReturn() {
     els.btnPreviewRedeem.textContent = TRANSLATIONS[CURRENT_LANG].activation_return_to_input.replace('%s', time);
 }
 
-function startUsedCodeReturn() {
-    if (usedCodeReturnDeadline) return;
+function startCodeReturnCountdown(status) {
+    if (!CODE_RETURN_STATUSES.has(status)) return false;
+    if (codeReturnDeadline) return true;
     stopCodePreviewChecks();
-    usedCodeReturnDeadline = Date.now() + USED_CODE_RETURN_MS;
+    codeReturnDeadline = Date.now() + CODE_RETURN_DELAY_MS;
     els.btnPreviewRedeem.removeAttribute('data-translate');
     els.btnPreviewRedeem.disabled = false;
-    updateUsedCodeReturn();
-    usedCodeReturnTimer = setInterval(updateUsedCodeReturn, 1000);
+    updateCodeReturnCountdown();
+    codeReturnTimer = setInterval(updateCodeReturnCountdown, 1000);
+    return true;
 }
 
 function renderPreviewActivationState(data, unavailableStatus = 'invalid') {
@@ -2708,12 +2711,13 @@ function renderPreviewActivationState(data, unavailableStatus = 'invalid') {
     setPreviewSessionStatus(status);
     renderPreviewDetails(currentContentData.detailedDesc);
     renderPreviewOwnedContents(alreadyOwned);
+    if (!codeAuthPending) startCodeReturnCountdown(status);
 }
 
 async function refreshCodePreview() {
     if (document.hidden) return;
-    if (usedCodeReturnDeadline) {
-        updateUsedCodeReturn();
+    if (codeReturnDeadline) {
+        updateCodeReturnCountdown();
         return;
     }
     if (codeAuthPending || previewCheck || !els.authModal.classList.contains('active') ||
@@ -2735,7 +2739,6 @@ async function refreshCodePreview() {
         } else if (['1012', '1013', '1014'].includes(errorCode)) {
             setActivationConnection('connected');
             renderPreviewActivationState({ canRedeem: false }, errorCode === '1013' ? 'used' : 'invalid');
-            if (errorCode === '1013') startUsedCodeReturn();
         } else {
             setActivationConnection('unavailable');
             setPreviewSessionStatus('unavailable');
@@ -2790,13 +2793,12 @@ function showCodeContentPreview(data, code) {
     newButton.textContent = t.btn_continue;
     newButton.addEventListener('click', event => {
         event.preventDefault();
-        if (usedCodeReturnDeadline) returnToCodeInput();
+        if (codeReturnDeadline) returnToCodeInput();
         else void performAuth(code, 'redeem');
     });
     showCodeAuthPhase(els.phasePreview);
     els.previewWarningBox.scrollTop = 0;
     els.previewOwnedList.scrollTop = 0;
-    previewCheckTimer = setInterval(refreshCodePreview, ACTIVATION_RECHECK_MS);
 }
 
 function showCodeRedeemSuccess(data, code) {
@@ -2909,7 +2911,6 @@ async function performAuth(code, mode = 'check') {
         if (mode === 'redeem' && ['1012', '1013'].includes(errorCode)) {
             setActivationConnection('connected');
             renderPreviewActivationState({ canRedeem: false }, errorCode === '1013' ? 'used' : 'invalid');
-            if (errorCode !== '1013') previewCheckTimer = setInterval(refreshCodePreview, ACTIVATION_RECHECK_MS);
         } else if (mode === 'check' || errorCode === '1014') {
             const inlineCode = ['1012', '1013', '1014'].includes(errorCode) ? errorCode : null;
             showCodeInputError(inlineCode, safeCode, data);
@@ -2997,8 +2998,9 @@ async function performAuth(code, mode = 'check') {
         els.btnPreviewRedeem.textContent = t.btn_continue;
         if (els.phaseError.style.display !== 'none') els.btnErrorClose.focus();
         else if (els.phaseSuccess.style.display !== 'none') els.btnSuccessClose.focus();
-        else if (els.phasePreview.style.display !== 'none') {
-            if (gId('previewActivationSession').dataset.state === 'used') startUsedCodeReturn();
+        else if (els.phasePreview.style.display !== 'none' && els.authModal.classList.contains('active')) {
+            const status = gId('previewActivationSession').dataset.state;
+            if (!startCodeReturnCountdown(status)) previewCheckTimer = setInterval(refreshCodePreview, ACTIVATION_RECHECK_MS);
             (els.btnPreviewRedeem.disabled ? els.btnPreviewClose : els.btnPreviewRedeem).focus();
         } else els.code.focus();
     }
