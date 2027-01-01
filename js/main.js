@@ -510,6 +510,7 @@ const TRANSLATIONS={
   activation_invalid: "アクティベーションコード使用不可(無効)",
   activation_used: "アクティベーションコード使用不可(使用済み)",
   activation_return_to_input: "入力欄に戻る(%s)",
+  activation_moving_to_input: "入力欄に移動中",
   activation_owned_partial: "一部のコンテンツが所有済み",
   activation_owned_all: "すべてのコンテンツが所有済み",
   activation_owned_all_short: "所有済み(すべて)",
@@ -600,6 +601,7 @@ const TRANSLATIONS={
   activation_invalid: "Activation Code unavailable (invalid)",
   activation_used: "Activation Code unavailable (already used)",
   activation_return_to_input: "Back to code entry (%s)",
+  activation_moving_to_input: "Returning to code entry",
   activation_owned_partial: "Some content already owned",
   activation_owned_all: "All content already owned",
   activation_owned_all_short: "Owned (all)",
@@ -690,6 +692,7 @@ const TRANSLATIONS={
   activation_invalid: "激活码不可用（无效）",
   activation_used: "激活码不可用（已使用）",
   activation_return_to_input: "返回输入框（%s）",
+  activation_moving_to_input: "正在返回输入框",
   activation_owned_partial: "已拥有部分内容",
   activation_owned_all: "已拥有全部内容",
   activation_owned_all_short: "已拥有（全部）",
@@ -780,6 +783,7 @@ const TRANSLATIONS={
   activation_invalid: "啟用代碼無法使用（無效）",
   activation_used: "啟用代碼無法使用（已使用）",
   activation_return_to_input: "返回輸入欄（%s）",
+  activation_moving_to_input: "正在返回輸入欄",
   activation_owned_partial: "已擁有部分內容",
   activation_owned_all: "已擁有所有內容",
   activation_owned_all_short: "已擁有（全部）",
@@ -870,6 +874,7 @@ const TRANSLATIONS={
   activation_invalid: "활성화 코드 사용 불가(유효하지 않음)",
   activation_used: "활성화 코드 사용 불가(이미 사용됨)",
   activation_return_to_input: "입력란으로 돌아가기 (%s)",
+  activation_moving_to_input: "입력란으로 이동 중",
   activation_owned_partial: "일부 콘텐츠를 이미 보유함",
   activation_owned_all: "모든 콘텐츠를 이미 보유함",
   activation_owned_all_short: "보유 중(전체)",
@@ -960,6 +965,7 @@ const TRANSLATIONS={
   activation_invalid: "Код активации недоступен (недействителен)",
   activation_used: "Код активации недоступен (уже использован)",
   activation_return_to_input: "Вернуться к вводу (%s)",
+  activation_moving_to_input: "Возвращаемся к вводу кода",
   activation_owned_partial: "Часть контента уже приобретена",
   activation_owned_all: "Весь контент уже приобретён",
   activation_owned_all_short: "Приобретено (всё)",
@@ -2642,11 +2648,13 @@ function renderPreviewOwnedContents(alreadyOwned) {
 
 const ACTIVATION_RECHECK_MS = 16_000;
 const CODE_RETURN_DELAY_MS = 10_000;
+const CODE_RETURN_TRANSITION_MS = 450;
 const CODE_RETURN_STATUSES = new Set(['used', 'owned_all', 'owned_partial']);
 let previewCheckTimer;
 let previewCheck;
 let codeReturnDeadline = 0;
 let codeReturnTimer;
+let codeReturnTransitionTimer;
 
 function stopCodePreviewChecks() {
     clearInterval(previewCheckTimer);
@@ -2656,6 +2664,8 @@ function stopCodePreviewChecks() {
     if (codeReturnDeadline) {
         codeReturnDeadline = 0;
         clearInterval(codeReturnTimer);
+        clearTimeout(codeReturnTransitionTimer);
+        codeReturnTransitionTimer = null;
         const button = els.btnPreviewRedeem;
         button.dataset.translate = 'btn_continue';
         button.textContent = TRANSLATIONS[CURRENT_LANG].btn_continue;
@@ -2664,18 +2674,25 @@ function stopCodePreviewChecks() {
 }
 
 function returnToCodeInput() {
-    if (!codeReturnDeadline || codeAuthPending) return;
-    currentContentData = {};
-    els.previewCode.textContent = '';
-    els.modalCon.classList.add('is-input-wide');
-    resetAuthModal();
-    els.modalCon.scrollTop = 0;
-    els.code.focus({ preventScroll: true });
-    void checkActivationConnection();
+    if (!codeReturnDeadline || codeAuthPending || codeReturnTransitionTimer) return;
+    clearInterval(codeReturnTimer);
+    const button = els.btnPreviewRedeem;
+    button.disabled = true;
+    button.dataset.translate = 'activation_moving_to_input';
+    button.textContent = TRANSLATIONS[CURRENT_LANG].activation_moving_to_input;
+    codeReturnTransitionTimer = setTimeout(() => {
+        currentContentData = {};
+        els.previewCode.textContent = '';
+        els.modalCon.classList.add('is-input-wide');
+        resetAuthModal();
+        els.modalCon.scrollTop = 0;
+        els.code.focus({ preventScroll: true });
+        void checkActivationConnection();
+    }, CODE_RETURN_TRANSITION_MS);
 }
 
 function updateCodeReturnCountdown() {
-    if (!codeReturnDeadline) return;
+    if (!codeReturnDeadline || codeReturnTransitionTimer) return;
     const remaining = Math.ceil((codeReturnDeadline - Date.now()) / 1000);
     if (remaining <= 0) {
         returnToCodeInput();
