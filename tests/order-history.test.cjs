@@ -667,6 +667,7 @@ async function codeReturnCountdownTests() {
   const main = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
   const part = (start,end) => main.slice(main.indexOf(start), main.indexOf(end,main.indexOf(start)));
   const intervals = new Map();
+  const timeouts = new Map();
   const button = {
     dataset:{translate:'btn_continue'}, disabled:false, textContent:'認証',
     removeAttribute(name) { if (name === 'data-translate') delete this.dataset.translate; },
@@ -687,7 +688,7 @@ async function codeReturnCountdownTests() {
   let response = { success:false, message:'Invalid code' };
   const ctx = vm.createContext({
     els, document, AbortController, CURRENT_LANG:'ja', Date:{now:()=>now},
-    TRANSLATIONS:{ja:{activation_return_to_input:'入力欄に戻る(%s)',btn_continue:'認証'}},
+    TRANSLATIONS:{ja:{activation_return_to_input:'入力欄に戻る(%s)',activation_moving_to_input:'入力欄に移動中',btn_continue:'認証'}},
     currentContentData:{}, codeAuthPending:false, pointPurchasePending:false,
     currentUser:null, currentAuthRequestId:0, currentAuthTime:'',
     ACTIVATION_CODE_GROUP_SIZES:new Map([[16,4]]), CODE_AUTH_TEXT:{ja:{}},
@@ -698,7 +699,9 @@ async function codeReturnCountdownTests() {
       ctx.renderPreviewActivationState(data);
     },
     setInterval(fn, ms) { intervals.set(++timerId,{fn,ms}); return timerId; },
-    clearInterval:id=>intervals.delete(id), setTimeout(){}, clearTimeout(){},
+    clearInterval:id=>intervals.delete(id),
+    setTimeout(fn, ms) { timeouts.set(++timerId,{fn,ms}); return timerId; },
+    clearTimeout:id=>timeouts.delete(id),
     async safeFetch() { requests++; return response; },
     gId:id=>id==='previewActivationSession'?session:{},
     setActivationConnection(){}, setPreviewSessionStatus(value){session.dataset.state=value;},
@@ -730,8 +733,15 @@ async function codeReturnCountdownTests() {
   assert.equal(requests,2,'The countdown takes over from polling');
   now = 10_000;
   await ctx.refreshCodePreview();
-  assert.equal(resets,1);
+  assert.equal(resets,0);
+  assert.equal(button.textContent,'入力欄に移動中');
+  assert.equal(button.disabled,true);
   assert.equal(intervals.size,0);
+  const transition = [...timeouts.values()][0];
+  assert.equal(transition.ms,450);
+  transition.fn();
+  assert.equal(resets,1);
+  assert.equal(timeouts.size,0);
   assert.equal(code.value,'');
   assert.equal(previewCode.textContent,'');
   assert.equal(code.focused,true);
@@ -744,7 +754,13 @@ async function codeReturnCountdownTests() {
   assert.equal(button.textContent,'入力欄に戻る(00:00:10)');
   assert.equal(button.disabled,false);
   ctx.returnToCodeInput();
-  assert.equal(resets,2,'The countdown button can return immediately');
+  assert.equal(button.textContent,'入力欄に移動中');
+  ctx.updateCodeReturnCountdown();
+  assert.equal(button.textContent,'入力欄に移動中','The countdown cannot overwrite the transition label');
+  ctx.returnToCodeInput();
+  assert.equal(timeouts.size,1);
+  [...timeouts.values()][0].fn();
+  assert.equal(resets,2,'The countdown button can skip the remaining seconds');
   assert.equal(code.value,'');
   assert.equal(intervals.size,0);
 
@@ -758,11 +774,14 @@ async function codeReturnCountdownTests() {
   assert.equal(session.dataset.state,'owned_partial');
   assert.equal(button.textContent,'入力欄に戻る(00:00:10)');
   assert.deepEqual([...intervals.values()].map(entry=>entry.ms),[1000]);
+  ctx.returnToCodeInput();
+  assert.equal(timeouts.size,1);
   ctx.stopCodePreviewChecks();
   now += 10_000;
   ctx.updateCodeReturnCountdown();
   assert.equal(resets,2,'Closing or replacing the preview cancels automatic return');
   assert.equal(intervals.size,0);
+  assert.equal(timeouts.size,0);
   assert.equal(button.dataset.translate,'btn_continue');
 }
 
