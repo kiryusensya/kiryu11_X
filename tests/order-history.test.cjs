@@ -435,6 +435,10 @@ async function popupTests() {
   assert.ok(rows.every(row=>row.className==='order-history-download-row'));
   const mainRow = rows[0];
   assert.equal(mainRow.children[2].href,'/api/proxy?code=1&target=__MASKED_URL__%3A0&type=download');
+  assert.equal(mainRow.children[2].attributes['aria-label'],'ダウンロード');
+  assert.equal(mainRow.children[2].children[0].textContent,'ダウンロード');
+  assert.equal(mainRow.children[2].children[1].className,'order-history-download-icon');
+  assert.equal(mainRow.children[2].children[1].attributes['aria-hidden'],'true');
   const mainMeta=mainRow.children[1].children[1];
   assert.equal(mainMeta.children[0].textContent,'基本ファイル | ダウンロード容量: ');
   assert.equal(mainMeta.children[0].className,'order-history-desktop-meta');
@@ -442,7 +446,10 @@ async function popupTests() {
   const addonRow = rows[1];
   assert.equal(addonRow.children[1].children[1].textContent,'追加コンテンツ | ダウンロードする必要はありません');
   assert.ok(addonRow.children[1].children[1].classList.contains('order-history-desktop-meta'));
-  assert.equal(addonRow.children[2].textContent,'開く');
+  assert.equal(addonRow.children[2].attributes['aria-label'],'開く');
+  assert.equal(addonRow.children[2].children[0].textContent,'開く');
+  assert.equal(addonRow.children[2].children[1].textContent,'↗');
+  assert.equal(addonRow.children[2].children[1].attributes['aria-hidden'],'true');
   assert.ok(elements.get('download').scrolls>0);
   elements.get('orderHistoryClose').handlers.click();
   assert.equal(timers.size,0);
@@ -464,6 +471,7 @@ async function popupTests() {
   requests[5].resolve({success:true,items:[{title:'Main',downloadCode:1,isOwned:true,isAddon:false,url:'__MASKED_URL__:0'}],offers:[{contentId:6,title:'Optional add-on',type:'Add-on',price:100,isAddon:true,isOwned:false}]});
   await new Promise(setImmediate);
   const sizeLabel = elements.get('orderHistoryDownloads').children[0].children[1].children[1].children[1];
+  assert.equal(elements.get('orderHistoryDownloads').children[0].children[2].attributes['aria-label'],'Download');
   assert.equal(sizeLabel.textContent,'Checking...');
   assert.equal(elements.get('orderHistoryClose').attributes['aria-label'],'Close');
   assert.equal(keySection.hidden,true);
@@ -655,6 +663,128 @@ async function popupTests() {
   assert.equal(copyLabel.textContent,'Copy');
 }
 
+async function codeReturnCountdownTests() {
+  const main = fs.readFileSync(path.join(root, 'js/main.js'), 'utf8');
+  const part = (start,end) => main.slice(main.indexOf(start), main.indexOf(end,main.indexOf(start)));
+  const intervals = new Map();
+  const timeouts = new Map();
+  const button = {
+    dataset:{translate:'btn_continue'}, disabled:false, textContent:'認証',
+    removeAttribute(name) { if (name === 'data-translate') delete this.dataset.translate; },
+    focus() {}
+  };
+  const code = { value:'AAAA-BBBB-CCCC-DDDD', focus() { this.focused = true; } };
+  const previewCode = { textContent:code.value };
+  const document = { hidden:false };
+  const modalCon = { scrollTop:80, classList:{ add(){} } };
+  const session = { dataset:{} };
+  const els = {
+    code, previewCode, modalCon, btnPreviewRedeem:button, previewLead:{}, closeAuth:{}, confirm:{},
+    authModal:{classList:{contains:()=>true}},
+    phaseError:{style:{display:'none'}},phaseSuccess:{style:{display:'none'}},
+    phasePreview:{style:{display:'flex'},classList:{contains:name=>name==='is-code-preview'}}
+  };
+  let now = 0, resets = 0, timerId = 0, requests = 0;
+  let response = { success:false, message:'Invalid code' };
+  const ctx = vm.createContext({
+    els, document, AbortController, CURRENT_LANG:'ja', Date:{now:()=>now},
+    TRANSLATIONS:{ja:{activation_return_to_input:'入力欄に戻る(%s)',activation_moving_to_input:'入力欄に移動中',btn_continue:'認証'}},
+    currentContentData:{}, codeAuthPending:false, pointPurchasePending:false,
+    currentUser:null, currentAuthRequestId:0, currentAuthTime:'',
+    ACTIVATION_CODE_GROUP_SIZES:new Map([[16,4]]), CODE_AUTH_TEXT:{ja:{}},
+    formatCodeInput:value=>value, normalizeActivationCode:value=>value.replaceAll('-',''),
+    getFormattedCurrentTime:()=>'', bundleDescription:()=>'', startCodeCheckPresentation:()=>({hold(){},finish(){}}),
+    showCodeContentPreview(data, value) {
+      previewCode.textContent = value;
+      ctx.renderPreviewActivationState(data);
+    },
+    setInterval(fn, ms) { intervals.set(++timerId,{fn,ms}); return timerId; },
+    clearInterval:id=>intervals.delete(id),
+    setTimeout(fn, ms) { timeouts.set(++timerId,{fn,ms}); return timerId; },
+    clearTimeout:id=>timeouts.delete(id),
+    async safeFetch() { requests++; return response; },
+    gId:id=>id==='previewActivationSession'?session:{},
+    setActivationConnection(){}, setPreviewSessionStatus(value){session.dataset.state=value;},
+    renderPreviewDetails(){}, renderPreviewOwnedContents(){},
+    checkActivationConnection(){}, clearCodeInputError(){}, updateActivationInputDetails(){},
+    resetAuthModal() { resets++; ctx.stopCodePreviewChecks(); ctx.resetActivationInput(); }
+  });
+  vm.runInContext(
+    part('function getCodeAuthErrorCode(', 'function showCodeAuthPhase(') +
+    part('function resetActivationInput(', 'function resetAuthModal(') +
+    part('const ACTIVATION_RECHECK_MS', 'function showCodeContentPreview(') +
+    part('async function performAuth(', 'function setHeroButtonState('), ctx
+  );
+
+  await ctx.refreshCodePreview();
+  assert.equal(session.dataset.state,'invalid');
+  assert.equal(intervals.size,0,'Invalid codes stay on the confirmation view');
+  response = { success:false, message:'This code has already been used.' };
+  await ctx.refreshCodePreview();
+  assert.equal(session.dataset.state,'used');
+  assert.equal(button.textContent,'入力欄に戻る(00:00:10)');
+  assert.equal(button.disabled,false);
+  const timer = [...intervals.values()][0];
+  assert.equal(timer.ms,1000);
+  now = 1000;
+  timer.fn();
+  assert.equal(button.textContent,'入力欄に戻る(00:00:09)');
+  await ctx.refreshCodePreview();
+  assert.equal(requests,2,'The countdown takes over from polling');
+  now = 10_000;
+  await ctx.refreshCodePreview();
+  assert.equal(resets,0);
+  assert.equal(button.textContent,'入力欄に移動中');
+  assert.equal(button.disabled,true);
+  assert.equal(intervals.size,0);
+  const transition = [...timeouts.values()][0];
+  assert.equal(transition.ms,450);
+  transition.fn();
+  assert.equal(resets,1);
+  assert.equal(timeouts.size,0);
+  assert.equal(code.value,'');
+  assert.equal(previewCode.textContent,'');
+  assert.equal(code.focused,true);
+  assert.equal(modalCon.scrollTop,0);
+
+  code.value = 'AAAA-BBBB-CCCC-DDDD';
+  response = {success:true,canRedeem:false,alreadyOwnedContents:[{contentId:1}]};
+  await ctx.performAuth(code.value);
+  assert.equal(session.dataset.state,'owned_all');
+  assert.equal(button.textContent,'入力欄に戻る(00:00:10)');
+  assert.equal(button.disabled,false);
+  ctx.returnToCodeInput();
+  assert.equal(button.textContent,'入力欄に移動中');
+  ctx.updateCodeReturnCountdown();
+  assert.equal(button.textContent,'入力欄に移動中','The countdown cannot overwrite the transition label');
+  ctx.returnToCodeInput();
+  assert.equal(timeouts.size,1);
+  [...timeouts.values()][0].fn();
+  assert.equal(resets,2,'The countdown button can skip the remaining seconds');
+  assert.equal(code.value,'');
+  assert.equal(intervals.size,0);
+
+  code.value = 'AAAA-BBBB-CCCC-DDDD';
+  response = {success:true,canRedeem:true};
+  await ctx.performAuth(code.value);
+  assert.equal(session.dataset.state,'usable');
+  assert.equal([...intervals.values()][0].ms,16000);
+  response = {success:true,canRedeem:false,alreadyOwnedContents:[{contentId:1}],includedAddons:[{contentId:2}]};
+  await ctx.refreshCodePreview();
+  assert.equal(session.dataset.state,'owned_partial');
+  assert.equal(button.textContent,'入力欄に戻る(00:00:10)');
+  assert.deepEqual([...intervals.values()].map(entry=>entry.ms),[1000]);
+  ctx.returnToCodeInput();
+  assert.equal(timeouts.size,1);
+  ctx.stopCodePreviewChecks();
+  now += 10_000;
+  ctx.updateCodeReturnCountdown();
+  assert.equal(resets,2,'Closing or replacing the preview cancels automatic return');
+  assert.equal(intervals.size,0);
+  assert.equal(timeouts.size,0);
+  assert.equal(button.dataset.translate,'btn_continue');
+}
+
 async function purchasePreviewTests() {
   const main=fs.readFileSync(path.join(root,'js/main.js'),'utf8');
   const part=(start,end)=>main.slice(main.indexOf(start),main.indexOf(end,main.indexOf(start)));
@@ -768,6 +898,7 @@ async function purchasePreviewTests() {
   routeTests();
   cardTests();
   await popupTests();
+  await codeReturnCountdownTests();
   await purchasePreviewTests();
   console.log('PASS: history popup navigation, independent loading, and owned-only downloads.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
