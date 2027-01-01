@@ -14,7 +14,7 @@ export function createAddonService({ db, maskActionUrl, actionUrlEntries, langua
  const parentInfo=(c,p)=>({requiresParent:true,parentContentId:parentId(c),parentContentTitles:p?Object.fromEntries(['ja','en','zh','zh-TW','ko','ru'].map(lang=>[lang,text(p,'タイトル',lang)])):{}});
  const parentError=(c,p)=>error('Parent content required',parentInfo(c,p));
  async function all(build){const result=[];for(let offset=0;;){const {data,error:e}=await build().range(offset,offset+199);if(e)throw e;const rows=data||[];result.push(...rows);if(rows.length<200)return result;offset+=rows.length;}}
- async function ownership(userId){return userId?all(()=>db.from('histories').select('id,codes(*,contents(*))').eq('user_id',userId).order('id',{ascending:true})):[];}
+ async function ownership(userId){return userId?all(()=>db.from('histories').select('id,created_at,codes(*,contents(*))').eq('user_id',userId).order('id',{ascending:true})):[];}
  async function content(contentId){const {data,error:e}=await db.from('contents').select('*').eq('id',Number(contentId)).maybeSingle();if(e)throw e;return data;}
  async function parentRequirement(c){return parentInfo(c,parentId(c)?await content(parentId(c)):null);}
  async function children(ids){
